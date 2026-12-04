@@ -42,11 +42,11 @@
 
 ### Web
 
-1. Buka detail event → tab **Kehadiran**.
-2. Pilih sesi.
+1. Buka menu **Check-in** di sidebar.
+2. Pilih event dan sesi langsung dari halaman check-in manual.
 3. Cari peserta atau gunakan daftar peserta confirmed.
 4. Klik **Check-in** lalu konfirmasi.
-5. Untuk koreksi, klik **Cabut** dan isi alasan.
+5. Untuk koreksi, buka detail event → tab **Kehadiran**, lalu cabut attendance dengan alasan.
 
 ## 5. Laporan
 

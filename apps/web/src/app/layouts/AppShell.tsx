@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Logo } from '../../components/ui/Logo';
 import { useAuth } from '../../features/auth/AuthProvider';
+import { DashboardContextSwitcher } from '../../features/dashboard/components/DashboardContextSwitcher';
 import { GlobalSearchDialog } from '../../features/search/components/GlobalSearchDialog';
 import { cn } from '../../lib/cn';
 
@@ -309,11 +310,24 @@ export function AppShell({ navItems, variant, workspaceRole, children }: AppShel
             <Menu className="size-5" />
           </button>
 
-          <div className="hidden items-center gap-2 text-sm text-slate-400 sm:flex">
-            <span className="font-medium text-slate-500">{variantLabel}</span>
-            <span>/</span>
-            <span className="font-medium text-slate-900">{currentNav?.label ?? 'Dashboard'}</span>
-          </div>
+          {variant === 'admin' ? (
+            <div className="hidden items-center gap-2 text-sm text-slate-400 sm:flex">
+              <span className="font-medium text-slate-500">{variantLabel}</span>
+              <span>/</span>
+              <span className="font-medium text-slate-900">{currentNav?.label ?? 'Dashboard'}</span>
+            </div>
+          ) : (
+            <>
+              <DashboardContextSwitcher />
+              <div className="hidden items-center gap-2 text-sm text-slate-400 sm:flex md:hidden">
+                <span className="font-medium text-slate-500">{variantLabel}</span>
+                <span>/</span>
+                <span className="font-medium text-slate-900">
+                  {currentNav?.label ?? 'Dashboard'}
+                </span>
+              </div>
+            </>
+          )}
 
           <div className="ml-auto flex items-center gap-2">
             <button

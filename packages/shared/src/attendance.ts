@@ -68,6 +68,7 @@ export const operatorSessionSchema = z.object({
 
 export const operatorEventSchema = z.object({
   id: z.string(),
+  organizationId: z.string(),
   name: z.string(),
   slug: z.string(),
   status: z.string(),

@@ -587,6 +587,7 @@ export async function getOperatorContext(userId: string): Promise<OperatorContex
 
     result.push({
       id: event.id,
+      organizationId: event.organizationId,
       name: event.name,
       slug: event.slug,
       status: event.status,
