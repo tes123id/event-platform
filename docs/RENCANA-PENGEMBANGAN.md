@@ -8,7 +8,7 @@
 **Basis:** PRD Event Management Platform v1.0  
 **Target:** MVP siap UAT dalam 10 minggu kerja + 2 minggu buffer
 
-> **Status implementasi (4 Desember 2026):** Fase 0–10 selesai. Fase 9 mencakup email transaksional; Fase 10 mencakup notifikasi in-app dengan notification bell, unread count, dan tandai dibaca. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
+> **Status implementasi (4 Desember 2026):** Fase 0–11 selesai. Fase 9 mencakup email transaksional; Fase 10 mencakup notifikasi in-app; Fase 11 mencakup bulk approve/reject registrasi. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
 ---
 
@@ -51,7 +51,7 @@ Arsitektur yang direkomendasikan adalah **modular monolith**: satu API Express, 
 |---|---|
 | Modul MVP | 14 |
 | Acceptance criteria | 24 (AC-01 s.d. AC-24) |
-| Fase pengembangan | 11 fase (F0–F10), termasuk hardening, email transaksional, dan notifikasi in-app |
+| Fase pengembangan | 12 fase (F0–F11), termasuk hardening, email transaksional, notifikasi in-app, dan bulk registration actions |
 | Estimasi | 10 minggu kerja, 2 minggu buffer |
 | Asumsi tim | 1 backend, 1 frontend, 1 fullstack/QA, desain & PM part-time |
 | Estimasi effort | ±115–130 person-days |
@@ -1500,6 +1500,7 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 | F8 | 10 | Hardening & launch | Security, load test, E2E, backup/restore, deploy | Semua AC |
 | F9 | Pasca-MVP | Notifikasi email transaksional | Undangan, registrasi, tiket, dan keputusan registrasi via SMTP | Enhancement |
 | F10 | Pasca-MVP | Notifikasi in-app | Bell, unread count, daftar notifikasi, tandai dibaca | Enhancement |
+| F11 | Pasca-MVP | Bulk registration actions | Approve/reject beberapa registrasi pending sekaligus | Enhancement |
 | Buffer | 11–12 | UAT & bug fixing | Sign-off dan production launch | — |
 
 ### 9.3 Detail per fase
@@ -1844,6 +1845,32 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 - Notifikasi undangan diterima sebelum dan sesudah accept.
 - Notifikasi penugasan event staff.
 - Mark read dan mark all read menurunkan unread count.
+
+#### F11 — Bulk registration actions (pasca-MVP)
+
+**Status: selesai pada level development.** Registrasi pending dapat disetujui atau ditolak beberapa sekaligus dari halaman Peserta.
+
+**Backend**
+
+- Endpoint `POST /events/:eventId/registrations/bulk-approve` dan `bulk-reject`.
+- Validasi maksimal 50 registrasi per permintaan.
+- Hanya registrasi pending yang diproses; item lain dihitung sebagai skipped.
+- Approval membuat QR dan mengirim email tiket; rejection mengirim email alasan.
+- Audit log dan notifikasi tetap mengikuti alur aksi tunggal.
+- Hasil berisi `requested`, `updated`, `skipped`, dan `failed`.
+
+**Frontend**
+
+- Checkbox per registrasi pending dan pilih semua pada halaman aktif.
+- Toolbar aksi **Approve terpilih** dan **Reject terpilih**.
+- Dialog konfirmasi dengan alasan wajib untuk reject.
+- Ringkasan hasil setelah aksi selesai.
+
+**Test**
+
+- Bulk approve dengan item pending dan item yang sudah confirmed.
+- Bulk reject dengan alasan.
+- Status dan rejection reason diverifikasi lewat detail registrasi.
 
 ### 9.4 Contoh kalender
 

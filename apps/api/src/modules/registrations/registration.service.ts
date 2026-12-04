@@ -1,5 +1,6 @@
 import type {
   AuthUser,
+  BulkRegistrationResult,
   EventCustomField,
   ManualParticipantRequest,
   RegistrationAnswer,
@@ -23,6 +24,7 @@ import {
   registrations,
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
+import { logger } from '../../lib/logger';
 import { sendRegistrationStatusEmail } from '../../lib/mailer';
 import { ensureEventWritable, eventAuditValues, type EventAccess } from '../events/event.service';
 import { generateQrPayload, getActiveTicketUrl, getRegistrationQr } from './qr.service';
@@ -699,6 +701,64 @@ export async function cancelRegistration(
   const detail = await getRegistrationDetail(access.event.id, registration.id);
   await notifyRegistrationStatus(access, detail);
   return detail;
+}
+
+async function processBulkRegistrationAction(
+  registrationIds: string[],
+  action: (registrationId: string) => Promise<unknown>,
+): Promise<BulkRegistrationResult> {
+  const uniqueIds = [...new Set(registrationIds)];
+  let updated = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  for (const registrationId of uniqueIds) {
+    try {
+      await action(registrationId);
+      updated += 1;
+    } catch (error) {
+      if (error instanceof ConflictError || error instanceof NotFoundError) {
+        skipped += 1;
+      } else {
+        failed += 1;
+        logger.error({ err: error, registrationId }, 'bulk_registration_action_failed');
+      }
+    }
+  }
+
+  return {
+    requested: uniqueIds.length,
+    updated,
+    skipped,
+    failed,
+  };
+}
+
+export async function bulkApproveRegistrations(
+  actor: AuthUser,
+  access: EventAccess,
+  registrationIds: string[],
+  request?: Request,
+): Promise<BulkRegistrationResult> {
+  ensureEventWritable(access);
+
+  return processBulkRegistrationAction(registrationIds, (registrationId) =>
+    approveRegistration(actor, access, registrationId, request),
+  );
+}
+
+export async function bulkRejectRegistrations(
+  actor: AuthUser,
+  access: EventAccess,
+  registrationIds: string[],
+  reason: string,
+  request?: Request,
+): Promise<BulkRegistrationResult> {
+  ensureEventWritable(access);
+
+  return processBulkRegistrationAction(registrationIds, (registrationId) =>
+    rejectRegistration(actor, access, registrationId, reason, request),
+  );
 }
 
 export async function reissueRegistrationQr(

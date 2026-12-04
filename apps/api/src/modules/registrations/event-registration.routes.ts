@@ -1,4 +1,6 @@
 import {
+  bulkApproveRegistrationsRequestSchema,
+  bulkRejectRegistrationsRequestSchema,
   manualParticipantRequestSchema,
   MAX_IMPORT_BYTES,
   PERMISSION_KEYS,
@@ -21,6 +23,8 @@ import {
 } from './import.service';
 import {
   approveRegistration,
+  bulkApproveRegistrations,
+  bulkRejectRegistrations,
   cancelRegistration,
   createManualRegistration,
   getRegistrationDetail,
@@ -189,6 +193,47 @@ eventRegistrationRouter.get(
       success: true,
       data: { items: result.items },
       meta: result.meta,
+    });
+  }),
+);
+
+eventRegistrationRouter.post(
+  '/registrations/bulk-approve',
+  requireEventAccess(PERMISSION_KEYS.REGISTRATION_APPROVE),
+  requireEventWritable,
+  asyncHandler(async (req, res) => {
+    const { registrationIds } = bulkApproveRegistrationsRequestSchema.parse(req.body);
+    const result = await bulkApproveRegistrations(
+      req.user!,
+      req.eventAccess!,
+      registrationIds,
+      req,
+    );
+
+    res.json({
+      success: true,
+      data: { result },
+    });
+  }),
+);
+
+eventRegistrationRouter.post(
+  '/registrations/bulk-reject',
+  requireEventAccess(PERMISSION_KEYS.REGISTRATION_APPROVE),
+  requireEventWritable,
+  asyncHandler(async (req, res) => {
+    const { registrationIds, reason } = bulkRejectRegistrationsRequestSchema.parse(req.body);
+    const result = await bulkRejectRegistrations(
+      req.user!,
+      req.eventAccess!,
+      registrationIds,
+      reason,
+      req,
+    );
+
+    res.json({
+      success: true,
+      data: { result },
     });
   }),
 );

@@ -91,6 +91,25 @@ export const registrationReasonSchema = z.object({
 
 export type RegistrationReason = z.infer<typeof registrationReasonSchema>;
 
+export const bulkApproveRegistrationsRequestSchema = z.object({
+  registrationIds: z.array(z.string().uuid()).min(1).max(50),
+});
+
+export const bulkRejectRegistrationsRequestSchema = bulkApproveRegistrationsRequestSchema.extend({
+  reason: z.string().trim().min(3).max(500),
+});
+
+export const bulkRegistrationResultSchema = z.object({
+  requested: z.number(),
+  updated: z.number(),
+  skipped: z.number(),
+  failed: z.number(),
+});
+
+export type BulkApproveRegistrationsRequest = z.infer<typeof bulkApproveRegistrationsRequestSchema>;
+export type BulkRejectRegistrationsRequest = z.infer<typeof bulkRejectRegistrationsRequestSchema>;
+export type BulkRegistrationResult = z.infer<typeof bulkRegistrationResultSchema>;
+
 export const importRowSchema = z.object({
   id: z.string(),
   rowNumber: z.number().int().positive(),

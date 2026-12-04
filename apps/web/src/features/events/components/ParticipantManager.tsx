@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { EventDetail, RegistrationRow, RegistrationStatus } from '@event-platform/shared';
+import type {
+  BulkRegistrationResult,
+  EventDetail,
+  RegistrationRow,
+  RegistrationStatus,
+} from '@event-platform/shared';
 import { PERMISSION_KEYS, REGISTRATION_STATUSES } from '@event-platform/shared';
 import {
   Ban,
@@ -40,6 +45,20 @@ const statusLabel: Record<RegistrationStatus, string> = {
   waitlisted: 'Waitlisted',
 };
 
+function bulkResultMessage(
+  action: 'disetujui' | 'ditolak',
+  result: BulkRegistrationResult,
+): string {
+  const parts = [`${result.updated} registrasi ${action}`];
+  if (result.skipped > 0) {
+    parts.push(`${result.skipped} dilewati`);
+  }
+  if (result.failed > 0) {
+    parts.push(`${result.failed} gagal`);
+  }
+  return `${parts.join(', ')}.`;
+}
+
 export function ParticipantManager({ event }: ParticipantManagerProps) {
   const queryClient = useQueryClient();
   const updateFilters = useQueryFilters();
@@ -58,6 +77,9 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     action: 'reject' | 'cancel';
   } | null>(null);
   const [reissueTarget, setReissueTarget] = useState<RegistrationRow | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkAction, setBulkAction] = useState<'approve' | 'reject' | null>(null);
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const canApprove = event.permissions.includes(PERMISSION_KEYS.REGISTRATION_APPROVE);
@@ -93,13 +115,23 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     });
   };
 
+  function resetSelection() {
+    setSelectedIds([]);
+    setBulkAction(null);
+    setBulkNotice(null);
+  }
+
   const approveMutation = useMutation({
     mutationFn: async (registrationId: string) => {
       await apiFetch(`/events/${event.id}/registrations/${registrationId}/approve`, {
         method: 'POST',
       });
     },
-    onSuccess: refresh,
+    onSuccess: (_data, registrationId) => {
+      setSelectedIds((current) => current.filter((id) => id !== registrationId));
+      setBulkNotice(null);
+      refresh();
+    },
     onError: (mutationError) => {
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal menyetujui registrasi.',
@@ -114,8 +146,10 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
         body: JSON.stringify({ reason: input.reason }),
       });
     },
-    onSuccess: () => {
+    onSuccess: (_data, input) => {
       setReasonAction(null);
+      setSelectedIds((current) => current.filter((id) => id !== input.registrationId));
+      setBulkNotice(null);
       refresh();
     },
     onError: (mutationError) => {
@@ -132,8 +166,10 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
         body: JSON.stringify({ reason: input.reason }),
       });
     },
-    onSuccess: () => {
+    onSuccess: (_data, input) => {
       setReasonAction(null);
+      setSelectedIds((current) => current.filter((id) => id !== input.registrationId));
+      setBulkNotice(null);
       refresh();
     },
     onError: (mutationError) => {
@@ -161,18 +197,93 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     },
   });
 
+  const bulkApproveMutation = useMutation({
+    mutationFn: async (registrationIds: string[]): Promise<BulkRegistrationResult> => {
+      const response = await apiFetch<{ result: BulkRegistrationResult }>(
+        `/events/${event.id}/registrations/bulk-approve`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ registrationIds }),
+        },
+      );
+      return response.data.result;
+    },
+    onSuccess: (result) => {
+      setBulkAction(null);
+      setSelectedIds([]);
+      setBulkNotice(bulkResultMessage('disetujui', result));
+      setError(null);
+      refresh();
+    },
+  });
+
+  const bulkRejectMutation = useMutation({
+    mutationFn: async (input: {
+      registrationIds: string[];
+      reason: string;
+    }): Promise<BulkRegistrationResult> => {
+      const response = await apiFetch<{ result: BulkRegistrationResult }>(
+        `/events/${event.id}/registrations/bulk-reject`,
+        {
+          method: 'POST',
+          body: JSON.stringify(input),
+        },
+      );
+      return response.data.result;
+    },
+    onSuccess: (result) => {
+      setBulkAction(null);
+      setSelectedIds([]);
+      setBulkNotice(bulkResultMessage('ditolak', result));
+      setError(null);
+      refresh();
+    },
+  });
+
   function submitSearch(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
+    resetSelection();
     updateFilters({ search: searchInput.trim(), page: null });
   }
 
   const registrations = registrationsQuery.data?.items ?? [];
   const meta = registrationsQuery.data?.meta;
+  const selectableRegistrations = registrations.filter(
+    (registration) => registration.status === 'pending',
+  );
+  const selectedSet = new Set(selectedIds);
+  const allSelectableSelected =
+    selectableRegistrations.length > 0 &&
+    selectableRegistrations.every((registration) => selectedSet.has(registration.id));
   const busy =
     approveMutation.isPending ||
     rejectMutation.isPending ||
     cancelMutation.isPending ||
-    reissueMutation.isPending;
+    reissueMutation.isPending ||
+    bulkApproveMutation.isPending ||
+    bulkRejectMutation.isPending;
+  const bulkError =
+    bulkAction === 'reject'
+      ? bulkRejectMutation.error instanceof ApiError
+        ? bulkRejectMutation.error.message
+        : null
+      : bulkApproveMutation.error instanceof ApiError
+        ? bulkApproveMutation.error.message
+        : null;
+
+  function toggleRegistration(registrationId: string) {
+    setSelectedIds((current) =>
+      current.includes(registrationId)
+        ? current.filter((id) => id !== registrationId)
+        : [...current, registrationId],
+    );
+  }
+
+  function toggleSelectAll() {
+    setSelectedIds(
+      allSelectableSelected ? [] : selectableRegistrations.map((registration) => registration.id),
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -236,6 +347,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
             <SearchableSelect
               value={statusFilter}
               onChange={(value) => {
+                resetSelection();
                 updateFilters({ status: value, page: null });
               }}
               options={[
@@ -254,6 +366,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  resetSelection();
                   updateFilters({ status: null, search: null, page: null });
                   setSearchInput('');
                 }}
@@ -291,6 +404,47 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
       ) : null}
 
       <Card className="overflow-hidden">
+        {bulkNotice ? (
+          <div className="m-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+            {bulkNotice}
+          </div>
+        ) : null}
+
+        {canApprove && selectedIds.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-brand-50/50 px-4 py-3">
+            <p className="text-sm font-medium text-slate-700">
+              {selectedIds.length} registrasi dipilih
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                disabled={!writable || busy}
+                onClick={() => {
+                  bulkApproveMutation.reset();
+                  bulkRejectMutation.reset();
+                  setBulkAction('approve');
+                }}
+              >
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+                Approve terpilih
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={!writable || busy}
+                onClick={() => {
+                  bulkApproveMutation.reset();
+                  bulkRejectMutation.reset();
+                  setBulkAction('reject');
+                }}
+              >
+                <XCircle className="size-4" aria-hidden="true" />
+                Reject terpilih
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {registrationsQuery.isPending ? (
           <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500">
             <LoaderCircle className="size-4 animate-spin text-brand-600" aria-hidden="true" />
@@ -320,6 +474,18 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-[0.12em] text-slate-500">
                 <tr>
+                  {canApprove ? (
+                    <th className="w-10 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={allSelectableSelected}
+                        onChange={toggleSelectAll}
+                        disabled={!writable || busy || selectableRegistrations.length === 0}
+                        aria-label="Pilih semua registrasi pending di halaman ini"
+                        className="size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:opacity-50"
+                      />
+                    </th>
+                  ) : null}
                   <th className="px-4 py-3 font-medium">Peserta</th>
                   <th className="px-4 py-3 font-medium">Registrasi</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -335,6 +501,20 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
 
                   return (
                     <tr key={registration.id} className="hover:bg-slate-50/70">
+                      {canApprove ? (
+                        <td className="px-4 py-3">
+                          {pending ? (
+                            <input
+                              type="checkbox"
+                              checked={selectedSet.has(registration.id)}
+                              onChange={() => toggleRegistration(registration.id)}
+                              disabled={!writable || busy}
+                              aria-label={`Pilih ${registration.participantName}`}
+                              className="size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:opacity-50"
+                            />
+                          ) : null}
+                        </td>
+                      ) : null}
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-900">{registration.participantName}</p>
                         <p className="text-xs text-slate-500">
@@ -431,7 +611,10 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                 variant="secondary"
                 size="sm"
                 disabled={page <= 1 || registrationsQuery.isFetching}
-                onClick={() => setPage(Math.max(1, page - 1))}
+                onClick={() => {
+                  resetSelection();
+                  setPage(Math.max(1, page - 1));
+                }}
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
                 Sebelumnya
@@ -443,7 +626,10 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                 variant="secondary"
                 size="sm"
                 disabled={page >= meta.totalPages || registrationsQuery.isFetching}
-                onClick={() => setPage(page + 1)}
+                onClick={() => {
+                  resetSelection();
+                  setPage(page + 1);
+                }}
               >
                 Berikutnya
                 <ChevronRight className="size-4" aria-hidden="true" />
@@ -460,6 +646,42 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
           onClose={() => setSelectedRegistrationId(null)}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={bulkAction !== null}
+        title={
+          bulkAction === 'approve'
+            ? `Approve ${selectedIds.length} registrasi?`
+            : `Reject ${selectedIds.length} registrasi?`
+        }
+        description={
+          bulkAction === 'approve'
+            ? 'Registrasi pending yang dipilih akan dikonfirmasi dan tiket diterbitkan. Peserta menerima email jika alamat email tersedia.'
+            : 'Registrasi pending yang dipilih akan ditolak dengan alasan yang sama. Peserta menerima email jika alamat email tersedia.'
+        }
+        confirmLabel={bulkAction === 'approve' ? 'Approve terpilih' : 'Reject terpilih'}
+        variant={bulkAction === 'reject' ? 'danger' : 'primary'}
+        busy={bulkApproveMutation.isPending || bulkRejectMutation.isPending}
+        error={bulkError}
+        reason={
+          bulkAction === 'reject'
+            ? {
+                label: 'Alasan penolakan',
+                placeholder: 'Jelaskan alasan penolakan (minimal 3 karakter)...',
+                required: true,
+                minLength: 3,
+              }
+            : undefined
+        }
+        onClose={() => setBulkAction(null)}
+        onConfirm={(reason) => {
+          if (bulkAction === 'approve') {
+            bulkApproveMutation.mutate(selectedIds);
+          } else if (bulkAction === 'reject' && reason) {
+            bulkRejectMutation.mutate({ registrationIds: selectedIds, reason });
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(reasonAction)}

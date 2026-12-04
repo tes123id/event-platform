@@ -30,6 +30,9 @@ Sidebar berubah mengikuti konteks:
 10. Lakukan check-in melalui aplikasi Flutter atau verifikasi manual di web.
 11. Pantau dashboard dan unduh laporan.
 
+- Gunakan checkbox pada daftar peserta untuk approve/reject beberapa registrasi pending sekaligus.
+- **Approve terpilih** menerbitkan tiket dan mengirim email; **Reject terpilih** meminta satu alasan untuk semua registrasi yang dipilih.
+
 ### Email transaksional
 
 - Undangan anggota dikirim ke email tujuan jika SMTP dikonfigurasi.

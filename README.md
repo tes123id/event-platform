@@ -2,7 +2,7 @@
 
 Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code, check-in, dan laporan.
 
-**Status saat ini:** Fase 10 — notifikasi in-app (bell, unread count, daftar aktivitas, tandai dibaca) sudah tersedia, melengkapi email transaksional pada Fase 9. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
+**Status saat ini:** Fase 11 — bulk approve/reject registrasi sudah tersedia, melengkapi email transaksional (F9) dan notifikasi in-app (F10). Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
 
 Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/event di topbar, sidebar kontekstual workspace/event, check-in manual langsung dari sidebar, laporan mengikuti event aktif, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
 
@@ -312,6 +312,8 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 | POST   | `/api/v1/events/:eventId/participants/import/:importId/commit`     | Tersedia |
 | GET    | `/api/v1/events/:eventId/registrations`                            | Tersedia |
 | GET    | `/api/v1/events/:eventId/registrations/:registrationId`            | Tersedia |
+| POST   | `/api/v1/events/:eventId/registrations/bulk-approve`               | Tersedia |
+| POST   | `/api/v1/events/:eventId/registrations/bulk-reject`                | Tersedia |
 | POST   | `/api/v1/events/:eventId/registrations/:registrationId/approve`    | Tersedia |
 | POST   | `/api/v1/events/:eventId/registrations/:registrationId/reject`     | Tersedia |
 | POST   | `/api/v1/events/:eventId/registrations/:registrationId/cancel`     | Tersedia |
@@ -319,6 +321,8 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 | POST   | `/api/v1/events/:eventId/registrations/:registrationId/qr/reissue` | Tersedia |
 
 QR token dibuat acak, disimpan sebagai hash + ciphertext, dan dapat dicabut. Setiap registrasi confirmed memiliki satu QR aktif.
+
+Bulk approve/reject memproses maksimal 50 registrasi per permintaan. Hanya registrasi pending yang diubah; item lain dihitung sebagai skipped.
 
 ### Attendance
 
@@ -441,12 +445,14 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | F8   | Hardening, UAT, deployment                     | Selesai (development) |
 | F9   | Notifikasi email transaksional                 | Selesai               |
 | F10  | Notifikasi in-app dan notification bell        | Selesai               |
+| F11  | Bulk approve/reject registrasi                 | Selesai               |
 
 ## Belum termasuk MVP
 
 - Notifikasi WhatsApp otomatis dan preferensi notifikasi.
-- External penetration test dan WAF/anti-bot.
+- Duplikasi event.
 - Sertifikat event dan pembayaran (di luar scope PRD MVP).
+- External penetration test dan WAF/anti-bot.
 - Multi-instance rate limit store (Redis) dan object storage S3 untuk upload production.
 
 ## Catatan keamanan

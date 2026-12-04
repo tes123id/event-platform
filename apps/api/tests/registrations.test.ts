@@ -138,6 +138,65 @@ describe('participants, registrations, QR, and import', () => {
     expect(approve.body.data.registration.qrActive).toBe(true);
   });
 
+  it('bulk approves and rejects pending registrations', async () => {
+    const first = await ownerAgent.post(`/api/v1/events/${eventId}/participants`).send({
+      name: 'Bulk Pending A',
+      email: `bulk-a-${suffix}@example.com`,
+      status: 'pending',
+    });
+    const second = await ownerAgent.post(`/api/v1/events/${eventId}/participants`).send({
+      name: 'Bulk Pending B',
+      email: `bulk-b-${suffix}@example.com`,
+      status: 'pending',
+    });
+    const third = await ownerAgent.post(`/api/v1/events/${eventId}/participants`).send({
+      name: 'Bulk Pending C',
+      email: `bulk-c-${suffix}@example.com`,
+      status: 'pending',
+    });
+
+    const approve = await ownerAgent
+      .post(`/api/v1/events/${eventId}/registrations/bulk-approve`)
+      .send({
+        registrationIds: [
+          first.body.data.registration.id,
+          second.body.data.registration.id,
+          pendingRegistrationId,
+        ],
+      });
+
+    expect(approve.status).toBe(200);
+    expect(approve.body.data.result).toMatchObject({
+      requested: 3,
+      updated: 2,
+      skipped: 1,
+      failed: 0,
+    });
+
+    const reject = await ownerAgent
+      .post(`/api/v1/events/${eventId}/registrations/bulk-reject`)
+      .send({
+        registrationIds: [third.body.data.registration.id],
+        reason: 'Kuota sesi sudah penuh',
+      });
+
+    expect(reject.status).toBe(200);
+    expect(reject.body.data.result).toMatchObject({
+      requested: 1,
+      updated: 1,
+      skipped: 0,
+      failed: 0,
+    });
+
+    const rejected = await ownerAgent.get(
+      `/api/v1/events/${eventId}/registrations/${third.body.data.registration.id}`,
+    );
+    expect(rejected.body.data.registration).toMatchObject({
+      status: 'rejected',
+      rejectionReason: 'Kuota sesi sudah penuh',
+    });
+  });
+
   it('returns registration detail and an active QR ticket', async () => {
     const detail = await ownerAgent.get(
       `/api/v1/events/${eventId}/registrations/${confirmedRegistrationId}`,
