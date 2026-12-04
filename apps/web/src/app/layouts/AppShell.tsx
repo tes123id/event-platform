@@ -382,12 +382,14 @@ export function AppShell({
                     <p className="truncate text-xs text-slate-500">{user?.email}</p>
                   </div>
                   <div className="p-1.5">
-                    <AccountLink
-                      to={variant === 'admin' ? '/admin' : '/app'}
-                      icon={LayoutDashboard}
-                      label={variant === 'admin' ? 'Kembali ke workspace' : 'Dashboard'}
-                      onClick={() => setAccountOpen(false)}
-                    />
+                    {variant === 'user' ? (
+                      <AccountLink
+                        to="/app"
+                        icon={LayoutDashboard}
+                        label="Dashboard"
+                        onClick={() => setAccountOpen(false)}
+                      />
+                    ) : null}
                     <AccountLink
                       to="/app/profile"
                       icon={UserCircle2}
