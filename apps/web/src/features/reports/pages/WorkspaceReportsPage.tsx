@@ -141,9 +141,6 @@ export function WorkspaceReportsPage() {
               >
                 Detail event
               </Link>
-              <Button variant="secondary" onClick={clearEvent}>
-                Ganti event
-              </Button>
             </>
           }
         />
