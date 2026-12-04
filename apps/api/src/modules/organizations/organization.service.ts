@@ -1,0 +1,995 @@
+import type {
+  AuthUser,
+  CreateOrganizationRequest,
+  InviteMemberRequest,
+  OrganizationDetail,
+  OrganizationInvitation,
+  OrganizationMember,
+  OrganizationRoleKey,
+  OrganizationSummary,
+  PermissionKey,
+  TransferOwnerRequest,
+  UpdateMemberRoleRequest,
+  UpdateOrganizationRequest,
+} from '@event-platform/shared';
+import { INVITABLE_ROLE_KEYS, ROLE_KEYS, ROLE_PERMISSIONS } from '@event-platform/shared';
+import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import type { Request } from 'express';
+import { env } from '../../config/env';
+import { db } from '../../db/client';
+import {
+  auditLogs,
+  organizationInvitations,
+  organizationMembers,
+  organizations,
+  users,
+} from '../../db/schema';
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../lib/app-error';
+import { generateOpaqueToken, sha256Hex, verifyPassword } from '../../lib/crypto';
+
+const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+type OrganizationRow = typeof organizations.$inferSelect;
+type MemberRow = typeof organizationMembers.$inferSelect;
+
+export interface OrganizationAccess {
+  organization: {
+    id: string;
+    name: string;
+    slug: string;
+    status: OrganizationRow['status'];
+  };
+  membership: {
+    id: string;
+    roleKey: OrganizationRoleKey;
+    status: MemberRow['status'];
+    joinedAt: Date;
+  };
+  permissions: PermissionKey[];
+}
+
+interface AuditEntryInput {
+  actorId: string;
+  organizationId: string;
+  entityType: string;
+  entityId: string;
+  action: string;
+  beforeData?: Record<string, unknown> | null;
+  afterData?: Record<string, unknown> | null;
+  request?: Request;
+}
+
+function auditEntry(input: AuditEntryInput) {
+  return {
+    actorId: input.actorId,
+    organizationId: input.organizationId,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: input.action,
+    beforeData: input.beforeData ?? null,
+    afterData: input.afterData ?? null,
+    ip: input.request?.ip ?? null,
+    userAgent: input.request?.get('user-agent') ?? null,
+  };
+}
+
+function toOrganizationSummary(
+  organization: OrganizationRow,
+  membership?: Pick<MemberRow, 'id' | 'roleKey' | 'status' | 'joinedAt'>,
+): OrganizationSummary {
+  return {
+    id: organization.id,
+    name: organization.name,
+    slug: organization.slug,
+    description: organization.description,
+    logoUrl: organization.logoUrl,
+    contactEmail: organization.contactEmail,
+    status: organization.status,
+    createdAt: organization.createdAt.toISOString(),
+    updatedAt: organization.updatedAt.toISOString(),
+    membership: membership
+      ? {
+          id: membership.id,
+          roleKey: membership.roleKey as OrganizationRoleKey,
+          status: membership.status,
+          joinedAt: membership.joinedAt.toISOString(),
+        }
+      : undefined,
+  };
+}
+
+function toOrganizationMember(row: {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  roleKey: string;
+  status: MemberRow['status'];
+  joinedAt: Date;
+}): OrganizationMember {
+  return {
+    id: row.id,
+    userId: row.userId,
+    name: row.name,
+    email: row.email,
+    roleKey: row.roleKey as OrganizationRoleKey,
+    status: row.status,
+    joinedAt: row.joinedAt.toISOString(),
+  };
+}
+
+function invitationStatus(row: {
+  acceptedAt: Date | null;
+  revokedAt: Date | null;
+  expiresAt: Date;
+}): OrganizationInvitation['status'] {
+  if (row.acceptedAt) {
+    return 'accepted';
+  }
+  if (row.revokedAt) {
+    return 'revoked';
+  }
+  if (row.expiresAt.getTime() <= Date.now()) {
+    return 'expired';
+  }
+  return 'pending';
+}
+
+function toOrganizationInvitation(row: {
+  id: string;
+  email: string;
+  roleKey: string;
+  expiresAt: Date;
+  createdAt: Date;
+  acceptedAt: Date | null;
+  revokedAt: Date | null;
+  inviterName?: string | null;
+  inviterEmail?: string | null;
+}): OrganizationInvitation {
+  return {
+    id: row.id,
+    email: row.email,
+    roleKey: row.roleKey as OrganizationRoleKey,
+    status: invitationStatus(row),
+    expiresAt: row.expiresAt.toISOString(),
+    createdAt: row.createdAt.toISOString(),
+    acceptedAt: row.acceptedAt?.toISOString() ?? null,
+    revokedAt: row.revokedAt?.toISOString() ?? null,
+    invitedBy:
+      row.inviterName && row.inviterEmail
+        ? { name: row.inviterName, email: row.inviterEmail }
+        : null,
+  };
+}
+
+function ensureOrganizationActive(status: OrganizationRow['status']): void {
+  if (status === 'active') {
+    return;
+  }
+
+  throw new AppError(
+    403,
+    status === 'suspended' ? 'ORGANIZATION_SUSPENDED' : 'ORGANIZATION_ARCHIVED',
+    status === 'suspended'
+      ? 'Organisasi sedang ditangguhkan dan tidak dapat melakukan perubahan.'
+      : 'Organisasi sudah diarsipkan dan bersifat read-only.',
+  );
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+async function findAvailableSlug(baseSlug: string, explicit: boolean): Promise<string> {
+  const base = slugify(baseSlug) || 'organisasi';
+  let candidate = base;
+
+  for (let suffix = 2; suffix < 100; suffix += 1) {
+    const rows = await db
+      .select({ id: organizations.id })
+      .from(organizations)
+      .where(eq(organizations.slug, candidate))
+      .limit(1);
+
+    if (rows.length === 0) {
+      return candidate;
+    }
+
+    if (explicit) {
+      throw new ConflictError('SLUG_TAKEN', 'Slug organisasi sudah digunakan.');
+    }
+
+    candidate = `${base}-${suffix}`;
+  }
+
+  return `${base}-${Date.now().toString(36)}`;
+}
+
+export async function getOrganizationAccess(
+  userId: string,
+  organizationId: string,
+): Promise<OrganizationAccess | null> {
+  const rows = await db
+    .select({
+      organizationId: organizations.id,
+      organizationName: organizations.name,
+      organizationSlug: organizations.slug,
+      organizationStatus: organizations.status,
+      membershipId: organizationMembers.id,
+      roleKey: organizationMembers.roleKey,
+      membershipStatus: organizationMembers.status,
+      joinedAt: organizationMembers.joinedAt,
+    })
+    .from(organizationMembers)
+    .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+    .where(
+      and(
+        eq(organizationMembers.organizationId, organizationId),
+        eq(organizationMembers.userId, userId),
+        eq(organizationMembers.status, 'active'),
+      ),
+    )
+    .limit(1);
+
+  const row = rows[0];
+
+  if (!row) {
+    return null;
+  }
+
+  const roleKey = row.roleKey as OrganizationRoleKey;
+
+  return {
+    organization: {
+      id: row.organizationId,
+      name: row.organizationName,
+      slug: row.organizationSlug,
+      status: row.organizationStatus,
+    },
+    membership: {
+      id: row.membershipId,
+      roleKey,
+      status: row.membershipStatus,
+      joinedAt: row.joinedAt,
+    },
+    permissions: (ROLE_PERMISSIONS[roleKey] ?? []) as PermissionKey[],
+  };
+}
+
+export async function listUserOrganizations(userId: string): Promise<OrganizationSummary[]> {
+  const rows = await db
+    .select({
+      organization: organizations,
+      membership: organizationMembers,
+    })
+    .from(organizationMembers)
+    .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+    .where(and(eq(organizationMembers.userId, userId), eq(organizationMembers.status, 'active')))
+    .orderBy(desc(organizations.createdAt));
+
+  return rows.map((row) => toOrganizationSummary(row.organization, row.membership));
+}
+
+export async function getOrganizationDetail(
+  userId: string,
+  organizationId: string,
+): Promise<OrganizationDetail> {
+  const access = await getOrganizationAccess(userId, organizationId);
+
+  if (!access) {
+    throw new NotFoundError('Organisasi tidak ditemukan.');
+  }
+
+  const rows = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.id, organizationId))
+    .limit(1);
+  const organization = rows[0];
+
+  if (!organization) {
+    throw new NotFoundError('Organisasi tidak ditemukan.');
+  }
+
+  return {
+    ...toOrganizationSummary(organization, {
+      id: access.membership.id,
+      roleKey: access.membership.roleKey,
+      status: access.membership.status,
+      joinedAt: access.membership.joinedAt,
+    }),
+    permissions: access.permissions,
+  };
+}
+
+export async function createOrganization(
+  actor: AuthUser,
+  input: CreateOrganizationRequest,
+  request?: Request,
+): Promise<OrganizationSummary> {
+  const slug = await findAvailableSlug(input.slug ?? input.name, Boolean(input.slug));
+
+  const created = await db.transaction(async (tx) => {
+    const organizationRows = await tx
+      .insert(organizations)
+      .values({
+        name: input.name,
+        slug,
+        description: input.description ?? null,
+        logoUrl: input.logoUrl ?? null,
+        contactEmail: input.contactEmail ?? null,
+        createdBy: actor.id,
+      })
+      .returning();
+
+    const organization = organizationRows[0];
+
+    if (!organization) {
+      throw new Error('Gagal membuat organisasi.');
+    }
+
+    const membershipRows = await tx
+      .insert(organizationMembers)
+      .values({
+        organizationId: organization.id,
+        userId: actor.id,
+        roleKey: ROLE_KEYS.ORG_OWNER,
+        status: 'active',
+      })
+      .returning();
+
+    const membership = membershipRows[0];
+
+    if (!membership) {
+      throw new Error('Gagal membuat membership owner.');
+    }
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: organization.id,
+        entityType: 'organization',
+        entityId: organization.id,
+        action: 'organization.create',
+        afterData: { name: organization.name, slug: organization.slug },
+        request,
+      }),
+    );
+
+    return { organization, membership };
+  });
+
+  return toOrganizationSummary(created.organization, created.membership);
+}
+
+export async function updateOrganization(
+  actor: AuthUser,
+  access: OrganizationAccess,
+  input: UpdateOrganizationRequest,
+  request?: Request,
+): Promise<OrganizationSummary> {
+  ensureOrganizationActive(access.organization.status);
+
+  const currentRows = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.id, access.organization.id))
+    .limit(1);
+  const current = currentRows[0];
+
+  if (!current) {
+    throw new NotFoundError('Organisasi tidak ditemukan.');
+  }
+
+  const update: Partial<OrganizationRow> = {
+    updatedAt: new Date(),
+  };
+
+  if (input.name !== undefined) {
+    update.name = input.name;
+  }
+  if (input.description !== undefined) {
+    update.description = input.description;
+  }
+  if (input.logoUrl !== undefined) {
+    update.logoUrl = input.logoUrl;
+  }
+  if (input.contactEmail !== undefined) {
+    update.contactEmail = input.contactEmail;
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(organizations)
+      .set(update)
+      .where(eq(organizations.id, current.id))
+      .returning();
+    const organization = rows[0];
+
+    if (!organization) {
+      throw new NotFoundError('Organisasi tidak ditemukan.');
+    }
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: organization.id,
+        entityType: 'organization',
+        entityId: organization.id,
+        action: 'organization.update',
+        beforeData: {
+          name: current.name,
+          description: current.description,
+          logoUrl: current.logoUrl,
+          contactEmail: current.contactEmail,
+        },
+        afterData: {
+          name: organization.name,
+          description: organization.description,
+          logoUrl: organization.logoUrl,
+          contactEmail: organization.contactEmail,
+        },
+        request,
+      }),
+    );
+
+    return organization;
+  });
+
+  return toOrganizationSummary(updated, {
+    id: access.membership.id,
+    roleKey: access.membership.roleKey,
+    status: access.membership.status,
+    joinedAt: access.membership.joinedAt,
+  });
+}
+
+export async function listOrganizationMembers(
+  organizationId: string,
+): Promise<OrganizationMember[]> {
+  const rows = await db
+    .select({
+      id: organizationMembers.id,
+      userId: organizationMembers.userId,
+      name: users.name,
+      email: users.email,
+      roleKey: organizationMembers.roleKey,
+      status: organizationMembers.status,
+      joinedAt: organizationMembers.joinedAt,
+    })
+    .from(organizationMembers)
+    .innerJoin(users, eq(organizationMembers.userId, users.id))
+    .where(
+      and(
+        eq(organizationMembers.organizationId, organizationId),
+        ne(organizationMembers.status, 'removed'),
+      ),
+    )
+    .orderBy(
+      sql`case when ${organizationMembers.roleKey} = 'org_owner' then 0 else 1 end`,
+      asc(organizationMembers.joinedAt),
+    );
+
+  return rows.map(toOrganizationMember);
+}
+
+export async function inviteOrganizationMember(
+  actor: AuthUser,
+  access: OrganizationAccess,
+  input: InviteMemberRequest,
+  request?: Request,
+): Promise<{ invitation: OrganizationInvitation; inviteUrl: string }> {
+  ensureOrganizationActive(access.organization.status);
+
+  if (!INVITABLE_ROLE_KEYS.includes(input.roleKey)) {
+    throw new ConflictError('INVALID_ROLE', 'Role tersebut tidak dapat diundang ke organisasi.');
+  }
+
+  const targetUserRows = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, input.email))
+    .limit(1);
+  const targetUser = targetUserRows[0];
+
+  if (targetUser) {
+    const existingMembership = await db
+      .select({ id: organizationMembers.id, status: organizationMembers.status })
+      .from(organizationMembers)
+      .where(
+        and(
+          eq(organizationMembers.organizationId, access.organization.id),
+          eq(organizationMembers.userId, targetUser.id),
+        ),
+      )
+      .limit(1);
+
+    if (existingMembership[0] && existingMembership[0].status !== 'removed') {
+      throw new ConflictError(
+        'ALREADY_MEMBER',
+        'Pengguna tersebut sudah menjadi anggota organisasi.',
+      );
+    }
+  }
+
+  const pendingRows = await db
+    .select({
+      id: organizationInvitations.id,
+      expiresAt: organizationInvitations.expiresAt,
+    })
+    .from(organizationInvitations)
+    .where(
+      and(
+        eq(organizationInvitations.organizationId, access.organization.id),
+        eq(organizationInvitations.email, input.email),
+        isNull(organizationInvitations.acceptedAt),
+        isNull(organizationInvitations.revokedAt),
+      ),
+    )
+    .limit(1);
+  const pending = pendingRows[0];
+
+  if (pending) {
+    if (pending.expiresAt.getTime() > Date.now()) {
+      throw new ConflictError(
+        'INVITATION_EXISTS',
+        'Undangan untuk email tersebut masih aktif. Cabut undangan lama terlebih dahulu.',
+      );
+    }
+
+    // Undangan kedaluwarsa tidak boleh menahan unique index undangan pending.
+    await db
+      .update(organizationInvitations)
+      .set({ revokedAt: new Date() })
+      .where(eq(organizationInvitations.id, pending.id));
+  }
+
+  const token = generateOpaqueToken();
+  const expiresAt = new Date(Date.now() + INVITATION_TTL_MS);
+
+  const invitation = await db.transaction(async (tx) => {
+    const rows = await tx
+      .insert(organizationInvitations)
+      .values({
+        organizationId: access.organization.id,
+        email: input.email,
+        roleKey: input.roleKey,
+        tokenHash: sha256Hex(token),
+        expiresAt,
+        invitedBy: actor.id,
+      })
+      .returning();
+
+    const created = rows[0];
+
+    if (!created) {
+      throw new Error('Gagal membuat undangan.');
+    }
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: access.organization.id,
+        entityType: 'organization_invitation',
+        entityId: created.id,
+        action: 'organization.invitation.create',
+        afterData: { email: created.email, roleKey: created.roleKey },
+        request,
+      }),
+    );
+
+    return created;
+  });
+
+  return {
+    invitation: toOrganizationInvitation({
+      ...invitation,
+      inviterName: actor.name,
+      inviterEmail: actor.email,
+    }),
+    inviteUrl: `${env.APP_URL}/invitations/${token}`,
+  };
+}
+
+export async function listOrganizationInvitations(
+  organizationId: string,
+): Promise<OrganizationInvitation[]> {
+  const rows = await db
+    .select({
+      id: organizationInvitations.id,
+      email: organizationInvitations.email,
+      roleKey: organizationInvitations.roleKey,
+      expiresAt: organizationInvitations.expiresAt,
+      createdAt: organizationInvitations.createdAt,
+      acceptedAt: organizationInvitations.acceptedAt,
+      revokedAt: organizationInvitations.revokedAt,
+      inviterName: users.name,
+      inviterEmail: users.email,
+    })
+    .from(organizationInvitations)
+    .leftJoin(users, eq(organizationInvitations.invitedBy, users.id))
+    .where(eq(organizationInvitations.organizationId, organizationId))
+    .orderBy(desc(organizationInvitations.createdAt));
+
+  return rows.map(toOrganizationInvitation);
+}
+
+export async function revokeOrganizationInvitation(
+  actor: AuthUser,
+  access: OrganizationAccess,
+  invitationId: string,
+  request?: Request,
+): Promise<OrganizationInvitation> {
+  ensureOrganizationActive(access.organization.status);
+
+  const rows = await db
+    .select()
+    .from(organizationInvitations)
+    .where(
+      and(
+        eq(organizationInvitations.id, invitationId),
+        eq(organizationInvitations.organizationId, access.organization.id),
+      ),
+    )
+    .limit(1);
+  const invitation = rows[0];
+
+  if (!invitation) {
+    throw new NotFoundError('Undangan tidak ditemukan.');
+  }
+
+  if (invitation.acceptedAt) {
+    throw new ConflictError('INVITATION_ACCEPTED', 'Undangan sudah diterima.');
+  }
+  if (invitation.revokedAt) {
+    throw new ConflictError('INVITATION_REVOKED', 'Undangan sudah dicabut.');
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const updatedRows = await tx
+      .update(organizationInvitations)
+      .set({ revokedAt: new Date() })
+      .where(eq(organizationInvitations.id, invitation.id))
+      .returning();
+    const revoked = updatedRows[0];
+
+    if (!revoked) {
+      throw new NotFoundError('Undangan tidak ditemukan.');
+    }
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: access.organization.id,
+        entityType: 'organization_invitation',
+        entityId: revoked.id,
+        action: 'organization.invitation.revoke',
+        beforeData: { status: 'pending', email: revoked.email },
+        afterData: { status: 'revoked', email: revoked.email },
+        request,
+      }),
+    );
+
+    return revoked;
+  });
+
+  return toOrganizationInvitation({
+    ...updated,
+    inviterName: actor.name,
+    inviterEmail: actor.email,
+  });
+}
+
+export async function acceptOrganizationInvitation(
+  actor: AuthUser,
+  token: string,
+  request?: Request,
+): Promise<OrganizationDetail> {
+  const tokenHash = sha256Hex(token);
+  const rows = await db
+    .select({
+      id: organizationInvitations.id,
+      organizationId: organizationInvitations.organizationId,
+      email: organizationInvitations.email,
+      roleKey: organizationInvitations.roleKey,
+      expiresAt: organizationInvitations.expiresAt,
+      acceptedAt: organizationInvitations.acceptedAt,
+      revokedAt: organizationInvitations.revokedAt,
+      organizationStatus: organizations.status,
+      organizationName: organizations.name,
+      organizationSlug: organizations.slug,
+      organizationDescription: organizations.description,
+      organizationLogoUrl: organizations.logoUrl,
+      organizationContactEmail: organizations.contactEmail,
+      organizationCreatedAt: organizations.createdAt,
+      organizationUpdatedAt: organizations.updatedAt,
+    })
+    .from(organizationInvitations)
+    .innerJoin(organizations, eq(organizationInvitations.organizationId, organizations.id))
+    .where(eq(organizationInvitations.tokenHash, tokenHash))
+    .limit(1);
+
+  const invitation = rows[0];
+
+  if (!invitation) {
+    throw new NotFoundError('Undangan tidak ditemukan atau tautan tidak valid.');
+  }
+  if (invitation.acceptedAt) {
+    throw new ConflictError('INVITATION_ACCEPTED', 'Undangan sudah pernah diterima.');
+  }
+  if (invitation.revokedAt) {
+    throw new ConflictError('INVITATION_REVOKED', 'Undangan sudah dicabut.');
+  }
+  if (invitation.expiresAt.getTime() <= Date.now()) {
+    throw new ConflictError('INVITATION_EXPIRED', 'Undangan sudah kedaluwarsa.');
+  }
+  if (invitation.email.toLowerCase() !== actor.email.toLowerCase()) {
+    throw new ForbiddenError('Undangan ini ditujukan untuk email lain.');
+  }
+  ensureOrganizationActive(invitation.organizationStatus);
+
+  if (!INVITABLE_ROLE_KEYS.includes(invitation.roleKey as (typeof INVITABLE_ROLE_KEYS)[number])) {
+    throw new ConflictError('INVALID_ROLE', 'Role undangan tidak valid.');
+  }
+
+  const existingRows = await db
+    .select()
+    .from(organizationMembers)
+    .where(
+      and(
+        eq(organizationMembers.organizationId, invitation.organizationId),
+        eq(organizationMembers.userId, actor.id),
+      ),
+    )
+    .limit(1);
+  const existing = existingRows[0];
+
+  if (existing?.status === 'active') {
+    throw new ConflictError('ALREADY_MEMBER', 'Anda sudah menjadi anggota organisasi ini.');
+  }
+
+  await db.transaction(async (tx) => {
+    if (existing) {
+      await tx
+        .update(organizationMembers)
+        .set({
+          roleKey: invitation.roleKey,
+          status: 'active',
+          joinedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(organizationMembers.id, existing.id));
+    } else {
+      await tx.insert(organizationMembers).values({
+        organizationId: invitation.organizationId,
+        userId: actor.id,
+        roleKey: invitation.roleKey,
+        status: 'active',
+      });
+    }
+
+    await tx
+      .update(organizationInvitations)
+      .set({ acceptedAt: new Date() })
+      .where(eq(organizationInvitations.id, invitation.id));
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: invitation.organizationId,
+        entityType: 'organization_invitation',
+        entityId: invitation.id,
+        action: 'organization.invitation.accept',
+        beforeData: { status: 'pending' },
+        afterData: { status: 'accepted', email: invitation.email },
+        request,
+      }),
+    );
+  });
+
+  return getOrganizationDetail(actor.id, invitation.organizationId);
+}
+
+export async function updateOrganizationMemberRole(
+  actor: AuthUser,
+  access: OrganizationAccess,
+  memberId: string,
+  input: UpdateMemberRoleRequest,
+  request?: Request,
+): Promise<OrganizationMember> {
+  ensureOrganizationActive(access.organization.status);
+
+  const rows = await db
+    .select({
+      id: organizationMembers.id,
+      userId: organizationMembers.userId,
+      name: users.name,
+      email: users.email,
+      roleKey: organizationMembers.roleKey,
+      status: organizationMembers.status,
+      joinedAt: organizationMembers.joinedAt,
+    })
+    .from(organizationMembers)
+    .innerJoin(users, eq(organizationMembers.userId, users.id))
+    .where(
+      and(
+        eq(organizationMembers.id, memberId),
+        eq(organizationMembers.organizationId, access.organization.id),
+      ),
+    )
+    .limit(1);
+  const member = rows[0];
+
+  if (!member) {
+    throw new NotFoundError('Anggota tidak ditemukan.');
+  }
+  if (member.roleKey === ROLE_KEYS.ORG_OWNER) {
+    throw new ConflictError(
+      'OWNER_ROLE_PROTECTED',
+      'Role owner tidak dapat diubah. Gunakan transfer owner.',
+    );
+  }
+  if (!INVITABLE_ROLE_KEYS.includes(input.roleKey)) {
+    throw new ConflictError('INVALID_ROLE', 'Role tersebut tidak valid untuk anggota organisasi.');
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const updatedRows = await tx
+      .update(organizationMembers)
+      .set({ roleKey: input.roleKey, updatedAt: new Date() })
+      .where(eq(organizationMembers.id, member.id))
+      .returning();
+    const updatedMember = updatedRows[0];
+
+    if (!updatedMember) {
+      throw new NotFoundError('Anggota tidak ditemukan.');
+    }
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: access.organization.id,
+        entityType: 'organization_member',
+        entityId: updatedMember.id,
+        action: 'organization.member.update_role',
+        beforeData: { roleKey: member.roleKey },
+        afterData: { roleKey: updatedMember.roleKey },
+        request,
+      }),
+    );
+
+    return updatedMember;
+  });
+
+  return {
+    ...toOrganizationMember(member),
+    roleKey: updated.roleKey as OrganizationRoleKey,
+    status: updated.status,
+  };
+}
+
+export async function removeOrganizationMember(
+  actor: AuthUser,
+  access: OrganizationAccess,
+  memberId: string,
+  request?: Request,
+): Promise<void> {
+  ensureOrganizationActive(access.organization.status);
+
+  const rows = await db
+    .select()
+    .from(organizationMembers)
+    .where(
+      and(
+        eq(organizationMembers.id, memberId),
+        eq(organizationMembers.organizationId, access.organization.id),
+      ),
+    )
+    .limit(1);
+  const member = rows[0];
+
+  if (!member) {
+    throw new NotFoundError('Anggota tidak ditemukan.');
+  }
+  if (member.roleKey === ROLE_KEYS.ORG_OWNER) {
+    throw new ConflictError(
+      'OWNER_ROLE_PROTECTED',
+      'Owner tidak dapat dihapus. Transfer owner terlebih dahulu.',
+    );
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(organizationMembers)
+      .set({ status: 'removed', updatedAt: new Date() })
+      .where(eq(organizationMembers.id, member.id));
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: access.organization.id,
+        entityType: 'organization_member',
+        entityId: member.id,
+        action: 'organization.member.remove',
+        beforeData: { status: member.status, roleKey: member.roleKey },
+        afterData: { status: 'removed' },
+        request,
+      }),
+    );
+  });
+}
+
+export async function transferOrganizationOwner(
+  actor: AuthUser,
+  access: OrganizationAccess,
+  input: TransferOwnerRequest,
+  request?: Request,
+): Promise<OrganizationDetail> {
+  ensureOrganizationActive(access.organization.status);
+
+  const actorRows = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(eq(users.id, actor.id))
+    .limit(1);
+  const actorUser = actorRows[0];
+
+  if (!actorUser || !(await verifyPassword(actorUser.passwordHash, input.password))) {
+    throw new ForbiddenError('Password konfirmasi salah.');
+  }
+
+  const targetRows = await db
+    .select()
+    .from(organizationMembers)
+    .where(
+      and(
+        eq(organizationMembers.id, input.memberId),
+        eq(organizationMembers.organizationId, access.organization.id),
+      ),
+    )
+    .limit(1);
+  const target = targetRows[0];
+
+  if (!target) {
+    throw new NotFoundError('Anggota tujuan tidak ditemukan.');
+  }
+  if (target.userId === actor.id) {
+    throw new ConflictError('ALREADY_OWNER', 'Anda sudah menjadi owner organisasi ini.');
+  }
+  if (target.status !== 'active') {
+    throw new ConflictError('INACTIVE_MEMBER', 'Anggota tujuan harus berstatus aktif.');
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(organizationMembers)
+      .set({ roleKey: ROLE_KEYS.ORG_MANAGER, updatedAt: new Date() })
+      .where(eq(organizationMembers.id, access.membership.id));
+
+    await tx
+      .update(organizationMembers)
+      .set({ roleKey: ROLE_KEYS.ORG_OWNER, updatedAt: new Date() })
+      .where(eq(organizationMembers.id, target.id));
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: access.organization.id,
+        entityType: 'organization',
+        entityId: access.organization.id,
+        action: 'organization.transfer_owner',
+        beforeData: { ownerMemberId: access.membership.id },
+        afterData: { ownerMemberId: target.id },
+        request,
+      }),
+    );
+  });
+
+  return getOrganizationDetail(actor.id, access.organization.id);
+}

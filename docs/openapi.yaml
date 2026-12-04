@@ -1,0 +1,4395 @@
+openapi: 3.1.0
+info:
+  title: Event Management Platform API
+  version: 0.8.0
+  description: |
+    Kontrak API Fase 7. Sudah mencakup health, autentikasi, moderasi akun,
+    organisasi, anggota, undangan, event, sesi, staff event, custom fields,
+    peserta, registrasi manual, import CSV/XLSX, open registration publik,
+    status lookup, QR tiket, katalog publik, attendance, dashboard analitik,
+    laporan event, audit log, export CSV/XLSX, serta status event otomatis.
+    Hardening dan deployment lanjutan akan ditambahkan pada fase berikutnya.
+
+    Semua respons menggunakan envelope `success/data` atau `success/error`.
+    Autentikasi memakai cookie session `emp_session` (HttpOnly).
+servers:
+  - url: http://localhost:3000
+    description: Local development
+  - url: https://api.example.com
+    description: Production (placeholder)
+tags:
+  - name: Health
+    description: Liveness dan readiness
+  - name: Meta
+    description: Informasi API
+  - name: Auth
+    description: Registrasi, login, logout, dan sesi
+  - name: Organizations
+    description: Organisasi, anggota, undangan, dan tenant guard
+  - name: Events
+    description: Event, sesi, staff, dan custom fields
+  - name: Registrations
+    description: Peserta, registrasi, import, dan QR tiket
+  - name: Attendance
+    description: Scan QR, verifikasi manual, daftar kehadiran, dan koreksi
+  - name: Reports
+    description: Dashboard, laporan event, audit, dan export
+  - name: Public
+    description: Katalog, halaman event, dan tiket publik
+  - name: Admin
+    description: Moderasi pengguna platform
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness check
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: API hidup
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: Request ID untuk tracing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness check
+      description: Memeriksa koneksi database.
+      operationId: getReadiness
+      security: []
+      responses:
+        '200':
+          description: API dan database siap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+        '503':
+          description: Database belum siap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1:
+    get:
+      tags: [Meta]
+      summary: Informasi API
+      operationId: getApiInfo
+      security: []
+      responses:
+        '200':
+          description: Informasi versi API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiInfoResponse'
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Registrasi akun penyelenggara
+      description: Membuat akun dengan status pending dan langsung membuat session.
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Akun pending dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '409':
+          description: Email sudah terdaftar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '401':
+          description: Email atau password salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      description: Mencabut session aktif dan menghapus cookie.
+      operationId: logout
+      responses:
+        '200':
+          description: Logout berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Profil dan status pengguna
+      description: Mengembalikan user null bila belum login (bootstrap SPA).
+      operationId: getMe
+      responses:
+        '200':
+          description: Profil pengguna atau null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+  /api/v1/organizations:
+    get:
+      tags: [Organizations]
+      summary: Organisasi milik pengguna
+      operationId: listOrganizations
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Daftar organisasi tempat pengguna menjadi anggota aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationListEnvelope'
+    post:
+      tags: [Organizations]
+      summary: Membuat organisasi
+      operationId: createOrganization
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrganizationRequest'
+      responses:
+        '201':
+          description: Organisasi dibuat dan pengguna menjadi owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationEnvelope'
+        '403':
+          description: Akun belum approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/organizations/{orgId}:
+    get:
+      tags: [Organizations]
+      summary: Detail organisasi
+      operationId: getOrganization
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Detail organisasi dan permission pengguna
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationEnvelope'
+        '404':
+          description: Bukan anggota atau organisasi tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    patch:
+      tags: [Organizations]
+      summary: Mengubah profil organisasi
+      description: Hanya owner; organisasi harus aktif.
+      operationId: updateOrganization
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrganizationRequest'
+      responses:
+        '200':
+          description: Organisasi diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationEnvelope'
+        '403':
+          description: Bukan owner atau organisasi suspended/archived
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/organizations/{orgId}/reports/dashboard:
+    get:
+      tags: [Reports]
+      summary: Dashboard analitik organisasi
+      description: >-
+        Metrik event, registrasi, dan kehadiran. Tanggal filter berlaku pada
+        tanggal mulai event. Event staff hanya melihat event yang ditugaskan.
+      operationId: getOrganizationDashboard
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+      responses:
+        '200':
+          description: Ringkasan dashboard organisasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationDashboardEnvelope'
+        '403':
+          description: Tidak memiliki izin report.view
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/organizations/{orgId}/members:
+    get:
+      tags: [Organizations]
+      summary: Daftar anggota organisasi
+      description: Hanya owner.
+      operationId: listOrganizationMembers
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Daftar anggota
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationMemberListEnvelope'
+  /api/v1/organizations/{orgId}/members/{memberId}:
+    patch:
+      tags: [Organizations]
+      summary: Mengubah role anggota
+      description: Hanya owner dan hanya role non-owner.
+      operationId: updateOrganizationMemberRole
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/MemberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMemberRoleRequest'
+      responses:
+        '200':
+          description: Role anggota diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationMemberEnvelope'
+    delete:
+      tags: [Organizations]
+      summary: Menghapus anggota
+      description: Hanya owner; owner tidak dapat dihapus.
+      operationId: removeOrganizationMember
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: Anggota dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      removed:
+                        type: boolean
+  /api/v1/organizations/{orgId}/transfer-owner:
+    post:
+      tags: [Organizations]
+      summary: Transfer ownership
+      description: Hanya owner; membutuhkan konfirmasi password.
+      operationId: transferOrganizationOwner
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnerRequest'
+      responses:
+        '200':
+          description: Ownership dipindahkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationEnvelope'
+        '403':
+          description: Bukan owner atau password salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/organizations/{orgId}/invitations:
+    get:
+      tags: [Organizations]
+      summary: Daftar undangan organisasi
+      description: Hanya owner.
+      operationId: listOrganizationInvitations
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Daftar undangan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationInvitationListEnvelope'
+    post:
+      tags: [Organizations]
+      summary: Membuat undangan
+      description: Hanya owner. Respons menyertakan inviteUrl sekali.
+      operationId: inviteOrganizationMember
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteMemberRequest'
+      responses:
+        '201':
+          description: Undangan dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationCreateEnvelope'
+        '409':
+          description: Sudah menjadi anggota atau undangan pending sudah ada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/organizations/{orgId}/invitations/{invitationId}:
+    delete:
+      tags: [Organizations]
+      summary: Mencabut undangan
+      operationId: revokeOrganizationInvitation
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/InvitationId'
+      responses:
+        '200':
+          description: Undangan dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationInvitationEnvelope'
+  /api/v1/invitations/{token}/accept:
+    post:
+      tags: [Organizations]
+      summary: Menerima undangan
+      description: Email pengguna harus sama dengan email undangan.
+      operationId: acceptOrganizationInvitation
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvitationToken'
+      responses:
+        '200':
+          description: Undangan diterima dan membership aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationEnvelope'
+        '403':
+          description: Email tidak cocok, organisasi suspended, atau akun belum approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Undangan sudah diterima/dicabut/kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/organizations/{orgId}/events:
+    get:
+      tags: [Events]
+      summary: Daftar event organisasi
+      operationId: listOrganizationEvents
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [draft, published, ongoing, completed, cancelled, archived]
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar event
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListEnvelope'
+    post:
+      tags: [Events]
+      summary: Membuat event draft
+      operationId: createEvent
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventRequest'
+      responses:
+        '201':
+          description: Event dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventEnvelope'
+  /api/v1/events/{eventId}:
+    get:
+      tags: [Events]
+      summary: Detail event
+      operationId: getEvent
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Detail event dan sesi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventEnvelope'
+    patch:
+      tags: [Events]
+      summary: Mengubah event
+      operationId: updateEvent
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventRequest'
+      responses:
+        '200':
+          description: Event diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventEnvelope'
+  /api/v1/events/{eventId}/publish:
+    post:
+      tags: [Events]
+      summary: Publish event
+      description: Minimal satu sesi harus tersedia.
+      operationId: publishEvent
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Event dipublish
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventEnvelope'
+  /api/v1/events/{eventId}/unpublish:
+    post:
+      tags: [Events]
+      summary: Unpublish event
+      operationId: unpublishEvent
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Event kembali menjadi draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventEnvelope'
+  /api/v1/events/{eventId}/cancel:
+    post:
+      tags: [Events]
+      summary: Batalkan event
+      operationId: cancelEvent
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+      responses:
+        '200':
+          description: Event dibatalkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventEnvelope'
+  /api/v1/events/{eventId}/archive:
+    post:
+      tags: [Events]
+      summary: Arsipkan event
+      operationId: archiveEvent
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Event diarsipkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventEnvelope'
+  /api/v1/events/{eventId}/sessions:
+    get:
+      tags: [Events]
+      summary: Daftar sesi event
+      operationId: listEventSessions
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Daftar sesi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionListEnvelope'
+    post:
+      tags: [Events]
+      summary: Membuat sesi
+      operationId: createEventSession
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRequest'
+      responses:
+        '201':
+          description: Sesi dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionEnvelope'
+  /api/v1/events/{eventId}/sessions/{sessionId}:
+    patch:
+      tags: [Events]
+      summary: Mengubah sesi
+      operationId: updateEventSession
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRequest'
+      responses:
+        '200':
+          description: Sesi diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionEnvelope'
+  /api/v1/events/{eventId}/sessions/reorder:
+    post:
+      tags: [Events]
+      summary: Mengurutkan sesi
+      operationId: reorderEventSessions
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sessionIds]
+              properties:
+                sessionIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Urutan sesi diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionListEnvelope'
+  /api/v1/events/{eventId}/sessions/{sessionId}/archive:
+    post:
+      tags: [Events]
+      summary: Arsipkan sesi
+      operationId: archiveEventSession
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Sesi diarsipkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionEnvelope'
+  /api/v1/events/{eventId}/staff:
+    get:
+      tags: [Events]
+      summary: Daftar staff event
+      operationId: listEventStaff
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Daftar staff
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventStaffListEnvelope'
+    post:
+      tags: [Events]
+      summary: Tugaskan staff event
+      operationId: assignEventStaff
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventStaffRequest'
+      responses:
+        '201':
+          description: Staff ditugaskan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventStaffEnvelope'
+  /api/v1/events/{eventId}/staff/candidates:
+    get:
+      tags: [Events]
+      summary: Anggota organisasi yang dapat ditugaskan
+      operationId: listEventStaffCandidates
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Kandidat staff
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationMemberListEnvelope'
+  /api/v1/events/{eventId}/staff/{staffId}:
+    patch:
+      tags: [Events]
+      summary: Mengubah penugasan staff
+      operationId: updateEventStaff
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: Penugasan diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventStaffEnvelope'
+    delete:
+      tags: [Events]
+      summary: Cabut penugasan staff
+      operationId: removeEventStaff
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: Penugasan dicabut
+  /api/v1/events/{eventId}/custom-fields:
+    get:
+      tags: [Events]
+      summary: Daftar custom field
+      operationId: listEventCustomFields
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Daftar custom field
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldListEnvelope'
+    post:
+      tags: [Events]
+      summary: Membuat custom field
+      operationId: createEventCustomField
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomFieldRequest'
+      responses:
+        '201':
+          description: Custom field dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldEnvelope'
+  /api/v1/events/{eventId}/custom-fields/{fieldId}:
+    patch:
+      tags: [Events]
+      summary: Mengubah custom field
+      operationId: updateEventCustomField
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/FieldId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomFieldRequest'
+      responses:
+        '200':
+          description: Custom field diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldEnvelope'
+    delete:
+      tags: [Events]
+      summary: Arsipkan custom field
+      operationId: archiveEventCustomField
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/FieldId'
+      responses:
+        '200':
+          description: Custom field diarsipkan
+  /api/v1/attendance/context:
+    get:
+      tags: [Attendance]
+      summary: Event dan sesi yang dapat dioperasikan
+      operationId: getAttendanceOperatorContext
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Daftar event dan sesi sesuai scope operator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperatorContextEnvelope'
+  /api/v1/attendance/verify:
+    post:
+      tags: [Attendance]
+      summary: Check-in peserta dengan scan QR
+      operationId: verifyAttendanceQr
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceVerifyRequest'
+      responses:
+        '200':
+          description: Check-in berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceResultEnvelope'
+        '403':
+          description: Sesi di luar scope operator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Sesi atau QR tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Duplikat, QR salah event, atau window check-in tertutup
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '410':
+          description: QR sudah dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/attendance/manual:
+    post:
+      tags: [Attendance]
+      summary: Check-in peserta secara manual
+      operationId: manualAttendanceCheckin
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceManualRequest'
+      responses:
+        '200':
+          description: Check-in berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceResultEnvelope'
+        '403':
+          description: Sesi di luar scope operator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Duplikat atau window check-in tertutup
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/events/{eventId}/sessions/{sessionId}/attendances:
+    get:
+      tags: [Attendance]
+      summary: Daftar kehadiran sesi
+      operationId: listSessionAttendances
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Daftar kehadiran valid pada sesi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceListEnvelope'
+        '403':
+          description: Sesi di luar scope operator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/events/{eventId}/attendance/search:
+    get:
+      tags: [Attendance]
+      summary: Cari peserta confirmed untuk check-in manual
+      operationId: searchAttendanceParticipants
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+          description: Nama, email, atau nomor registrasi (minimal 2 karakter).
+      responses:
+        '200':
+          description: Hasil pencarian peserta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceSearchEnvelope'
+  /api/v1/events/{eventId}/attendances/{attendanceId}/revoke:
+    post:
+      tags: [Attendance]
+      summary: Cabut attendance dan catat alasannya
+      operationId: revokeAttendance
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/AttendanceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceRevokeRequest'
+      responses:
+        '200':
+          description: Attendance dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceRevokeEnvelope'
+        '403':
+          description: Tidak memiliki izin koreksi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Attendance sudah dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/events/{eventId}/reports/overview:
+    get:
+      tags: [Reports]
+      summary: Ringkasan laporan event
+      operationId: getEventReportOverview
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+      responses:
+        '200':
+          description: Metrik registrasi, attendance, sesi, dan timeline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventReportOverviewEnvelope'
+  /api/v1/events/{eventId}/reports/attendance:
+    get:
+      tags: [Reports]
+      summary: Laporan matriks kehadiran
+      operationId: getEventReportAttendance
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+        - in: query
+          name: sessionId
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Ringkasan dan matriks kehadiran
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventReportAttendanceEnvelope'
+  /api/v1/events/{eventId}/reports/attendance/export:
+    get:
+      tags: [Reports]
+      summary: Export laporan kehadiran
+      operationId: exportEventReportAttendance
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [csv, xlsx]
+            default: csv
+        - in: query
+          name: sessionId
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File CSV atau XLSX
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Tidak memiliki izin report.export
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/events/{eventId}/reports/participants:
+    get:
+      tags: [Reports]
+      summary: Laporan peserta
+      operationId: getEventReportParticipants
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, confirmed, rejected, cancelled, waitlisted]
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar peserta dan jumlah sesi hadir
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventReportParticipantsEnvelope'
+  /api/v1/events/{eventId}/reports/participants/export:
+    get:
+      tags: [Reports]
+      summary: Export laporan peserta
+      operationId: exportEventReportParticipants
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [csv, xlsx]
+            default: csv
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, confirmed, rejected, cancelled, waitlisted]
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File CSV atau XLSX
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Tidak memiliki izin report.export
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/events/{eventId}/participants:
+    get:
+      tags: [Registrations]
+      summary: Daftar peserta event
+      operationId: listEventParticipants
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, confirmed, rejected, cancelled, waitlisted]
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar registrasi peserta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationListEnvelope'
+    post:
+      tags: [Registrations]
+      summary: Tambah peserta manual
+      operationId: createManualRegistration
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualParticipantRequest'
+      responses:
+        '201':
+          description: Peserta dan registrasi dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationDetailEnvelope'
+  /api/v1/events/{eventId}/participants/{registrationId}:
+    patch:
+      tags: [Registrations]
+      summary: Ubah data peserta
+      operationId: updateRegistrationParticipant
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: [string, 'null']
+                phone:
+                  type: [string, 'null']
+                institution:
+                  type: [string, 'null']
+      responses:
+        '200':
+          description: Data peserta diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationDetailEnvelope'
+  /api/v1/events/{eventId}/participants/import:
+    post:
+      tags: [Registrations]
+      summary: Upload dan preview import peserta
+      operationId: createParticipantImport
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Import tervalidasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetailEnvelope'
+  /api/v1/events/{eventId}/participants/import/template:
+    get:
+      tags: [Registrations]
+      summary: Download template import
+      operationId: downloadImportTemplate
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [xlsx, csv]
+            default: xlsx
+      responses:
+        '200':
+          description: File template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            text/csv:
+              schema:
+                type: string
+  /api/v1/events/{eventId}/participants/import/{importId}:
+    get:
+      tags: [Registrations]
+      summary: Detail import
+      operationId: getParticipantImport
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Detail import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetailEnvelope'
+  /api/v1/events/{eventId}/participants/import/{importId}/commit:
+    post:
+      tags: [Registrations]
+      summary: Commit import
+      operationId: commitParticipantImport
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Import di-commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetailEnvelope'
+  /api/v1/events/{eventId}/registrations:
+    get:
+      tags: [Registrations]
+      summary: Daftar registrasi event
+      operationId: listEventRegistrations
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Daftar registrasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationListEnvelope'
+  /api/v1/events/{eventId}/registrations/{registrationId}:
+    get:
+      tags: [Registrations]
+      summary: Detail registrasi
+      operationId: getEventRegistration
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      responses:
+        '200':
+          description: Detail registrasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationDetailEnvelope'
+  /api/v1/events/{eventId}/registrations/{registrationId}/approve:
+    post:
+      tags: [Registrations]
+      summary: Setujui registrasi pending
+      operationId: approveRegistration
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      responses:
+        '200':
+          description: Registrasi confirmed dan QR diterbitkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationDetailEnvelope'
+  /api/v1/events/{eventId}/registrations/{registrationId}/reject:
+    post:
+      tags: [Registrations]
+      summary: Tolak registrasi pending
+      operationId: rejectRegistration
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationReasonRequest'
+      responses:
+        '200':
+          description: Registrasi rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationDetailEnvelope'
+  /api/v1/events/{eventId}/registrations/{registrationId}/cancel:
+    post:
+      tags: [Registrations]
+      summary: Batalkan registrasi
+      operationId: cancelRegistration
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationReasonRequest'
+      responses:
+        '200':
+          description: Registrasi cancelled dan QR dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationDetailEnvelope'
+  /api/v1/events/{eventId}/registrations/{registrationId}/qr:
+    get:
+      tags: [Registrations]
+      summary: QR registrasi
+      operationId: getRegistrationQr
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      responses:
+        '200':
+          description: QR tiket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationQrEnvelope'
+  /api/v1/events/{eventId}/registrations/{registrationId}/qr/reissue:
+    post:
+      tags: [Registrations]
+      summary: Terbitkan ulang QR
+      operationId: reissueRegistrationQr
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      responses:
+        '200':
+          description: QR baru diterbitkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationQrEnvelope'
+  /api/v1/public/categories:
+    get:
+      tags: [Public]
+      summary: Kategori event publik
+      operationId: listPublicCategories
+      security: []
+      responses:
+        '200':
+          description: Daftar kategori
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventCategoryListEnvelope'
+  /api/v1/public/events:
+    get:
+      tags: [Public]
+      summary: Katalog event publik
+      operationId: listPublicEvents
+      security: []
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 12
+      responses:
+        '200':
+          description: Katalog event
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEventListEnvelope'
+  /api/v1/public/events/{slug}:
+    get:
+      tags: [Public]
+      summary: Detail event publik
+      operationId: getPublicEvent
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/EventSlug'
+      responses:
+        '200':
+          description: Detail event publik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEventEnvelope'
+        '404':
+          description: Event private, draft, atau tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public/events/{slug}/registration-form:
+    get:
+      tags: [Public]
+      summary: Form registrasi publik
+      operationId: getPublicRegistrationForm
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/EventSlug'
+      responses:
+        '200':
+          description: Konfigurasi form dan status registrasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRegistrationFormEnvelope'
+        '404':
+          description: Event private/draft/tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public/events/{slug}/register:
+    post:
+      tags: [Public]
+      summary: Registrasi publik
+      operationId: registerPublicParticipant
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/EventSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicRegistrationRequest'
+      responses:
+        '201':
+          description: Registrasi dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRegistrationResultEnvelope'
+        '409':
+          description: Duplikat, kuota penuh, atau registrasi ditutup
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public/registrations/lookup:
+    post:
+      tags: [Public]
+      summary: Cek status registrasi
+      operationId: lookupPublicRegistration
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicRegistrationLookupRequest'
+      responses:
+        '200':
+          description: Status registrasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRegistrationLookupEnvelope'
+        '404':
+          description: Tidak ditemukan atau kontak tidak cocok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public/tickets/{token}:
+    get:
+      tags: [Public]
+      summary: Tiket publik
+      operationId: getPublicTicket
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/TicketToken'
+      responses:
+        '200':
+          description: Tiket peserta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTicketEnvelope'
+        '410':
+          description: QR dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/dashboard:
+    get:
+      tags: [Admin]
+      summary: Statistik dashboard platform
+      operationId: getAdminDashboard
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Statistik platform
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboardEnvelope'
+        '403':
+          description: Bukan super admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/audit-logs:
+    get:
+      tags: [Admin, Reports]
+      summary: Daftar audit log platform
+      operationId: listAdminAuditLogs
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: action
+          schema:
+            type: string
+        - in: query
+          name: entityType
+          schema:
+            type: string
+        - in: query
+          name: organizationId
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+      responses:
+        '200':
+          description: Daftar audit log
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAuditLogEnvelope'
+        '403':
+          description: Bukan super admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/reports/overview:
+    get:
+      tags: [Admin, Reports]
+      summary: Ringkasan laporan platform
+      operationId: getAdminReportsOverview
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+      responses:
+        '200':
+          description: Metrik dan pertumbuhan platform
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboardEnvelope'
+  /api/v1/admin/reports/export:
+    get:
+      tags: [Admin, Reports]
+      summary: Export laporan platform
+      operationId: exportAdminReport
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [csv, xlsx]
+            default: csv
+      responses:
+        '200':
+          description: File CSV atau XLSX
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+  /api/v1/admin/users:
+    get:
+      tags: [Admin]
+      summary: Daftar pengguna
+      operationId: listAdminUsers
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, approved, rejected, suspended]
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar pengguna
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserListEnvelope'
+        '403':
+          description: Bukan super admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/users/{id}:
+    get:
+      tags: [Admin]
+      summary: Detail pengguna
+      operationId: getAdminUser
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Detail pengguna
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '404':
+          description: Pengguna tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/users/{id}/approve:
+    post:
+      tags: [Admin]
+      summary: Setujui akun
+      operationId: approveUser
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Akun disetujui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '409':
+          description: Transisi status tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/users/{id}/reject:
+    post:
+      tags: [Admin]
+      summary: Tolak akun
+      operationId: rejectUser
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationReasonRequest'
+      responses:
+        '200':
+          description: Akun ditolak
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '422':
+          description: Alasan tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/users/{id}/suspend:
+    post:
+      tags: [Admin]
+      summary: Tangguhkan akun
+      operationId: suspendUser
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationReasonRequest'
+      responses:
+        '200':
+          description: Akun ditangguhkan dan session dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+  /api/v1/admin/users/{id}/reactivate:
+    post:
+      tags: [Admin]
+      summary: Aktifkan kembali akun
+      operationId: reactivateUser
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Akun diaktifkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: emp_session
+  parameters:
+    UserId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OrganizationId:
+      in: path
+      name: orgId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MemberId:
+      in: path
+      name: memberId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      in: path
+      name: invitationId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationToken:
+      in: path
+      name: token
+      required: true
+      schema:
+        type: string
+    EventId:
+      in: path
+      name: eventId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SessionId:
+      in: path
+      name: sessionId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    StaffId:
+      in: path
+      name: staffId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AttendanceId:
+      in: path
+      name: attendanceId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      in: query
+      name: page
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    ReportDateFrom:
+      in: query
+      name: dateFrom
+      schema:
+        type: string
+        format: date
+      description: Tanggal awal (YYYY-MM-DD).
+    ReportDateTo:
+      in: query
+      name: dateTo
+      schema:
+        type: string
+        format: date
+      description: Tanggal akhir inklusif (YYYY-MM-DD).
+    FieldId:
+      in: path
+      name: fieldId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EventSlug:
+      in: path
+      name: slug
+      required: true
+      schema:
+        type: string
+    RegistrationId:
+      in: path
+      name: registrationId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ImportId:
+      in: path
+      name: importId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TicketToken:
+      in: path
+      name: token
+      required: true
+      schema:
+        type: string
+  schemas:
+    AuthUser:
+      type: object
+      required: [id, name, email, status, isSuperAdmin, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        status:
+          type: string
+          enum: [pending, approved, rejected, suspended]
+        isSuperAdmin:
+          type: boolean
+        rejectionReason:
+          type: [string, 'null']
+        suspensionReason:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    OrganizationRole:
+      type: string
+      enum: [org_owner, org_manager, event_staff, checkin_operator]
+    InvitableRole:
+      type: string
+      enum: [org_manager, event_staff, checkin_operator]
+    OrganizationMembership:
+      type: object
+      required: [id, roleKey, status, joinedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        roleKey:
+          $ref: '#/components/schemas/OrganizationRole'
+        status:
+          type: string
+          enum: [active, invited, suspended, removed]
+        joinedAt:
+          type: string
+          format: date-time
+    Organization:
+      type: object
+      required: [id, name, slug, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: [string, 'null']
+        logoUrl:
+          type: [string, 'null']
+        contactEmail:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [active, suspended, archived]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        membership:
+          $ref: '#/components/schemas/OrganizationMembership'
+        permissions:
+          type: array
+          items:
+            type: string
+    OrganizationMember:
+      type: object
+      required: [id, userId, name, email, roleKey, status, joinedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        roleKey:
+          $ref: '#/components/schemas/OrganizationRole'
+        status:
+          type: string
+          enum: [active, invited, suspended, removed]
+        joinedAt:
+          type: string
+          format: date-time
+    OrganizationInvitation:
+      type: object
+      required: [id, email, roleKey, status, expiresAt, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        roleKey:
+          $ref: '#/components/schemas/OrganizationRole'
+        status:
+          type: string
+          enum: [pending, accepted, revoked, expired]
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        acceptedAt:
+          type: [string, 'null']
+          format: date-time
+        revokedAt:
+          type: [string, 'null']
+          format: date-time
+        invitedBy:
+          oneOf:
+            - type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+            - type: 'null'
+    CreateOrganizationRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        slug:
+          type: string
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        description:
+          type: string
+          maxLength: 2000
+        logoUrl:
+          type: string
+          maxLength: 500
+        contactEmail:
+          type: string
+          format: email
+    UpdateOrganizationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+        logoUrl:
+          type: [string, 'null']
+          maxLength: 500
+        contactEmail:
+          type: [string, 'null']
+          format: email
+    InviteMemberRequest:
+      type: object
+      required: [email, roleKey]
+      properties:
+        email:
+          type: string
+          format: email
+        roleKey:
+          $ref: '#/components/schemas/InvitableRole'
+    UpdateMemberRoleRequest:
+      type: object
+      required: [roleKey]
+      properties:
+        roleKey:
+          $ref: '#/components/schemas/InvitableRole'
+    TransferOwnerRequest:
+      type: object
+      required: [memberId, password]
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        password:
+          type: string
+    OrganizationEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [organization]
+          properties:
+            organization:
+              $ref: '#/components/schemas/Organization'
+    OrganizationListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Organization'
+    OrganizationMemberListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrganizationMember'
+    OrganizationMemberEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [member]
+          properties:
+            member:
+              $ref: '#/components/schemas/OrganizationMember'
+    OrganizationInvitationListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrganizationInvitation'
+    OrganizationInvitationEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [invitation]
+          properties:
+            invitation:
+              $ref: '#/components/schemas/OrganizationInvitation'
+    InvitationCreateEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [invitation, inviteUrl]
+          properties:
+            invitation:
+              $ref: '#/components/schemas/OrganizationInvitation'
+            inviteUrl:
+              type: string
+              format: uri
+    EventCategory:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+    EventSummary:
+      type: object
+      required: [id, organizationId, name, slug, status, visibility, timezone, startsAt, endsAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        categoryId:
+          type: [string, 'null']
+          format: uuid
+        categoryName:
+          type: [string, 'null']
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: [string, 'null']
+        posterUrl:
+          type: [string, 'null']
+        locationType:
+          type: string
+          enum: [physical, online, hybrid]
+        locationName:
+          type: [string, 'null']
+        address:
+          type: [string, 'null']
+        onlineUrl:
+          type: [string, 'null']
+        timezone:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        capacity:
+          type: [integer, 'null']
+        registrationType:
+          type: string
+          enum: [open, closed]
+        registrationApprovalMode:
+          type: string
+          enum: [auto_confirm, manual_approval]
+        visibility:
+          type: string
+          enum: [public, unlisted, private]
+        status:
+          type: string
+          enum: [draft, published, ongoing, completed, cancelled, archived]
+        registrationOpensAt:
+          type: [string, 'null']
+          format: date-time
+        registrationClosesAt:
+          type: [string, 'null']
+          format: date-time
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        sessionCount:
+          type: integer
+    EventSession:
+      type: object
+      required: [id, eventId, name, startsAt, endsAt, status, sortOrder, isRequired]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        location:
+          type: [string, 'null']
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        capacity:
+          type: [integer, 'null']
+        status:
+          type: string
+          enum: [scheduled, completed, cancelled, archived]
+        checkinOpensAt:
+          type: [string, 'null']
+          format: date-time
+        checkinClosesAt:
+          type: [string, 'null']
+          format: date-time
+        sortOrder:
+          type: integer
+        isRequired:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EventStaff:
+      type: object
+      required: [id, eventId, userId, name, email, roleKey, allSessions, sessionIds]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        roleKey:
+          type: string
+          enum: [event_staff, checkin_operator]
+        allSessions:
+          type: boolean
+        sessionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+    EventCustomField:
+      type: object
+      required: [id, eventId, label, fieldKey, fieldType, options, isRequired, sortOrder, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        fieldKey:
+          type: string
+        fieldType:
+          type: string
+          enum: [text, email, phone, textarea, select, radio, checkbox]
+        options:
+          type: array
+          items:
+            type: string
+        isRequired:
+          type: boolean
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AttendanceVerifyRequest:
+      type: object
+      required: [sessionId, qrToken]
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        qrToken:
+          type: string
+          description: Token dari QR tiket atau URL tiket.
+    AttendanceManualRequest:
+      type: object
+      required: [sessionId, registrationId]
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        registrationId:
+          type: string
+          format: uuid
+        notes:
+          type: [string, 'null']
+          maxLength: 500
+    AttendanceRevokeRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+    AttendanceResult:
+      type: object
+      required: [status, participant, session, checkedInAt]
+      properties:
+        status:
+          type: string
+          const: checked_in
+        participant:
+          type: object
+          required: [name, registrationNumber]
+          properties:
+            name:
+              type: string
+            registrationNumber:
+              type: string
+        session:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        checkedInAt:
+          type: string
+          format: date-time
+    AttendanceRow:
+      type: object
+      required: [id, registrationId, registrationNumber, participantName, checkedInAt, method]
+      properties:
+        id:
+          type: string
+          format: uuid
+        registrationId:
+          type: string
+          format: uuid
+        registrationNumber:
+          type: string
+        participantName:
+          type: string
+        checkedInAt:
+          type: string
+          format: date-time
+        method:
+          type: string
+          enum: [qr, manual]
+        notes:
+          type: [string, 'null']
+        operatorName:
+          type: [string, 'null']
+        revokedAt:
+          type: [string, 'null']
+          format: date-time
+    AttendanceSearchRow:
+      type: object
+      required: [registrationId, registrationNumber, participantName, status]
+      properties:
+        registrationId:
+          type: string
+          format: uuid
+        registrationNumber:
+          type: string
+        participantName:
+          type: string
+        participantEmail:
+          type: [string, 'null']
+          format: email
+        status:
+          type: string
+          enum: [pending, confirmed, rejected, cancelled, waitlisted]
+    OperatorSession:
+      type: object
+      required: [id, name, startsAt, endsAt, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [scheduled, completed, cancelled, archived]
+        checkinOpensAt:
+          type: [string, 'null']
+          format: date-time
+        checkinClosesAt:
+          type: [string, 'null']
+          format: date-time
+    OperatorEvent:
+      type: object
+      required: [id, name, slug, status, timezone, sessions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, ongoing, completed, cancelled, archived]
+        timezone:
+          type: string
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperatorSession'
+    OperatorContextEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [events]
+          properties:
+            events:
+              type: array
+              items:
+                $ref: '#/components/schemas/OperatorEvent'
+    AttendanceResultEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/AttendanceResult'
+    AttendanceListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AttendanceRow'
+    AttendanceSearchEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AttendanceSearchRow'
+    AttendanceRevokeEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [revoked]
+          properties:
+            revoked:
+              type: boolean
+              const: true
+    ReportRange:
+      type: object
+      properties:
+        dateFrom:
+          type: [string, 'null']
+          format: date
+        dateTo:
+          type: [string, 'null']
+          format: date
+    ReportTimelinePoint:
+      type: object
+      required: [date, registrations]
+      properties:
+        date:
+          type: string
+          format: date
+        registrations:
+          type: integer
+    OrganizationDashboard:
+      type: object
+      required: [organization, range, totals, timeline, events, sessions]
+      properties:
+        organization:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            slug:
+              type: string
+        range:
+          $ref: '#/components/schemas/ReportRange'
+        totals:
+          type: object
+          properties:
+            events:
+              type: integer
+            activeEvents:
+              type: integer
+            upcomingEvents:
+              type: integer
+            sessions:
+              type: integer
+            registrations:
+              type: integer
+            confirmed:
+              type: integer
+            uniqueAttendees:
+              type: integer
+            attendanceRate:
+              type: number
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportTimelinePoint'
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              slug:
+                type: string
+              status:
+                type: string
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+              timezone:
+                type: string
+              registrations:
+                type: integer
+              confirmed:
+                type: integer
+              checkedIn:
+                type: integer
+              attendanceRate:
+                type: number
+        sessions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              eventId:
+                type: string
+                format: uuid
+              eventName:
+                type: string
+              name:
+                type: string
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+              checkedIn:
+                type: integer
+              attendanceRate:
+                type: number
+              timezone:
+                type: string
+    OrganizationDashboardEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/OrganizationDashboard'
+    EventReportSummary:
+      type: object
+      required: [id, name, slug, status, timezone, startsAt, endsAt, timezone]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, ongoing, completed, cancelled, archived]
+        timezone:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        locationName:
+          type: [string, 'null']
+        capacity:
+          type: [integer, 'null']
+    EventReportOverview:
+      type: object
+      required: [event, range, registrations, attendance, sessions, timeline]
+      properties:
+        event:
+          $ref: '#/components/schemas/EventReportSummary'
+        range:
+          $ref: '#/components/schemas/ReportRange'
+        registrations:
+          type: object
+          properties:
+            total:
+              type: integer
+            confirmed:
+              type: integer
+            pending:
+              type: integer
+            rejected:
+              type: integer
+            cancelled:
+              type: integer
+            waitlisted:
+              type: integer
+        attendance:
+          type: object
+          properties:
+            uniqueAttendees:
+              type: integer
+            attendanceRate:
+              type: number
+            noShow:
+              type: integer
+        sessions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+              status:
+                type: string
+              checkedIn:
+                type: integer
+              eligible:
+                type: integer
+              attendanceRate:
+                type: number
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportTimelinePoint'
+    EventReportOverviewEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/EventReportOverview'
+    EventReportParticipant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        registrationNumber:
+          type: string
+        participantName:
+          type: string
+        participantEmail:
+          type: [string, 'null']
+          format: email
+        participantPhone:
+          type: [string, 'null']
+        participantInstitution:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [pending, confirmed, rejected, cancelled, waitlisted]
+        source:
+          type: string
+          enum: [open, manual, import]
+        registeredAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: [string, 'null']
+          format: date-time
+        checkedInSessions:
+          type: integer
+    EventReportParticipantsEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            event:
+              $ref: '#/components/schemas/EventReportSummary'
+            range:
+              $ref: '#/components/schemas/ReportRange'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventReportParticipant'
+            meta:
+              $ref: '#/components/schemas/PaginationMeta'
+    EventReportAttendance:
+      type: object
+      required: [event, range, filter, summary, sessions, items, meta]
+      properties:
+        event:
+          $ref: '#/components/schemas/EventReportSummary'
+        range:
+          $ref: '#/components/schemas/ReportRange'
+        filter:
+          type: object
+          properties:
+            sessionId:
+              type: [string, 'null']
+              format: uuid
+        summary:
+          type: object
+          properties:
+            eligible:
+              type: integer
+            checkedIn:
+              type: integer
+            noShow:
+              type: integer
+            attendanceRate:
+              type: number
+        sessions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+              status:
+                type: string
+              checkedIn:
+                type: integer
+              eligible:
+                type: integer
+              attendanceRate:
+                type: number
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              registrationId:
+                type: string
+                format: uuid
+              registrationNumber:
+                type: string
+              participantName:
+                type: string
+              participantEmail:
+                type: [string, 'null']
+                format: email
+              sessions:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sessionId:
+                      type: string
+                      format: uuid
+                    sessionName:
+                      type: string
+                    checkedInAt:
+                      type: [string, 'null']
+                      format: date-time
+                    method:
+                      type: [string, 'null']
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    EventReportAttendanceEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/EventReportAttendance'
+    AuditLogEntry:
+      type: object
+      required: [id, action, entityType, entityId, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+        actor:
+          type: [object, 'null']
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            email:
+              type: string
+              format: email
+        organization:
+          type: [object, 'null']
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            slug:
+              type: string
+        beforeData:
+          type: [object, 'null']
+        afterData:
+          type: [object, 'null']
+        ip:
+          type: [string, 'null']
+        userAgent:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    AdminAuditLogEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AuditLogEntry'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    Event:
+      allOf:
+        - $ref: '#/components/schemas/EventSummary'
+        - type: object
+          properties:
+            organization:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                slug:
+                  type: string
+                logoUrl:
+                  type: [string, 'null']
+                contactEmail:
+                  type: [string, 'null']
+            permissions:
+              type: array
+              items:
+                type: string
+            sessions:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventSession'
+    PublicEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventSummary'
+        - type: object
+          properties:
+            organization:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                slug:
+                  type: string
+                logoUrl:
+                  type: [string, 'null']
+                contactEmail:
+                  type: [string, 'null']
+            sessions:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventSession'
+            registration:
+              type: object
+              properties:
+                open:
+                  type: boolean
+                state:
+                  type: string
+                message:
+                  type: string
+                registeredCount:
+                  type: integer
+                capacity:
+                  type: [integer, 'null']
+                opensAt:
+                  type: [string, 'null']
+                  format: date-time
+                closesAt:
+                  type: [string, 'null']
+                  format: date-time
+    EventRequest:
+      type: object
+      required: [name, locationType, timezone, startsAt, endsAt, registrationType]
+      properties:
+        name:
+          type: string
+        categoryId:
+          type: [string, 'null']
+          format: uuid
+        description:
+          type: [string, 'null']
+        posterUrl:
+          type: [string, 'null']
+        locationType:
+          type: string
+          enum: [physical, online, hybrid]
+        locationName:
+          type: [string, 'null']
+        address:
+          type: [string, 'null']
+        onlineUrl:
+          type: [string, 'null']
+        timezone:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        capacity:
+          type: [integer, 'null']
+        registrationType:
+          type: string
+          enum: [open, closed]
+        registrationApprovalMode:
+          type: string
+          enum: [auto_confirm, manual_approval]
+        visibility:
+          type: string
+          enum: [public, unlisted, private]
+        registrationOpensAt:
+          type: [string, 'null']
+          format: date-time
+        registrationClosesAt:
+          type: [string, 'null']
+          format: date-time
+    SessionRequest:
+      type: object
+      required: [name, startsAt, endsAt]
+      properties:
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        location:
+          type: [string, 'null']
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        capacity:
+          type: [integer, 'null']
+        checkinOpensAt:
+          type: [string, 'null']
+          format: date-time
+        checkinClosesAt:
+          type: [string, 'null']
+          format: date-time
+        isRequired:
+          type: boolean
+    EventStaffRequest:
+      type: object
+      required: [userId, roleKey]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        roleKey:
+          type: string
+          enum: [event_staff, checkin_operator]
+        allSessions:
+          type: boolean
+          default: true
+        sessionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    CustomFieldRequest:
+      type: object
+      required: [label, fieldKey, fieldType]
+      properties:
+        label:
+          type: string
+        fieldKey:
+          type: string
+          pattern: '^[a-z0-9_]+$'
+        fieldType:
+          type: string
+          enum: [text, email, phone, textarea, select, radio, checkbox]
+        options:
+          type: array
+          items:
+            type: string
+        isRequired:
+          type: boolean
+        sortOrder:
+          type: integer
+    EventEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [event]
+          properties:
+            event:
+              $ref: '#/components/schemas/Event'
+    EventListEnvelope:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventSummary'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    SessionEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [session]
+          properties:
+            session:
+              $ref: '#/components/schemas/EventSession'
+    SessionListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventSession'
+    EventStaffEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [staff]
+          properties:
+            staff:
+              $ref: '#/components/schemas/EventStaff'
+    EventStaffListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventStaff'
+    CustomFieldEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [field]
+          properties:
+            field:
+              $ref: '#/components/schemas/EventCustomField'
+    CustomFieldListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventCustomField'
+    EventCategoryListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventCategory'
+    PublicEventEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [event]
+          properties:
+            event:
+              $ref: '#/components/schemas/PublicEvent'
+    PublicEventListEnvelope:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/EventSummary'
+                  - type: object
+                    properties:
+                      organization:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          slug:
+                            type: string
+                          logoUrl:
+                            type: [string, 'null']
+                          contactEmail:
+                            type: [string, 'null']
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    RegistrationRow:
+      type: object
+      required:
+        [
+          id,
+          eventId,
+          participantId,
+          registrationNumber,
+          participantName,
+          source,
+          status,
+          registeredAt,
+          qrActive,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        participantId:
+          type: string
+          format: uuid
+        registrationNumber:
+          type: string
+        participantName:
+          type: string
+        participantEmail:
+          type: [string, 'null']
+        participantPhone:
+          type: [string, 'null']
+        participantInstitution:
+          type: [string, 'null']
+        source:
+          type: string
+          enum: [open, manual, import]
+        status:
+          type: string
+          enum: [pending, confirmed, rejected, cancelled, waitlisted]
+        registeredAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: [string, 'null']
+          format: date-time
+        cancelledAt:
+          type: [string, 'null']
+          format: date-time
+        cancelReason:
+          type: [string, 'null']
+        rejectionReason:
+          type: [string, 'null']
+        qrActive:
+          type: boolean
+    RegistrationAnswer:
+      type: object
+      properties:
+        customFieldId:
+          type: string
+          format: uuid
+        fieldKey:
+          type: string
+        label:
+          type: string
+        fieldType:
+          type: string
+        value: {}
+    RegistrationDetail:
+      allOf:
+        - $ref: '#/components/schemas/RegistrationRow'
+        - type: object
+          properties:
+            answers:
+              type: array
+              items:
+                $ref: '#/components/schemas/RegistrationAnswer'
+            attendanceHistory:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  sessionId:
+                    type: string
+                    format: uuid
+                  sessionName:
+                    type: string
+                  checkedInAt:
+                    type: string
+                    format: date-time
+                  method:
+                    type: string
+    ManualParticipantRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        institution:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed]
+          default: confirmed
+        answers:
+          type: array
+          items:
+            type: object
+            required: [customFieldId, value]
+            properties:
+              customFieldId:
+                type: string
+                format: uuid
+              value: {}
+    RegistrationReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+    ImportRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rowNumber:
+          type: integer
+        rawData:
+          type: object
+        normalizedData:
+          type: object
+        errors:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [valid, invalid, duplicate, imported, skipped]
+    ImportSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        status:
+          type: string
+          enum: [uploaded, validated, committing, committed, failed]
+        totalRows:
+          type: integer
+        validRows:
+          type: integer
+        invalidRows:
+          type: integer
+        duplicateRows:
+          type: integer
+        createdRows:
+          type: integer
+        errorSummary:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+        committedAt:
+          type: [string, 'null']
+          format: date-time
+    ImportDetail:
+      allOf:
+        - $ref: '#/components/schemas/ImportSummary'
+        - type: object
+          properties:
+            rows:
+              type: array
+              items:
+                $ref: '#/components/schemas/ImportRow'
+    RegistrationQr:
+      type: object
+      properties:
+        registrationId:
+          type: string
+          format: uuid
+        ticketUrl:
+          type: string
+          format: uri
+        qrImageDataUrl:
+          type: string
+    PublicTicket:
+      type: object
+      properties:
+        token:
+          type: string
+        ticketUrl:
+          type: string
+          format: uri
+        qrImageDataUrl:
+          type: string
+        event:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            slug:
+              type: string
+            timezone:
+              type: string
+            startsAt:
+              type: string
+              format: date-time
+            endsAt:
+              type: string
+              format: date-time
+            locationName:
+              type: [string, 'null']
+        participant:
+          type: object
+          properties:
+            name:
+              type: string
+        registrationNumber:
+          type: string
+        status:
+          type: string
+        sessions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+              location:
+                type: [string, 'null']
+    RegistrationListEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/RegistrationRow'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    RegistrationDetailEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            registration:
+              $ref: '#/components/schemas/RegistrationDetail'
+    ImportDetailEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            import:
+              $ref: '#/components/schemas/ImportDetail'
+    RegistrationQrEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            qr:
+              $ref: '#/components/schemas/RegistrationQr'
+    PublicTicketEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            ticket:
+              $ref: '#/components/schemas/PublicTicket'
+    PublicRegistrationState:
+      type: object
+      properties:
+        open:
+          type: boolean
+        state:
+          type: string
+        message:
+          type: string
+        registeredCount:
+          type: integer
+        capacity:
+          type: [integer, 'null']
+        opensAt:
+          type: [string, 'null']
+          format: date-time
+        closesAt:
+          type: [string, 'null']
+          format: date-time
+    PublicRegistrationForm:
+      type: object
+      properties:
+        event:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            slug:
+              type: string
+            timezone:
+              type: string
+            startsAt:
+              type: string
+              format: date-time
+            endsAt:
+              type: string
+              format: date-time
+            locationName:
+              type: [string, 'null']
+        registration:
+          $ref: '#/components/schemas/PublicRegistrationState'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventCustomField'
+    PublicRegistrationRequest:
+      type: object
+      required: [name, email, consentAccepted]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        institution:
+          type: string
+        answers:
+          type: array
+          items:
+            type: object
+            required: [customFieldId, value]
+            properties:
+              customFieldId:
+                type: string
+                format: uuid
+              value: {}
+        consentAccepted:
+          type: boolean
+          const: true
+        website:
+          type: string
+          description: Honeypot; harus kosong.
+    PublicRegistrationResult:
+      type: object
+      properties:
+        event:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            slug:
+              type: string
+            timezone:
+              type: string
+        registrationNumber:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed]
+        ticketUrl:
+          type: [string, 'null']
+          format: uri
+        message:
+          type: string
+    PublicRegistrationLookupRequest:
+      type: object
+      required: [registrationNumber, contact]
+      properties:
+        registrationNumber:
+          type: string
+        contact:
+          type: string
+    PublicRegistrationLookupResult:
+      type: object
+      properties:
+        registrationNumber:
+          type: string
+        status:
+          type: string
+        event:
+          type: object
+          properties:
+            name:
+              type: string
+            slug:
+              type: string
+        ticketUrl:
+          type: [string, 'null']
+          format: uri
+    PublicRegistrationFormEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            form:
+              $ref: '#/components/schemas/PublicRegistrationForm'
+    PublicRegistrationResultEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            registration:
+              $ref: '#/components/schemas/PublicRegistrationResult'
+    PublicRegistrationLookupEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            registration:
+              $ref: '#/components/schemas/PublicRegistrationLookupResult'
+    RegisterRequest:
+      type: object
+      required: [name, email, password, termsAccepted]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 10
+          maxLength: 128
+        termsAccepted:
+          type: boolean
+          const: true
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    ModerationReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+    AuthEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [user]
+          properties:
+            user:
+              $ref: '#/components/schemas/AuthUser'
+    MeEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [user]
+          properties:
+            user:
+              oneOf:
+                - $ref: '#/components/schemas/AuthUser'
+                - type: 'null'
+    LogoutResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [loggedOut]
+          properties:
+            loggedOut:
+              type: boolean
+    PaginationMeta:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+    AdminUserListEnvelope:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AuthUser'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    AdminDashboard:
+      type: object
+      required:
+        [users, organizations, events, registrations, attendance, categories, growth, recentAudit]
+      properties:
+        users:
+          type: object
+          required: [total, pending, approved, rejected, suspended]
+          properties:
+            total:
+              type: integer
+            pending:
+              type: integer
+            approved:
+              type: integer
+            rejected:
+              type: integer
+            suspended:
+              type: integer
+        organizations:
+          type: object
+          properties:
+            total:
+              type: integer
+            active:
+              type: integer
+            suspended:
+              type: integer
+            archived:
+              type: integer
+        events:
+          type: object
+          properties:
+            total:
+              type: integer
+            draft:
+              type: integer
+            published:
+              type: integer
+            ongoing:
+              type: integer
+            completed:
+              type: integer
+            cancelled:
+              type: integer
+            archived:
+              type: integer
+            active:
+              type: integer
+        registrations:
+          type: object
+          properties:
+            total:
+              type: integer
+            confirmed:
+              type: integer
+            pending:
+              type: integer
+            cancelled:
+              type: integer
+        attendance:
+          type: object
+          properties:
+            total:
+              type: integer
+            uniqueAttendees:
+              type: integer
+        categories:
+          type: object
+          properties:
+            total:
+              type: integer
+        growth:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              users:
+                type: integer
+              organizations:
+                type: integer
+              events:
+                type: integer
+              registrations:
+                type: integer
+        recentAudit:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogEntry'
+    AdminDashboardEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/AdminDashboard'
+    ApiInfoResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [name, version, status]
+          properties:
+            name:
+              type: string
+            version:
+              type: string
+            status:
+              type: string
+    HealthResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [status, service, timestamp, uptimeSeconds]
+          properties:
+            status:
+              type: string
+              const: ok
+            service:
+              type: string
+              example: event-platform-api
+            timestamp:
+              type: string
+              format: date-time
+            uptimeSeconds:
+              type: number
+              minimum: 0
+    ReadinessResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [status, checks, timestamp]
+          properties:
+            status:
+              type: string
+              const: ok
+            checks:
+              type: object
+              additionalProperties:
+                type: string
+                enum: [ok, error]
+              example:
+                database: ok
+            timestamp:
+              type: string
+              format: date-time
+    ErrorEnvelope:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: NOT_FOUND
+            message:
+              type: string
+              example: Resource tidak ditemukan.
+            details:
+              description: Detail tambahan, bentuk tergantung error.

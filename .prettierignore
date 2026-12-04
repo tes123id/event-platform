@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+apps/api/drizzle
+apps/mobile
+PRD-Event-Management-Platform.md
+docs/RENCANA-PENGEMBANGAN.md

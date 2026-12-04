@@ -1,0 +1,276 @@
+import { count, eq, inArray } from 'drizzle-orm';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { app } from '../src/app';
+import { db, pool } from '../src/db/client';
+import { auditLogs, organizations, users } from '../src/db/schema';
+import { hashPassword } from '../src/lib/crypto';
+
+const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const password = 'password-12345';
+const ownerEmail = `f2-owner-${suffix}@example.com`;
+const managerEmail = `f2-manager-${suffix}@example.com`;
+const outsiderEmail = `f2-outsider-${suffix}@example.com`;
+
+const ownerAgent = request.agent(app);
+const managerAgent = request.agent(app);
+const outsiderAgent = request.agent(app);
+
+let organizationId: string | undefined;
+let managerMemberId: string | undefined;
+let outsiderMemberId: string | undefined;
+let userIds: string[] = [];
+
+async function login(agent: ReturnType<typeof request.agent>, email: string): Promise<void> {
+  const response = await agent.post('/api/v1/auth/login').send({ email, password });
+  expect(response.status).toBe(200);
+}
+
+async function inviteAndAccept(
+  inviter: ReturnType<typeof request.agent>,
+  invitee: ReturnType<typeof request.agent>,
+  email: string,
+  roleKey: string,
+): Promise<string> {
+  const invitation = await inviter
+    .post(`/api/v1/organizations/${organizationId}/invitations`)
+    .send({ email, roleKey });
+
+  expect(invitation.status).toBe(201);
+
+  const inviteUrl = invitation.body.data.inviteUrl as string;
+  const token = inviteUrl.split('/invitations/')[1];
+  expect(token).toBeTruthy();
+
+  const accepted = await invitee.post(`/api/v1/invitations/${token}/accept`);
+  expect(accepted.status).toBe(200);
+
+  return invitation.body.data.invitation.id as string;
+}
+
+beforeAll(async () => {
+  const passwordHash = await hashPassword(password);
+  const createdUsers = await db
+    .insert(users)
+    .values([
+      {
+        name: 'F2 Owner',
+        email: ownerEmail,
+        passwordHash,
+        status: 'approved',
+        approvedAt: new Date(),
+      },
+      {
+        name: 'F2 Manager',
+        email: managerEmail,
+        passwordHash,
+        status: 'approved',
+        approvedAt: new Date(),
+      },
+      {
+        name: 'F2 Outsider',
+        email: outsiderEmail,
+        passwordHash,
+        status: 'approved',
+        approvedAt: new Date(),
+      },
+    ])
+    .returning();
+
+  userIds = createdUsers.map((user) => user.id);
+
+  await login(ownerAgent, ownerEmail);
+  await login(managerAgent, managerEmail);
+  await login(outsiderAgent, outsiderEmail);
+});
+
+afterAll(async () => {
+  if (organizationId) {
+    await db.delete(auditLogs).where(eq(auditLogs.organizationId, organizationId));
+    await db.delete(organizations).where(eq(organizations.id, organizationId));
+  }
+
+  if (userIds.length > 0) {
+    await db.delete(users).where(inArray(users.id, userIds));
+  }
+
+  await pool.end();
+});
+
+describe('organizations, members, invitations, and tenant isolation', () => {
+  it('creates an organization and makes the creator its owner', async () => {
+    const response = await ownerAgent.post('/api/v1/organizations').send({
+      name: 'Komunitas F2 Test',
+      description: 'Organisasi untuk pengujian fase dua',
+      contactEmail: ownerEmail,
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.organization).toMatchObject({
+      name: 'Komunitas F2 Test',
+      status: 'active',
+      membership: {
+        roleKey: 'org_owner',
+        status: 'active',
+      },
+    });
+
+    organizationId = response.body.data.organization.id;
+  });
+
+  it('lists only organizations the user belongs to', async () => {
+    const ownerList = await ownerAgent.get('/api/v1/organizations');
+    expect(ownerList.status).toBe(200);
+    expect(ownerList.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: organizationId,
+          membership: expect.objectContaining({ roleKey: 'org_owner' }),
+        }),
+      ]),
+    );
+
+    const outsiderList = await outsiderAgent.get('/api/v1/organizations');
+    expect(outsiderList.status).toBe(200);
+    expect(outsiderList.body.data.items).toHaveLength(0);
+  });
+
+  it('returns 404 when another organization member accesses the tenant', async () => {
+    const response = await outsiderAgent.get(`/api/v1/organizations/${organizationId}`);
+    expect(response.status).toBe(404);
+  });
+
+  it('invites a manager and lets them accept the invitation', async () => {
+    const invitationId = await inviteAndAccept(
+      ownerAgent,
+      managerAgent,
+      managerEmail,
+      'org_manager',
+    );
+
+    expect(invitationId).toBeTruthy();
+
+    const detail = await managerAgent.get(`/api/v1/organizations/${organizationId}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.organization.membership.roleKey).toBe('org_manager');
+  });
+
+  it('lets the owner view members while a manager cannot manage them', async () => {
+    const ownerMembers = await ownerAgent.get(`/api/v1/organizations/${organizationId}/members`);
+    expect(ownerMembers.status).toBe(200);
+    expect(ownerMembers.body.data.items).toHaveLength(2);
+
+    managerMemberId = ownerMembers.body.data.items.find(
+      (member: { email: string }) => member.email === managerEmail,
+    )?.id;
+
+    expect(managerMemberId).toBeTruthy();
+
+    const managerMembers = await managerAgent.get(
+      `/api/v1/organizations/${organizationId}/members`,
+    );
+    expect(managerMembers.status).toBe(403);
+  });
+
+  it('forbids a manager from inviting or updating the organization', async () => {
+    const invite = await managerAgent
+      .post(`/api/v1/organizations/${organizationId}/invitations`)
+      .send({ email: outsiderEmail, roleKey: 'org_manager' });
+    expect(invite.status).toBe(403);
+
+    const update = await managerAgent
+      .patch(`/api/v1/organizations/${organizationId}`)
+      .send({ name: 'Tidak boleh berubah' });
+    expect(update.status).toBe(403);
+  });
+
+  it('updates organization profile and changes a member role', async () => {
+    const update = await ownerAgent
+      .patch(`/api/v1/organizations/${organizationId}`)
+      .send({ name: 'Komunitas F2 Updated' });
+    expect(update.status).toBe(200);
+    expect(update.body.data.organization.name).toBe('Komunitas F2 Updated');
+
+    const roleChange = await ownerAgent
+      .patch(`/api/v1/organizations/${organizationId}/members/${managerMemberId}`)
+      .send({ roleKey: 'event_staff' });
+    expect(roleChange.status).toBe(200);
+    expect(roleChange.body.data.member.roleKey).toBe('event_staff');
+  });
+
+  it('removes a member and immediately removes tenant access', async () => {
+    const removal = await ownerAgent.delete(
+      `/api/v1/organizations/${organizationId}/members/${managerMemberId}`,
+    );
+    expect(removal.status).toBe(200);
+
+    const access = await managerAgent.get(`/api/v1/organizations/${organizationId}`);
+    expect(access.status).toBe(404);
+  });
+
+  it('rejects an invitation when the logged-in email does not match', async () => {
+    const invitation = await ownerAgent
+      .post(`/api/v1/organizations/${organizationId}/invitations`)
+      .send({ email: outsiderEmail, roleKey: 'org_manager' });
+    expect(invitation.status).toBe(201);
+
+    const token = (invitation.body.data.inviteUrl as string).split('/invitations/')[1];
+    const wrongUser = await managerAgent.post(`/api/v1/invitations/${token}/accept`);
+    expect(wrongUser.status).toBe(403);
+    expect(wrongUser.body.error.code).toBe('FORBIDDEN');
+
+    const revoke = await ownerAgent.delete(
+      `/api/v1/organizations/${organizationId}/invitations/${invitation.body.data.invitation.id}`,
+    );
+    expect(revoke.status).toBe(200);
+  });
+
+  it('invites an outsider and transfers ownership with password confirmation', async () => {
+    await inviteAndAccept(ownerAgent, outsiderAgent, outsiderEmail, 'org_manager');
+
+    const members = await ownerAgent.get(`/api/v1/organizations/${organizationId}/members`);
+    outsiderMemberId = members.body.data.items.find(
+      (member: { email: string }) => member.email === outsiderEmail,
+    )?.id;
+    expect(outsiderMemberId).toBeTruthy();
+
+    const transfer = await ownerAgent
+      .post(`/api/v1/organizations/${organizationId}/transfer-owner`)
+      .send({ memberId: outsiderMemberId, password });
+
+    expect(transfer.status).toBe(200);
+    expect(transfer.body.data.organization.membership.roleKey).toBe('org_manager');
+
+    const newOwnerView = await outsiderAgent.get(`/api/v1/organizations/${organizationId}`);
+    expect(newOwnerView.status).toBe(200);
+    expect(newOwnerView.body.data.organization.membership.roleKey).toBe('org_owner');
+  });
+
+  it('blocks writes when the organization is suspended', async () => {
+    await db
+      .update(organizations)
+      .set({ status: 'suspended' })
+      .where(eq(organizations.id, organizationId!));
+
+    const update = await outsiderAgent
+      .patch(`/api/v1/organizations/${organizationId}`)
+      .send({ name: 'Tidak boleh saat suspended' });
+
+    expect(update.status).toBe(403);
+    expect(update.body.error.code).toBe('ORGANIZATION_SUSPENDED');
+
+    await db
+      .update(organizations)
+      .set({ status: 'active' })
+      .where(eq(organizations.id, organizationId!));
+  });
+
+  it('records audit logs for sensitive organization actions', async () => {
+    const auditRows = await db
+      .select({ count: count() })
+      .from(auditLogs)
+      .where(eq(auditLogs.organizationId, organizationId!));
+
+    expect(Number(auditRows[0]?.count ?? 0)).toBeGreaterThan(0);
+  });
+});

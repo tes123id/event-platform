@@ -1,0 +1,391 @@
+# EventPlatform
+
+Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code, check-in, dan laporan.
+
+**Status saat ini:** Fase 7 — dashboard analitik, laporan event (peserta, kehadiran, no-show), export CSV/XLSX, dashboard admin, dan audit log sudah aktif. Hardening, UAT, dan deployment menyusul pada fase berikutnya.
+
+- [Rencana pengembangan](docs/RENCANA-PENGEMBANGAN.md)
+- [ERD](docs/ERD.md)
+- [OpenAPI](docs/openapi.yaml)
+- [PRD](PRD-Event-Management-Platform.md)
+
+## Stack
+
+| Layer    | Teknologi                                                        |
+| -------- | ---------------------------------------------------------------- |
+| Monorepo | pnpm workspaces, TypeScript                                      |
+| Frontend | React 19, Vite 7, TailwindCSS 4, React Router 7, TanStack Query  |
+| Mobile   | Flutter 3.50, `mobile_scanner`, `http`, `flutter_secure_storage` |
+| Backend  | Node.js, Express 5                                               |
+| Database | PostgreSQL, Drizzle ORM                                          |
+| Validasi | Zod                                                              |
+| Auth     | Opaque session cookie, Argon2id                                  |
+| Logging  | Pino                                                             |
+| Testing  | Vitest, Supertest, Flutter test                                  |
+| Deploy   | Docker, Nginx, PostgreSQL, S3-compatible storage                 |
+
+## Struktur
+
+```text
+apps/
+  api/       Express API, Drizzle schema, migration, seed
+  web/       React SPA, design system, halaman fondasi
+  mobile/    Flutter scanner QR untuk operator check-in
+packages/
+  shared/    Zod schema, konstanta, permission dan role definitions
+docs/        Rencana, ERD, OpenAPI
+infra/       Tempat konfigurasi deployment
+```
+
+## Prasyarat
+
+- Node.js **>= 20.19**
+- pnpm **12+**
+- PostgreSQL **14+** (disarankan 16)
+- Docker (opsional, untuk PostgreSQL/MinIO/Mailpit)
+- Flutter **3.50+** dan Android Studio/Xcode (opsional, untuk aplikasi scanner)
+
+## Setup lokal
+
+### 1. Install
+
+```bash
+pnpm install
+```
+
+### 2. Environment API
+
+```bash
+cp apps/api/.env.example apps/api/.env
+```
+
+Sesuaikan `DATABASE_URL` dengan PostgreSQL lokal. Contoh:
+
+```env
+DATABASE_URL=postgresql://elangmerahapi@localhost:5432/event_platform
+```
+
+Jika memakai Docker Compose, gunakan:
+
+```env
+DATABASE_URL=postgresql://event_platform:event_platform@localhost:5432/event_platform
+```
+
+### 3. Database
+
+Dengan PostgreSQL lokal:
+
+```bash
+createdb event_platform
+```
+
+Atau dengan Docker:
+
+```bash
+docker compose up -d
+```
+
+Jika PostgreSQL lokal sudah memakai port `5432`, hentikan service lokal tersebut atau ubah port Compose dan `DATABASE_URL` agar tidak bentrok.
+
+Lalu jalankan migration dan seed:
+
+```bash
+pnpm db:migrate
+pnpm db:seed
+```
+
+Seed membuat:
+
+- 23 permission.
+- 5 role sistem: `super_admin`, `org_owner`, `org_manager`, `event_staff`, `checkin_operator`.
+- 49 role-permission mapping.
+- 6 kategori event.
+- Super admin dari `SUPER_ADMIN_EMAIL` dan `SUPER_ADMIN_PASSWORD`.
+
+### 4. Jalankan
+
+```bash
+pnpm dev
+```
+
+- Web: http://localhost:5173
+- API: http://localhost:3000
+- Health: http://localhost:3000/health
+- Readiness: http://localhost:3000/health/ready
+- Mailpit: http://localhost:8025 (jika Docker aktif)
+- MinIO Console: http://localhost:9001 (jika Docker aktif)
+
+### 5. Aplikasi scanner Flutter
+
+```bash
+cd apps/mobile
+flutter pub get
+flutter run
+```
+
+Login memakai akun `checkin_operator` atau `event_staff` yang sudah disetujui dan ditugaskan ke event. Base URL API dapat diubah dari bagian **Pengaturan server** pada layar login:
+
+- Android emulator: `http://10.0.2.2:3000/api/v1`
+- iOS simulator: `http://localhost:3000/api/v1`
+- Perangkat fisik: `http://<IP-LAN-komputer>:3000/api/v1`
+
+Build produksi sebaiknya memakai HTTPS. Izin kamera Android/iOS sudah dikonfigurasi; HTTP lokal hanya diizinkan pada manifest debug/profile Android dan local networking iOS.
+
+Perintah verifikasi mobile:
+
+```bash
+cd apps/mobile
+flutter analyze
+flutter test
+```
+
+## Perintah
+
+| Perintah           | Fungsi                                       |
+| ------------------ | -------------------------------------------- |
+| `pnpm dev`         | Jalankan API dan web                         |
+| `pnpm build`       | Build shared, API, dan web                   |
+| `pnpm typecheck`   | Typecheck semua workspace                    |
+| `pnpm test`        | Jalankan test                                |
+| `pnpm lint`        | ESLint seluruh repo                          |
+| `pnpm format`      | Prettier                                     |
+| `pnpm db:generate` | Generate migration dari schema               |
+| `pnpm db:migrate`  | Apply migration                              |
+| `pnpm db:seed`     | Seed permission, role, kategori, super admin |
+| `pnpm db:studio`   | Drizzle Studio                               |
+
+## Database
+
+Schema awal mencakup 28 tabel:
+
+- Identity: `users`, `user_profiles`, `auth_sessions`, `password_reset_tokens`.
+- Organization/RBAC: `organizations`, `organization_members`, `organization_invitations`, `roles`, `permissions`, `role_permissions`.
+- Event: `event_categories`, `events`, `event_sessions`, `event_staff`, `event_staff_sessions`, `event_custom_fields`, `event_settings`.
+- Participant/registration: `participants`, `registrations`, `registration_answers`, `participant_qr_tokens`, `participant_imports`, `participant_import_rows`.
+- Attendance/audit: `attendances`, `attendance_logs`, `audit_logs`, `notifications`, `platform_settings`.
+
+Invariant penting sudah ditegakkan di database:
+
+- `users.email`, `organizations.slug`, `events.slug` unik.
+- Satu owner aktif per organisasi.
+- `(event_id, registration_number)` unik.
+- Satu QR aktif per registrasi.
+- Satu attendance valid per `(session_id, registration_id)`.
+- Foreign key, check constraint waktu, dan index filter utama.
+
+Lihat [ERD](docs/ERD.md) untuk detail relasi.
+
+## API
+
+### Health
+
+| Method | Endpoint        | Status   |
+| ------ | --------------- | -------- |
+| GET    | `/health`       | Tersedia |
+| GET    | `/health/ready` | Tersedia |
+| GET    | `/api/v1`       | Tersedia |
+
+### Auth
+
+| Method | Endpoint                | Status   |
+| ------ | ----------------------- | -------- |
+| POST   | `/api/v1/auth/register` | Tersedia |
+| POST   | `/api/v1/auth/login`    | Tersedia |
+| POST   | `/api/v1/auth/logout`   | Tersedia |
+| GET    | `/api/v1/auth/me`       | Tersedia |
+
+Cookie session: `emp_session` (`HttpOnly`, `SameSite=Lax`, `Secure` di produksi). Akun baru berstatus `pending` dan hanya bisa melihat status sampai disetujui admin.
+
+### Organizations
+
+| Method | Endpoint                                                 | Status           |
+| ------ | -------------------------------------------------------- | ---------------- |
+| GET    | `/api/v1/organizations`                                  | Tersedia         |
+| POST   | `/api/v1/organizations`                                  | Tersedia         |
+| GET    | `/api/v1/organizations/:orgId`                           | Tersedia         |
+| PATCH  | `/api/v1/organizations/:orgId`                           | Tersedia         |
+| GET    | `/api/v1/organizations/:orgId/members`                   | Tersedia (owner) |
+| PATCH  | `/api/v1/organizations/:orgId/members/:memberId`         | Tersedia (owner) |
+| DELETE | `/api/v1/organizations/:orgId/members/:memberId`         | Tersedia (owner) |
+| POST   | `/api/v1/organizations/:orgId/transfer-owner`            | Tersedia (owner) |
+| GET    | `/api/v1/organizations/:orgId/invitations`               | Tersedia (owner) |
+| POST   | `/api/v1/organizations/:orgId/invitations`               | Tersedia (owner) |
+| DELETE | `/api/v1/organizations/:orgId/invitations/:invitationId` | Tersedia (owner) |
+| POST   | `/api/v1/invitations/:token/accept`                      | Tersedia         |
+
+Tenant guard memastikan non-member mendapat 404, dan permission organisasi diperiksa di backend.
+
+### Events, sessions, staff, dan custom fields
+
+| Method | Endpoint                                              | Status   |
+| ------ | ----------------------------------------------------- | -------- |
+| GET    | `/api/v1/organizations/:orgId/events`                 | Tersedia |
+| POST   | `/api/v1/organizations/:orgId/events`                 | Tersedia |
+| GET    | `/api/v1/events/:eventId`                             | Tersedia |
+| PATCH  | `/api/v1/events/:eventId`                             | Tersedia |
+| POST   | `/api/v1/events/:eventId/publish`                     | Tersedia |
+| POST   | `/api/v1/events/:eventId/unpublish`                   | Tersedia |
+| POST   | `/api/v1/events/:eventId/cancel`                      | Tersedia |
+| POST   | `/api/v1/events/:eventId/archive`                     | Tersedia |
+| GET    | `/api/v1/events/:eventId/sessions`                    | Tersedia |
+| POST   | `/api/v1/events/:eventId/sessions`                    | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/sessions/:sessionId`         | Tersedia |
+| POST   | `/api/v1/events/:eventId/sessions/reorder`            | Tersedia |
+| POST   | `/api/v1/events/:eventId/sessions/:sessionId/archive` | Tersedia |
+| GET    | `/api/v1/events/:eventId/staff`                       | Tersedia |
+| GET    | `/api/v1/events/:eventId/staff/candidates`            | Tersedia |
+| POST   | `/api/v1/events/:eventId/staff`                       | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/staff/:staffId`              | Tersedia |
+| DELETE | `/api/v1/events/:eventId/staff/:staffId`              | Tersedia |
+| GET    | `/api/v1/events/:eventId/custom-fields`               | Tersedia |
+| POST   | `/api/v1/events/:eventId/custom-fields`               | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/custom-fields/:fieldId`      | Tersedia |
+| DELETE | `/api/v1/events/:eventId/custom-fields/:fieldId`      | Tersedia |
+
+### Participants, registrations, import, dan QR
+
+| Method | Endpoint                                                           | Status   |
+| ------ | ------------------------------------------------------------------ | -------- |
+| GET    | `/api/v1/events/:eventId/participants`                             | Tersedia |
+| POST   | `/api/v1/events/:eventId/participants`                             | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/participants/:registrationId`             | Tersedia |
+| POST   | `/api/v1/events/:eventId/participants/import`                      | Tersedia |
+| GET    | `/api/v1/events/:eventId/participants/import/template`             | Tersedia |
+| GET    | `/api/v1/events/:eventId/participants/import/:importId`            | Tersedia |
+| POST   | `/api/v1/events/:eventId/participants/import/:importId/commit`     | Tersedia |
+| GET    | `/api/v1/events/:eventId/registrations`                            | Tersedia |
+| GET    | `/api/v1/events/:eventId/registrations/:registrationId`            | Tersedia |
+| POST   | `/api/v1/events/:eventId/registrations/:registrationId/approve`    | Tersedia |
+| POST   | `/api/v1/events/:eventId/registrations/:registrationId/reject`     | Tersedia |
+| POST   | `/api/v1/events/:eventId/registrations/:registrationId/cancel`     | Tersedia |
+| GET    | `/api/v1/events/:eventId/registrations/:registrationId/qr`         | Tersedia |
+| POST   | `/api/v1/events/:eventId/registrations/:registrationId/qr/reissue` | Tersedia |
+
+QR token dibuat acak, disimpan sebagai hash + ciphertext, dan dapat dicabut. Setiap registrasi confirmed memiliki satu QR aktif.
+
+### Attendance
+
+| Method | Endpoint                                                   | Status   |
+| ------ | ---------------------------------------------------------- | -------- |
+| GET    | `/api/v1/attendance/context`                               | Tersedia |
+| POST   | `/api/v1/attendance/verify`                                | Tersedia |
+| POST   | `/api/v1/attendance/manual`                                | Tersedia |
+| GET    | `/api/v1/events/:eventId/sessions/:sessionId/attendances`  | Tersedia |
+| GET    | `/api/v1/events/:eventId/attendance/search`                | Tersedia |
+| POST   | `/api/v1/events/:eventId/attendances/:attendanceId/revoke` | Tersedia |
+
+- Scan QR divalidasi terhadap hash token, status QR, event, sesi, window check-in, status registrasi, dan duplikasi.
+- Satu attendance valid per `(session_id, registration_id)`; partial unique index mencegah check-in ganda saat request paralel.
+- `checkin_operator` hanya dapat mengakses sesi yang ditugaskan. Revoke membutuhkan permission `attendance.correct` (owner/manager) dan menyimpan alasan + audit log.
+- Verifikasi manual di web tersedia pada tab **Kehadiran** di detail event. Scanner kamera tersedia di aplikasi Flutter.
+
+### Reports dan audit
+
+| Method | Endpoint                                                               | Status   |
+| ------ | ---------------------------------------------------------------------- | -------- |
+| GET    | `/api/v1/organizations/:orgId/reports/dashboard`                       | Tersedia |
+| GET    | `/api/v1/events/:eventId/reports/overview`                             | Tersedia |
+| GET    | `/api/v1/events/:eventId/reports/attendance`                           | Tersedia |
+| GET    | `/api/v1/events/:eventId/reports/attendance/export?format=csv\|xlsx`   | Tersedia |
+| GET    | `/api/v1/events/:eventId/reports/participants`                         | Tersedia |
+| GET    | `/api/v1/events/:eventId/reports/participants/export?format=csv\|xlsx` | Tersedia |
+| GET    | `/api/v1/admin/audit-logs`                                             | Tersedia |
+| GET    | `/api/v1/admin/reports/overview`                                       | Tersedia |
+| GET    | `/api/v1/admin/reports/export?format=csv\|xlsx`                        | Tersedia |
+
+- Dashboard organisasi memakai filter tanggal mulai event dan otomatis membatasi event staff ke event yang ditugaskan.
+- Laporan event memakai event timezone untuk batas tanggal registrasi.
+- Export membutuhkan permission `report.export`; audit log dan laporan platform hanya untuk super admin.
+- Halaman laporan tersedia di `/app/reports` dan tab **Laporan** pada detail event.
+
+### Public
+
+| Method | Endpoint                                        | Status   |
+| ------ | ----------------------------------------------- | -------- |
+| GET    | `/api/v1/public/categories`                     | Tersedia |
+| GET    | `/api/v1/public/events`                         | Tersedia |
+| GET    | `/api/v1/public/events/:slug`                   | Tersedia |
+| GET    | `/api/v1/public/events/:slug/registration-form` | Tersedia |
+| POST   | `/api/v1/public/events/:slug/register`          | Tersedia |
+| POST   | `/api/v1/public/registrations/lookup`           | Tersedia |
+| GET    | `/api/v1/public/tickets/:token`                 | Tersedia |
+
+Event public dan unlisted dapat diakses lewat slug; private tidak memiliki halaman publik. Open registration memakai row lock event, validasi kuota, deduplikasi email/telepon, dan rate limit. Job status event berjalan setiap 5 menit untuk transisi `published → ongoing → completed`.
+
+### Admin
+
+| Method | Endpoint                             | Status   |
+| ------ | ------------------------------------ | -------- |
+| GET    | `/api/v1/admin/dashboard`            | Tersedia |
+| GET    | `/api/v1/admin/users`                | Tersedia |
+| GET    | `/api/v1/admin/users/:id`            | Tersedia |
+| POST   | `/api/v1/admin/users/:id/approve`    | Tersedia |
+| POST   | `/api/v1/admin/users/:id/reject`     | Tersedia |
+| POST   | `/api/v1/admin/users/:id/suspend`    | Tersedia |
+| POST   | `/api/v1/admin/users/:id/reactivate` | Tersedia |
+
+Semua respons memakai envelope:
+
+```json
+{
+  "success": true,
+  "data": {}
+}
+```
+
+Error:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Resource tidak ditemukan."
+  }
+}
+```
+
+## CI
+
+`.github/workflows/ci.yml` menjalankan:
+
+1. Install dengan lockfile.
+2. Build.
+3. Migration.
+4. Seed.
+5. Format check.
+6. Lint.
+7. Typecheck.
+8. Test.
+
+Service PostgreSQL 16 disediakan oleh GitHub Actions.
+
+Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi scanner.
+
+## Roadmap
+
+| Fase | Fokus                                          | Status     |
+| ---- | ---------------------------------------------- | ---------- |
+| F0   | Fondasi, schema, RBAC seed, UI shell           | Selesai    |
+| F1   | Auth, sesi, moderasi akun, audit dasar         | Selesai    |
+| F2   | Organisasi, member, invitation, tenant guard   | Selesai    |
+| F3   | Event, sesi, public page                       | Selesai    |
+| F4   | Peserta, registrasi, import, QR                | Selesai    |
+| F5   | Open registration                              | Selesai    |
+| F6   | Attendance, scanner Flutter, verifikasi manual | Selesai    |
+| F7   | Dashboard, laporan, audit, export              | Selesai    |
+| F8   | Hardening, UAT, deployment                     | Berikutnya |
+
+## Belum termasuk F7
+
+- Hardening keamanan, load test, E2E, backup/restore, dan deployment (F8).
+- Monitoring organisasi/event tingkat platform dan system settings admin.
+- Reset password melalui email (menunggu integrasi SMTP/provider transaksional).
+- Notifikasi email/WhatsApp otomatis.
+
+## Catatan keamanan
+
+- Jangan commit `.env`.
+- Ganti `COOKIE_SECRET`, `QR_TOKEN_SECRET`, dan password super admin sebelum produksi.
+- Token QR tidak boleh masuk log.
+- Semua otorisasi tetap harus dilakukan di backend.

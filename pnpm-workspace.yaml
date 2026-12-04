@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  '@tailwindcss/oxide': true
+
+minimumReleaseAgeExclude:
+  - lucide-react@1.87.0
+  - prettier@3.10.2

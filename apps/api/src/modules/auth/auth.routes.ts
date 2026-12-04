@@ -1,0 +1,75 @@
+import { Router } from 'express';
+import { loginRequestSchema, registerRequestSchema } from '@event-platform/shared';
+import { asyncHandler } from '../../middlewares/async-handler';
+import { loginLimiter, registerLimiter } from '../../middlewares/rate-limit';
+import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from '../../lib/cookies';
+import { loginUser, registerUser, revokeSession } from './auth.service';
+
+export const authRouter = Router();
+
+authRouter.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+function getToken(cookies: Record<string, unknown> | undefined): string | undefined {
+  const token = cookies?.[SESSION_COOKIE];
+  return typeof token === 'string' ? token : undefined;
+}
+
+authRouter.post(
+  '/register',
+  registerLimiter,
+  asyncHandler(async (req, res) => {
+    const input = registerRequestSchema.parse(req.body);
+    const { user, token } = await registerUser(input, {
+      ip: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+
+    setSessionCookie(res, token);
+    res.status(201).json({
+      success: true,
+      data: { user },
+    });
+  }),
+);
+
+authRouter.post(
+  '/login',
+  loginLimiter,
+  asyncHandler(async (req, res) => {
+    const input = loginRequestSchema.parse(req.body);
+    const { user, token } = await loginUser(input, {
+      ip: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+
+    setSessionCookie(res, token);
+    res.json({
+      success: true,
+      data: { user },
+    });
+  }),
+);
+
+authRouter.post(
+  '/logout',
+  asyncHandler(async (req, res) => {
+    await revokeSession(getToken(req.cookies as Record<string, unknown> | undefined));
+    clearSessionCookie(res);
+    res.json({
+      success: true,
+      data: { loggedOut: true },
+    });
+  }),
+);
+
+authRouter.get('/me', (req, res) => {
+  // Endpoint bootstrap sesi: 200 + user null lebih ramah untuk SPA
+  // dibanding 401 setiap kali halaman dibuka tanpa cookie.
+  res.json({
+    success: true,
+    data: { user: req.user ?? null },
+  });
+});

@@ -1,0 +1,260 @@
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { app } from '../src/app';
+import { db, pool } from '../src/db/client';
+import { auditLogs, organizations, users } from '../src/db/schema';
+import { hashPassword } from '../src/lib/crypto';
+
+const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const password = 'password-12345';
+const ownerEmail = `f5-owner-${suffix}@example.com`;
+const ownerAgent = request.agent(app);
+
+let organizationId: string | undefined;
+let userId: string | undefined;
+let openEventId: string | undefined;
+let openEventSlug: string | undefined;
+let manualEventSlug: string | undefined;
+let capacityEventSlug: string | undefined;
+let shirtFieldId: string | undefined;
+
+async function login() {
+  const response = await ownerAgent
+    .post('/api/v1/auth/login')
+    .send({ email: ownerEmail, password });
+  expect(response.status).toBe(200);
+}
+
+async function createPublishedEvent(input: {
+  name: string;
+  capacity?: number | null;
+  approvalMode?: 'auto_confirm' | 'manual_approval';
+}): Promise<{ id: string; slug: string }> {
+  const event = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
+    name: input.name,
+    locationType: 'physical',
+    locationName: 'Aula F5',
+    timezone: 'Asia/Jakarta',
+    startsAt: '2027-10-01T02:00:00.000Z',
+    endsAt: '2027-10-01T08:00:00.000Z',
+    capacity: input.capacity ?? 100,
+    registrationType: 'open',
+    registrationApprovalMode: input.approvalMode ?? 'auto_confirm',
+    visibility: 'public',
+  });
+
+  expect(event.status).toBe(201);
+  const eventId = event.body.data.event.id as string;
+
+  const session = await ownerAgent.post(`/api/v1/events/${eventId}/sessions`).send({
+    name: 'Sesi F5',
+    startsAt: '2027-10-01T02:30:00.000Z',
+    endsAt: '2027-10-01T04:00:00.000Z',
+  });
+  expect(session.status).toBe(201);
+
+  const publish = await ownerAgent.post(`/api/v1/events/${eventId}/publish`);
+  expect(publish.status).toBe(200);
+
+  return {
+    id: eventId,
+    slug: publish.body.data.event.slug as string,
+  };
+}
+
+beforeAll(async () => {
+  const passwordHash = await hashPassword(password);
+  const created = await db
+    .insert(users)
+    .values({
+      name: 'F5 Owner',
+      email: ownerEmail,
+      passwordHash,
+      status: 'approved',
+      approvedAt: new Date(),
+    })
+    .returning();
+  userId = created[0]?.id;
+  await login();
+
+  const organization = await ownerAgent.post('/api/v1/organizations').send({
+    name: 'F5 Public Registration Organization',
+  });
+  expect(organization.status).toBe(201);
+  organizationId = organization.body.data.organization.id;
+
+  const openEvent = await createPublishedEvent({
+    name: 'F5 Open Event',
+    capacity: 100,
+  });
+  openEventId = openEvent.id;
+  openEventSlug = openEvent.slug;
+
+  const field = await ownerAgent.post(`/api/v1/events/${openEventId}/custom-fields`).send({
+    label: 'Ukuran Kaos',
+    fieldKey: 'shirt_size',
+    fieldType: 'select',
+    options: ['S', 'M', 'L'],
+    isRequired: true,
+  });
+  expect(field.status).toBe(201);
+  shirtFieldId = field.body.data.field.id;
+
+  const manualEvent = await createPublishedEvent({
+    name: 'F5 Manual Approval Event',
+    capacity: 50,
+    approvalMode: 'manual_approval',
+  });
+  manualEventSlug = manualEvent.slug;
+
+  const capacityEvent = await createPublishedEvent({
+    name: 'F5 Capacity Event',
+    capacity: 2,
+  });
+  capacityEventSlug = capacityEvent.slug;
+});
+
+afterAll(async () => {
+  if (organizationId) {
+    await db.delete(auditLogs).where(eq(auditLogs.organizationId, organizationId));
+    await db.delete(organizations).where(eq(organizations.id, organizationId));
+  }
+  if (userId) {
+    await db.delete(users).where(eq(users.id, userId));
+  }
+  await pool.end();
+});
+
+describe('public open registration', () => {
+  it('returns a public registration form with custom fields', async () => {
+    const response = await request(app).get(
+      `/api/v1/public/events/${openEventSlug}/registration-form`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.form.registration.open).toBe(true);
+    expect(response.body.data.form.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ fieldKey: 'shirt_size', isRequired: true }),
+      ]),
+    );
+  });
+
+  it('validates required custom fields and consent', async () => {
+    const missingAnswer = await request(app)
+      .post(`/api/v1/public/events/${openEventSlug}/register`)
+      .send({
+        name: 'Tanpa Kaos',
+        email: `no-shirt-${suffix}@example.com`,
+        consentAccepted: true,
+      });
+    expect(missingAnswer.status).toBe(422);
+
+    const missingConsent = await request(app)
+      .post(`/api/v1/public/events/${openEventSlug}/register`)
+      .send({
+        name: 'Tanpa Consent',
+        email: `no-consent-${suffix}@example.com`,
+        answers: [{ customFieldId: shirtFieldId, value: 'M' }],
+        consentAccepted: false,
+      });
+    expect(missingConsent.status).toBe(422);
+  });
+
+  it('registers publicly, issues QR, and supports status lookup', async () => {
+    const email = `public-${suffix}@example.com`;
+    const response = await request(app)
+      .post(`/api/v1/public/events/${openEventSlug}/register`)
+      .send({
+        name: 'Peserta Publik',
+        email,
+        phone: '081300000001',
+        institution: 'Institusi Publik',
+        answers: [{ customFieldId: shirtFieldId, value: 'L' }],
+        consentAccepted: true,
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.registration).toMatchObject({
+      status: 'confirmed',
+      message: expect.stringContaining('berhasil'),
+    });
+    expect(response.body.data.registration.ticketUrl).toContain('/q/');
+
+    const duplicate = await request(app)
+      .post(`/api/v1/public/events/${openEventSlug}/register`)
+      .send({
+        name: 'Duplikat Publik',
+        email,
+        phone: '081300000001',
+        answers: [{ customFieldId: shirtFieldId, value: 'M' }],
+        consentAccepted: true,
+      });
+    expect(duplicate.status).toBe(409);
+
+    const lookup = await request(app).post('/api/v1/public/registrations/lookup').send({
+      registrationNumber: response.body.data.registration.registrationNumber,
+      contact: email,
+    });
+    expect(lookup.status).toBe(200);
+    expect(lookup.body.data.registration).toMatchObject({
+      status: 'confirmed',
+      ticketUrl: expect.stringContaining('/q/'),
+    });
+
+    const wrongContact = await request(app).post('/api/v1/public/registrations/lookup').send({
+      registrationNumber: response.body.data.registration.registrationNumber,
+      contact: 'wrong@example.com',
+    });
+    expect(wrongContact.status).toBe(404);
+  });
+
+  it('creates a pending registration when manual approval is enabled', async () => {
+    const response = await request(app)
+      .post(`/api/v1/public/events/${manualEventSlug}/register`)
+      .send({
+        name: 'Peserta Manual Approval',
+        email: `pending-public-${suffix}@example.com`,
+        phone: '081300000002',
+        consentAccepted: true,
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.registration.status).toBe('pending');
+    expect(response.body.data.registration.ticketUrl).toBeNull();
+
+    const lookup = await request(app)
+      .post('/api/v1/public/registrations/lookup')
+      .send({
+        registrationNumber: response.body.data.registration.registrationNumber,
+        contact: `pending-public-${suffix}@example.com`,
+      });
+    expect(lookup.status).toBe(200);
+    expect(lookup.body.data.registration.status).toBe('pending');
+    expect(lookup.body.data.registration.ticketUrl).toBeNull();
+  });
+
+  it('does not exceed capacity under concurrent requests', async () => {
+    const requests = Array.from({ length: 6 }, (_, index) =>
+      request(app)
+        .post(`/api/v1/public/events/${capacityEventSlug}/register`)
+        .send({
+          name: `Capacity ${index}`,
+          email: `capacity-${index}-${suffix}@example.com`,
+          phone: `08131111${String(index).padStart(4, '0')}`,
+          consentAccepted: true,
+        }),
+    );
+
+    const responses = await Promise.all(requests);
+    const success = responses.filter((response) => response.status === 201);
+    const rejected = responses.filter((response) => response.status === 409);
+
+    expect(success).toHaveLength(2);
+    expect(rejected).toHaveLength(4);
+    expect(rejected.every((response) => response.body.error.code === 'CAPACITY_REACHED')).toBe(
+      true,
+    );
+  });
+});

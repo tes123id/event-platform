@@ -1,0 +1,88 @@
+import { useQuery } from '@tanstack/react-query';
+import type { EventCategory, OrganizationSummary } from '@event-platform/shared';
+import { Building2, LoaderCircle } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { buttonClasses } from '../../../components/ui/Button';
+import { Card } from '../../../components/ui/Card';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { PageHeader } from '../../../components/ui/PageHeader';
+import { apiFetch } from '../../../lib/api';
+import { EventForm } from '../components/EventForm';
+
+export function EventCreatePage() {
+  const [searchParams] = useSearchParams();
+  const requestedOrgId = searchParams.get('org') ?? undefined;
+
+  const organizationsQuery = useQuery({
+    queryKey: ['organizations'],
+    queryFn: async () => {
+      const response = await apiFetch<{ items: OrganizationSummary[] }>('/organizations');
+      return response.data.items;
+    },
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: ['event-categories'],
+    queryFn: async () => {
+      const response = await apiFetch<{ items: EventCategory[] }>('/public/categories');
+      return response.data.items;
+    },
+  });
+
+  if (organizationsQuery.isPending || categoriesQuery.isPending) {
+    return (
+      <Card className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500">
+        <LoaderCircle className="size-4 animate-spin text-brand-600" aria-hidden="true" />
+        Memuat data event...
+      </Card>
+    );
+  }
+
+  if (organizationsQuery.isError || categoriesQuery.isError) {
+    return (
+      <Card className="p-6">
+        <p className="text-sm text-rose-700">Gagal memuat data organisasi atau kategori.</p>
+      </Card>
+    );
+  }
+
+  const manageableOrganizations = (organizationsQuery.data ?? []).filter(
+    (organization) =>
+      organization.membership?.roleKey === 'org_owner' ||
+      organization.membership?.roleKey === 'org_manager',
+  );
+
+  if (manageableOrganizations.length === 0) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="Event" title="Buat Event" />
+        <EmptyState
+          icon={Building2}
+          title="Tidak ada organisasi yang dapat dikelola"
+          description="Anda perlu menjadi owner atau manager organisasi untuk membuat event."
+          action={
+            <Link to="/app/organizations" className={buttonClasses()}>
+              Lihat organisasi
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Event"
+        title="Buat Event"
+        description="Isi informasi dasar, jadwal, dan pengaturan registrasi. Event akan dibuat sebagai draft."
+      />
+      <EventForm
+        mode="create"
+        organizations={manageableOrganizations}
+        categories={categoriesQuery.data ?? []}
+        initialOrganizationId={requestedOrgId}
+      />
+    </div>
+  );
+}

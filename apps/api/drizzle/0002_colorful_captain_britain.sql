@@ -1,0 +1,1 @@
+ALTER TABLE "participant_qr_tokens" ADD COLUMN "token_encrypted" text;

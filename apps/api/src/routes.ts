@@ -1,0 +1,40 @@
+import { Router } from 'express';
+import { optionalAuth } from './middlewares/auth';
+import { adminRouter } from './modules/admin/admin.routes';
+import { attendanceRouter } from './modules/attendance/attendance.routes';
+import { authRouter } from './modules/auth/auth.routes';
+import { eventRouter } from './modules/events/event.routes';
+import { organizationEventRouter } from './modules/events/organization-event.routes';
+import { publicEventRouter } from './modules/events/public-event.routes';
+import { invitationRouter } from './modules/organizations/invitation.routes';
+import { organizationRouter } from './modules/organizations/organization.routes';
+import { eventRegistrationRouter } from './modules/registrations/event-registration.routes';
+import { publicTicketRouter } from './modules/registrations/public-ticket.routes';
+import { eventReportRouter } from './modules/reports/event-report.routes';
+
+export const apiRouter = Router();
+
+apiRouter.use(optionalAuth);
+
+apiRouter.get('/', (_req, res) => {
+  res.json({
+    success: true,
+    data: {
+      name: 'Event Management Platform API',
+      version: 'v1',
+      status: 'foundation',
+    },
+  });
+});
+
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/attendance', attendanceRouter);
+apiRouter.use('/public', publicEventRouter);
+apiRouter.use('/public/tickets', publicTicketRouter);
+apiRouter.use('/organizations', organizationRouter);
+apiRouter.use('/organizations/:orgId/events', organizationEventRouter);
+apiRouter.use('/invitations', invitationRouter);
+apiRouter.use('/events/:eventId/reports', eventReportRouter);
+apiRouter.use('/events', eventRouter);
+apiRouter.use('/events/:eventId', eventRegistrationRouter);
+apiRouter.use('/admin', adminRouter);
