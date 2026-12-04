@@ -82,7 +82,7 @@ export function EventEditPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Event"
-        title={`Edit event — ${event.name}`}
+        title="Edit event"
         description="Perubahan akan tercatat di audit log organisasi."
       />
       <EventForm

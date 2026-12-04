@@ -209,7 +209,7 @@ export function EventDetailPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow={event.categoryName ?? 'Event'}
-        title={`${tabLabels[activeTab]} — ${event.name}`}
+        title={tabLabels[activeTab]}
         description={event.description || 'Belum ada deskripsi event.'}
         actions={
           <div className="flex flex-wrap items-center gap-2">

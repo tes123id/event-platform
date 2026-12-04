@@ -137,7 +137,7 @@ export function CheckinPage() {
     <div className="space-y-5">
       <PageHeader
         eyebrow="Operasional"
-        title={event ? `Kehadiran — ${event.name}` : 'Kehadiran'}
+        title="Kehadiran"
         description="Pilih sesi, lalu check-in peserta langsung dari halaman ini tanpa membuka detail event."
         actions={
           <Badge variant="brand">

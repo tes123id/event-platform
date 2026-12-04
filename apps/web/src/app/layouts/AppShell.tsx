@@ -183,7 +183,7 @@ export function AppShell({
         {sidebarContext ? (
           <div className="px-5 pt-5">
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
-              <p className="truncate text-sm font-semibold text-slate-900">
+              <p className="whitespace-normal break-words text-base font-semibold leading-6 text-slate-900">
                 {sidebarContext.title}
               </p>
               <p className="mt-0.5 text-[11px] leading-5 text-slate-500">
