@@ -2,6 +2,7 @@ import type { EventDetail, OrganizationSummary } from '@event-platform/shared';
 import { ROLE_KEYS } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ArrowLeft,
   BarChart3,
   Building2,
   CalendarDays,
@@ -16,6 +17,7 @@ import {
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../lib/api';
 import { roleLabel } from '../../features/organizations/labels';
+import { formatEventDate } from '../../features/events/event-utils';
 import { AppShell, type NavItem } from './AppShell';
 
 export function DashboardLayout() {
@@ -62,9 +64,14 @@ export function DashboardLayout() {
 
   const workspaceRole = roleKey ? roleLabel[roleKey] : undefined;
   let navItems: NavItem[] = [];
+  let sidebarContext: { title: string; subtitle: string } | undefined;
 
   if (eventContext && eventQuery.data) {
     const event = eventQuery.data;
+    sidebarContext = {
+      title: event.name,
+      subtitle: formatEventDate(event.startsAt, event.timezone),
+    };
     const eventBase = `/app/events/${event.id}`;
     const eventOverviewLink = `${eventBase}?org=${eventCompanyId}`;
     const eventTabLink = (tab: string) => `${eventBase}?tab=${tab}&org=${eventCompanyId}`;
@@ -148,10 +155,10 @@ export function DashboardLayout() {
       ];
     }
 
-    navItems.push({
-      label: 'Semua event',
+    navItems.unshift({
+      label: 'Semua Event',
       to: `/app/events?org=${eventCompanyId}`,
-      icon: CalendarDays,
+      icon: ArrowLeft,
     });
   } else if (isManager) {
     navItems = [
@@ -184,7 +191,12 @@ export function DashboardLayout() {
   }
 
   return (
-    <AppShell navItems={navItems} variant="user" workspaceRole={workspaceRole}>
+    <AppShell
+      navItems={navItems}
+      variant="user"
+      workspaceRole={workspaceRole}
+      sidebarContext={sidebarContext}
+    >
       <Outlet />
     </AppShell>
   );
