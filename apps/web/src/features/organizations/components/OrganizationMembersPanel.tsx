@@ -22,8 +22,10 @@ import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { formatDate, initials, memberStatusVariant, roleLabel } from '../labels';
 
@@ -45,6 +47,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
   const [transferPassword, setTransferPassword] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<OrganizationMember | null>(null);
 
   const membersQuery = useQuery({
     queryKey: ['organization', organization.id, 'members'],
@@ -112,6 +115,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
       });
     },
     onSuccess: () => {
+      setRemoveTarget(null);
       setError(null);
       void queryClient.invalidateQueries({
         queryKey: ['organization', organization.id, 'members'],
@@ -175,13 +179,14 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
   }
 
   function confirmRemove(member: OrganizationMember) {
-    if (window.confirm(`Hapus ${member.name} dari organisasi? Akses anggota ini akan dicabut.`)) {
-      removeMutation.mutate(member.id);
-    }
+    setRemoveTarget(member);
   }
 
   function submitTransfer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!transferMemberId || !transferPassword) {
+      return;
+    }
     setNotice(null);
     setError(null);
     transferMutation.mutate();
@@ -222,21 +227,20 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
             required
             disabled={!writable || busy}
           />
-          <label className="space-y-1.5">
+          <div className="space-y-1.5">
             <span className="block text-sm font-medium text-slate-700">Role</span>
-            <select
+            <SearchableSelect
               value={inviteRole}
-              onChange={(event) => setInviteRole(event.target.value as InvitableRoleKey)}
-              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+              onChange={(value) => setInviteRole(value as InvitableRoleKey)}
+              options={INVITABLE_ROLE_KEYS.map((roleKey) => ({
+                value: roleKey,
+                label: roleLabel[roleKey],
+              }))}
+              searchPlaceholder="Cari role..."
+              ariaLabel="Role undangan"
               disabled={!writable || busy}
-            >
-              {INVITABLE_ROLE_KEYS.map((roleKey) => (
-                <option key={roleKey} value={roleKey}>
-                  {roleLabel[roleKey]}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
           <div className="flex items-end">
             <Button type="submit" disabled={!writable || busy}>
               <Mail className="size-4" aria-hidden="true" />
@@ -361,24 +365,24 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
                             Owner
                           </Badge>
                         ) : (
-                          <select
+                          <SearchableSelect
                             value={member.roleKey}
-                            onChange={(event) =>
+                            onChange={(value) =>
                               roleMutation.mutate({
                                 memberId: member.id,
-                                roleKey: event.target.value as InvitableRoleKey,
+                                roleKey: value as InvitableRoleKey,
                               })
                             }
+                            options={INVITABLE_ROLE_KEYS.map((roleKey) => ({
+                              value: roleKey,
+                              label: roleLabel[roleKey],
+                            }))}
+                            searchPlaceholder="Cari role..."
+                            ariaLabel={`Role ${member.name}`}
                             disabled={!writable || busy}
-                            className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none"
-                            aria-label={`Role ${member.name}`}
-                          >
-                            {INVITABLE_ROLE_KEYS.map((roleKey) => (
-                              <option key={roleKey} value={roleKey}>
-                                {roleLabel[roleKey]}
-                              </option>
-                            ))}
-                          </select>
+                            size="sm"
+                            className="w-40"
+                          />
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -433,23 +437,25 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
           </div>
 
           <form className="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={submitTransfer}>
-            <label className="space-y-1.5">
+            <div className="space-y-1.5">
               <span className="block text-sm font-medium text-slate-700">Anggota tujuan</span>
-              <select
+              <SearchableSelect
                 value={transferMemberId}
-                onChange={(event) => setTransferMemberId(event.target.value)}
-                className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                required
+                onChange={setTransferMemberId}
+                options={[
+                  { value: '', label: 'Pilih anggota' },
+                  ...transferCandidates.map((member) => ({
+                    value: member.id,
+                    label: member.name,
+                    description: roleLabel[member.roleKey],
+                  })),
+                ]}
+                placeholder="Pilih anggota"
+                searchPlaceholder="Cari anggota..."
+                ariaLabel="Anggota tujuan transfer"
                 disabled={!writable || busy}
-              >
-                <option value="">Pilih anggota</option>
-                {transferCandidates.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name} · {roleLabel[member.roleKey]}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+            </div>
             <Input
               label="Password Anda"
               type="password"
@@ -472,6 +478,26 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
           </form>
         </Card>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        title="Hapus anggota?"
+        description={
+          removeTarget
+            ? `${removeTarget.name} akan dihapus dari organisasi dan aksesnya dicabut.`
+            : undefined
+        }
+        confirmLabel="Hapus anggota"
+        variant="danger"
+        busy={removeMutation.isPending}
+        error={removeMutation.error instanceof ApiError ? removeMutation.error.message : null}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => {
+          if (removeTarget) {
+            removeMutation.mutate(removeTarget.id);
+          }
+        }}
+      />
     </div>
   );
 }

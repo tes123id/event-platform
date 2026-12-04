@@ -51,6 +51,7 @@ export const attendanceSearchRowSchema = z.object({
   participantName: z.string(),
   participantEmail: z.string().nullable(),
   status: z.string(),
+  checkedInAt: z.string().nullable(),
 });
 
 export type AttendanceSearchRow = z.infer<typeof attendanceSearchRowSchema>;

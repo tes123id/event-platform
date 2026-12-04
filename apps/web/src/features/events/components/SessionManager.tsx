@@ -16,6 +16,7 @@ import { useState, type FormEvent } from 'react';
 import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
 import { apiFetch, ApiError } from '../../../lib/api';
@@ -64,6 +65,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
   const [editing, setEditing] = useState<EventSession | null>(null);
   const [form, setForm] = useState<SessionFormState>(() => emptyForm(event));
   const [error, setError] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<EventSession | null>(null);
 
   const sessions = [...event.sessions].sort((a, b) => a.sortOrder - b.sortOrder);
 
@@ -133,7 +135,10 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
         method: 'POST',
       });
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      setArchiveTarget(null);
+      refresh();
+    },
     onError: (mutationError) => {
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal mengarsipkan sesi.',
@@ -407,11 +412,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (window.confirm(`Arsipkan sesi ${session.name}?`)) {
-                            archiveMutation.mutate(session.id);
-                          }
-                        }}
+                        onClick={() => setArchiveTarget(session)}
                         className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-50 hover:text-rose-600"
                         aria-label={`Arsipkan ${session.name}`}
                       >
@@ -425,6 +426,26 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
           )}
         </div>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(archiveTarget)}
+        title="Arsipkan sesi?"
+        description={
+          archiveTarget
+            ? `Sesi “${archiveTarget.name}” akan diarsipkan. Sesi dengan attendance tidak dapat dihapus permanen.`
+            : undefined
+        }
+        confirmLabel="Arsipkan"
+        variant="danger"
+        busy={archiveMutation.isPending}
+        error={archiveMutation.error instanceof ApiError ? archiveMutation.error.message : null}
+        onClose={() => setArchiveTarget(null)}
+        onConfirm={() => {
+          if (archiveTarget) {
+            archiveMutation.mutate(archiveTarget.id);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -19,7 +19,9 @@ import { buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch } from '../../../lib/api';
+import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 import {
   eventLocationText,
   eventStatusLabel,
@@ -29,11 +31,15 @@ import {
 } from '../event-utils';
 
 export function EventsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [status, setStatus] = useState<EventStatus | ''>('');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [searchParams] = useSearchParams();
+  const updateFilters = useQueryFilters();
+  const [statusParam] = useQueryState('status');
+  const [searchParam] = useQueryState('search');
+  const [page, setPage] = useQueryNumberState('page');
+  const status = EVENT_STATUSES.includes(statusParam as EventStatus)
+    ? (statusParam as EventStatus)
+    : '';
+  const [searchInput, setSearchInput] = useState(searchParam);
 
   const organizationsQuery = useQuery({
     queryKey: ['organizations'],
@@ -53,14 +59,14 @@ export function EventsPage() {
     selectedOrganization?.membership?.roleKey === 'org_manager';
 
   const eventsQuery = useQuery({
-    queryKey: ['events', organizationId, { status, search, page }],
+    queryKey: ['events', organizationId, { status, searchParam, page }],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
         limit: '20',
       });
       if (status) params.set('status', status);
-      if (search) params.set('search', search);
+      if (searchParam) params.set('search', searchParam);
 
       const response = await apiFetch<{ items: EventSummary[] }>(
         `/organizations/${organizationId}/events?${params.toString()}`,
@@ -80,16 +86,12 @@ export function EventsPage() {
   });
 
   function selectOrganization(id: string) {
-    const next = new URLSearchParams(searchParams);
-    next.set('org', id);
-    setSearchParams(next);
-    setPage(1);
+    updateFilters({ org: id, page: null });
   }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSearch(searchInput.trim());
-    setPage(1);
+    updateFilters({ search: searchInput.trim(), page: null });
   }
 
   if (organizationsQuery.isPending) {
@@ -154,36 +156,37 @@ export function EventsPage() {
       <Card className="p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <label className="flex items-center gap-2 text-sm text-slate-500">
-              <Building2 className="size-4" aria-hidden="true" />
-              <select
+            <div className="flex items-center gap-2">
+              <Building2 className="size-4 text-slate-400" aria-hidden="true" />
+              <SearchableSelect
                 value={selectedOrganization?.id ?? ''}
-                onChange={(event) => selectOrganization(event.target.value)}
-                className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none"
-              >
-                {organizations.map((organization) => (
-                  <option key={organization.id} value={organization.id}>
-                    {organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <select
+                onChange={selectOrganization}
+                options={organizations.map((organization) => ({
+                  value: organization.id,
+                  label: organization.name,
+                }))}
+                placeholder="Pilih organisasi"
+                searchPlaceholder="Cari organisasi..."
+                ariaLabel="Pilih organisasi"
+                className="w-52"
+              />
+            </div>
+            <SearchableSelect
               value={status}
-              onChange={(event) => {
-                setStatus(event.target.value as EventStatus | '');
-                setPage(1);
+              onChange={(value) => {
+                updateFilters({ status: value, page: null });
               }}
-              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none"
-              aria-label="Filter status event"
-            >
-              <option value="">Semua status</option>
-              {EVENT_STATUSES.map((value) => (
-                <option key={value} value={value}>
-                  {eventStatusLabel[value]}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'Semua status' },
+                ...EVENT_STATUSES.map((value) => ({
+                  value,
+                  label: eventStatusLabel[value],
+                })),
+              ]}
+              searchPlaceholder="Cari status..."
+              ariaLabel="Filter status event"
+              className="w-40"
+            />
           </div>
 
           <form onSubmit={submitSearch} className="flex w-full gap-2 lg:max-w-md">
@@ -294,7 +297,7 @@ export function EventsPage() {
             <button
               type="button"
               disabled={page <= 1 || eventsQuery.isFetching}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              onClick={() => setPage(Math.max(1, page - 1))}
               className={buttonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
@@ -306,7 +309,7 @@ export function EventsPage() {
             <button
               type="button"
               disabled={page >= meta.totalPages || eventsQuery.isFetching}
-              onClick={() => setPage((current) => current + 1)}
+              onClick={() => setPage(page + 1)}
               className={buttonClasses({ variant: 'secondary', size: 'sm' })}
             >
               Berikutnya

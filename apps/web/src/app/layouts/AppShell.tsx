@@ -1,8 +1,21 @@
-import { Bell, ChevronDown, LogOut, Menu, Search, ShieldCheck, UserCircle2, X } from 'lucide-react';
-import { useState, type ComponentType, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import {
+  Bell,
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Search,
+  Settings,
+  ShieldCheck,
+  UserCircle2,
+  Users,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import { Logo } from '../../components/ui/Logo';
 import { useAuth } from '../../features/auth/AuthProvider';
+import { GlobalSearchDialog } from '../../features/search/components/GlobalSearchDialog';
 import { cn } from '../../lib/cn';
 
 export interface NavItem {
@@ -21,6 +34,51 @@ interface AppShellProps {
 export function AppShell({ navItems, variant, children }: AppShellProps) {
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!accountOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!accountRef.current?.contains(event.target as Node)) {
+        setAccountOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setAccountOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [accountOpen]);
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
+
+      if (event.key === '/' && !typing) {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+
+    document.addEventListener('keydown', handleShortcut);
+    return () => document.removeEventListener('keydown', handleShortcut);
+  }, []);
 
   const variantLabel = variant === 'admin' ? 'Admin Platform' : 'Workspace Organisasi';
   const variantBadge = user?.isSuperAdmin
@@ -143,13 +201,13 @@ export function AppShell({ navItems, variant, children }: AppShellProps) {
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
-              className="hidden h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-500 sm:flex"
-              aria-label="Pencarian belum aktif"
-              title="Pencarian akan aktif setelah modul data tersedia"
+              onClick={() => setSearchOpen(true)}
+              className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-500 hover:border-slate-300 hover:text-slate-700 sm:px-3"
+              aria-label="Buka pencarian"
             >
               <Search className="size-4" aria-hidden="true" />
-              Cari
-              <kbd className="ml-3 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-400">
+              <span className="hidden sm:inline">Cari</span>
+              <kbd className="ml-3 hidden rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-400 sm:inline">
                 /
               </kbd>
             </button>
@@ -161,23 +219,133 @@ export function AppShell({ navItems, variant, children }: AppShellProps) {
               <Bell className="size-5" />
               <span className="absolute right-2 top-2 size-1.5 rounded-full bg-brand-500 ring-2 ring-white" />
             </button>
-            <div className="ml-1 flex items-center gap-2 rounded-lg border border-slate-200 bg-white py-1 pl-1 pr-2.5">
-              <span className="flex size-7 items-center justify-center rounded-md bg-brand-50 text-brand-700">
-                <UserCircle2 className="size-5" aria-hidden="true" />
-              </span>
-              <div className="hidden text-left sm:block">
-                <p className="max-w-32 truncate text-xs font-semibold leading-4 text-slate-900">
-                  {displayName}
-                </p>
-                <p className="text-[10px] leading-4 text-slate-500">{variantBadge}</p>
-              </div>
-              <ChevronDown className="size-3.5 text-slate-400" aria-hidden="true" />
+            <div ref={accountRef} className="relative ml-1">
+              <button
+                type="button"
+                onClick={() => setAccountOpen((current) => !current)}
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white py-1 pl-1 pr-2.5 transition-colors hover:border-slate-300 hover:bg-slate-50"
+              >
+                <span className="flex size-7 items-center justify-center rounded-md bg-brand-50 text-brand-700">
+                  <UserCircle2 className="size-5" aria-hidden="true" />
+                </span>
+                <div className="hidden text-left sm:block">
+                  <p className="max-w-32 truncate text-xs font-semibold leading-4 text-slate-900">
+                    {displayName}
+                  </p>
+                  <p className="text-[10px] leading-4 text-slate-500">{variantBadge}</p>
+                </div>
+                <ChevronDown
+                  className={cn(
+                    'size-3.5 text-slate-400 transition-transform',
+                    accountOpen && 'rotate-180',
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {accountOpen ? (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+                >
+                  <div className="border-b border-slate-100 px-4 py-3">
+                    <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
+                    <p className="truncate text-xs text-slate-500">{user?.email}</p>
+                  </div>
+                  <div className="p-1.5">
+                    <AccountLink
+                      to={variant === 'admin' ? '/admin' : '/app'}
+                      icon={LayoutDashboard}
+                      label={variant === 'admin' ? 'Kembali ke workspace' : 'Dashboard'}
+                      onClick={() => setAccountOpen(false)}
+                    />
+                    <AccountLink
+                      to="/app/profile"
+                      icon={UserCircle2}
+                      label="Profil dan keamanan"
+                      onClick={() => setAccountOpen(false)}
+                    />
+                    <AccountLink
+                      to={variant === 'admin' ? '/admin/settings' : '/app/settings'}
+                      icon={Settings}
+                      label="Pengaturan"
+                      onClick={() => setAccountOpen(false)}
+                    />
+                    {user?.isSuperAdmin && variant === 'user' ? (
+                      <>
+                        <AccountLink
+                          to="/admin/users?status=pending"
+                          icon={Users}
+                          label="Moderasi pengguna"
+                          onClick={() => setAccountOpen(false)}
+                        />
+                        <AccountLink
+                          to="/admin"
+                          icon={ShieldCheck}
+                          label="Admin platform"
+                          onClick={() => setAccountOpen(false)}
+                        />
+                      </>
+                    ) : null}
+                  </div>
+                  <div className="border-t border-slate-100 p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        void logout();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    >
+                      <LogOut className="size-4" aria-hidden="true" />
+                      Keluar
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
         </header>
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>
+
+      <GlobalSearchDialog
+        open={searchOpen}
+        variant={variant}
+        query={searchQuery}
+        onQuery={setSearchQuery}
+        onClose={() => {
+          setSearchOpen(false);
+          setSearchQuery('');
+        }}
+      />
     </div>
+  );
+}
+
+function AccountLink({
+  to,
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  to: string;
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Link
+      to={to}
+      role="menuitem"
+      onClick={onClick}
+      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+    >
+      <Icon className="size-4" aria-hidden="true" />
+      {label}
+    </Link>
   );
 }

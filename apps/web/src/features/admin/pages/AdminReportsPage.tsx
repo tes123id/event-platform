@@ -8,6 +8,7 @@ import { Card } from '../../../components/ui/Card';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { StatCard } from '../../../components/ui/StatCard';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { useQueryFilters, useQueryState } from '../../../lib/use-query-state';
 import { DownloadReportButton } from '../../reports/components/DownloadReportButton';
 import { TimelineChart } from '../../reports/components/TimelineChart';
 import { reportDownloadUrl } from '../../reports/report-utils';
@@ -27,10 +28,11 @@ function queryString(values: Record<string, string | undefined>): string {
 }
 
 export function AdminReportsPage() {
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [appliedFrom, setAppliedFrom] = useState('');
-  const [appliedTo, setAppliedTo] = useState('');
+  const updateFilters = useQueryFilters();
+  const [appliedFrom] = useQueryState('dateFrom');
+  const [appliedTo] = useQueryState('dateTo');
+  const [dateFrom, setDateFrom] = useState(appliedFrom);
+  const [dateTo, setDateTo] = useState(appliedTo);
 
   const reportQuery = useQuery({
     queryKey: ['admin', 'reports', appliedFrom, appliedTo],
@@ -50,15 +52,13 @@ export function AdminReportsPage() {
 
   function applyFilter(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    setAppliedFrom(dateFrom);
-    setAppliedTo(dateTo);
+    updateFilters({ dateFrom, dateTo });
   }
 
   function resetFilter() {
     setDateFrom('');
     setDateTo('');
-    setAppliedFrom('');
-    setAppliedTo('');
+    updateFilters({ dateFrom: null, dateTo: null });
   }
 
   return (

@@ -17,8 +17,10 @@ import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { StatCard } from '../../../components/ui/StatCard';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { useQueryFilters, useQueryState } from '../../../lib/use-query-state';
 import { useAuth } from '../../auth/AuthProvider';
 import {
   eventStatusLabel,
@@ -44,11 +46,12 @@ function queryString(values: Record<string, string | undefined>): string {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const [organizationId, setOrganizationId] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [appliedFrom, setAppliedFrom] = useState('');
-  const [appliedTo, setAppliedTo] = useState('');
+  const updateFilters = useQueryFilters();
+  const [organizationParam] = useQueryState('org');
+  const [appliedFrom] = useQueryState('dateFrom');
+  const [appliedTo] = useQueryState('dateTo');
+  const [dateFrom, setDateFrom] = useState(appliedFrom);
+  const [dateTo, setDateTo] = useState(appliedTo);
 
   const organizationsQuery = useQuery({
     queryKey: ['organizations'],
@@ -59,7 +62,7 @@ export function DashboardPage() {
   });
 
   const organizations = organizationsQuery.data ?? [];
-  const activeOrganizationId = organizationId || organizations[0]?.id || '';
+  const activeOrganizationId = organizationParam || organizations[0]?.id || '';
   const organization = organizations.find((item) => item.id === activeOrganizationId);
 
   const dashboardQuery = useQuery({
@@ -80,15 +83,13 @@ export function DashboardPage() {
 
   function applyFilter(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    setAppliedFrom(dateFrom);
-    setAppliedTo(dateTo);
+    updateFilters({ dateFrom, dateTo });
   }
 
   function resetFilter() {
     setDateFrom('');
     setDateTo('');
-    setAppliedFrom('');
-    setAppliedTo('');
+    updateFilters({ dateFrom: null, dateTo: null });
   }
 
   if (organizationsQuery.isPending) {
@@ -161,20 +162,21 @@ export function DashboardPage() {
 
       <Card className="p-5">
         <form onSubmit={applyFilter} className="flex flex-wrap items-end gap-3">
-          <label className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-slate-500">
             Organisasi
-            <select
+            <SearchableSelect
               value={activeOrganizationId}
-              onChange={(eventValue) => setOrganizationId(eventValue.target.value)}
-              className={`${controlClass} mt-1 block min-w-56`}
-            >
-              {organizations.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(value) => updateFilters({ org: value })}
+              options={organizations.map((item) => ({
+                value: item.id,
+                label: item.name,
+              }))}
+              placeholder="Pilih organisasi"
+              searchPlaceholder="Cari organisasi..."
+              ariaLabel="Pilih organisasi"
+              className="mt-1 min-w-56"
+            />
+          </div>
           <label className="text-xs font-medium text-slate-500">
             Dari tanggal event
             <input

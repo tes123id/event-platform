@@ -15,14 +15,17 @@ import { Badge } from '../../../components/ui/Badge';
 import { buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch } from '../../../lib/api';
+import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 import { eventLocationText, formatEventDateTime } from '../../events/event-utils';
 
 export function PublicEventsPage() {
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
-  const [page, setPage] = useState(1);
+  const updateFilters = useQueryFilters();
+  const [searchParam] = useQueryState('search');
+  const [category] = useQueryState('category');
+  const [page, setPage] = useQueryNumberState('page');
+  const [searchInput, setSearchInput] = useState(searchParam);
 
   const categoriesQuery = useQuery({
     queryKey: ['event-categories'],
@@ -33,10 +36,10 @@ export function PublicEventsPage() {
   });
 
   const eventsQuery = useQuery({
-    queryKey: ['public-events', { search, category, page }],
+    queryKey: ['public-events', { searchParam, category, page }],
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), limit: '12' });
-      if (search) params.set('search', search);
+      if (searchParam) params.set('search', searchParam);
       if (category) params.set('category', category);
 
       const response = await apiFetch<{ items: PublicEventSummary[] }>(
@@ -57,8 +60,7 @@ export function PublicEventsPage() {
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSearch(searchInput.trim());
-    setPage(1);
+    updateFilters({ search: searchInput.trim(), page: null });
   }
 
   const events = eventsQuery.data?.items ?? [];
@@ -101,24 +103,25 @@ export function PublicEventsPage() {
               className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
             />
           </label>
-          <label>
+          <div>
             <span className="sr-only">Kategori</span>
-            <select
+            <SearchableSelect
               value={category}
-              onChange={(event) => {
-                setCategory(event.target.value);
-                setPage(1);
+              onChange={(value) => {
+                updateFilters({ category: value, page: null });
               }}
-              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-            >
-              <option value="">Semua kategori</option>
-              {categoriesQuery.data?.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={[
+                { value: '', label: 'Semua kategori' },
+                ...(categoriesQuery.data ?? []).map((item) => ({
+                  value: item.slug,
+                  label: item.name,
+                })),
+              ]}
+              placeholder="Semua kategori"
+              searchPlaceholder="Cari kategori..."
+              ariaLabel="Filter kategori"
+            />
+          </div>
           <button type="submit" className={buttonClasses({ className: 'h-11' })}>
             Cari
           </button>
@@ -207,7 +210,7 @@ export function PublicEventsPage() {
             <button
               type="button"
               disabled={page <= 1 || eventsQuery.isFetching}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              onClick={() => setPage(Math.max(1, page - 1))}
               className={buttonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
@@ -219,7 +222,7 @@ export function PublicEventsPage() {
             <button
               type="button"
               disabled={page >= meta.totalPages || eventsQuery.isFetching}
-              onClick={() => setPage((current) => current + 1)}
+              onClick={() => setPage(page + 1)}
               className={buttonClasses({ variant: 'secondary', size: 'sm' })}
             >
               Berikutnya

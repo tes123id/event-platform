@@ -11,6 +11,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { Textarea } from '../../../components/ui/Textarea';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { defaultDateTimeLocal, fromDateTimeLocal, toDateTimeLocal } from '../event-utils';
@@ -22,9 +23,6 @@ interface EventFormProps {
   initialEvent?: EventDetail;
   initialOrganizationId?: string;
 }
-
-const selectClass =
-  'h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
 
 export function EventForm({
   mode,
@@ -177,22 +175,22 @@ export function EventForm({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {mode === 'create' ? (
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-slate-700">
-                Organisasi
-                <select
-                  value={organizationId}
-                  onChange={(event) => setOrganizationId(event.target.value)}
-                  className={`${selectClass} mt-1.5`}
-                  required
-                >
-                  <option value="">Pilih organisasi</option>
-                  {organizations.map((organization) => (
-                    <option key={organization.id} value={organization.id}>
-                      {organization.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <p className="text-sm font-medium text-slate-700">Organisasi</p>
+              <SearchableSelect
+                value={organizationId}
+                onChange={setOrganizationId}
+                options={[
+                  { value: '', label: 'Pilih organisasi' },
+                  ...organizations.map((organization) => ({
+                    value: organization.id,
+                    label: organization.name,
+                  })),
+                ]}
+                placeholder="Pilih organisasi"
+                searchPlaceholder="Cari organisasi..."
+                ariaLabel="Pilih organisasi"
+                className="mt-1.5"
+              />
             </div>
           ) : null}
 
@@ -207,21 +205,24 @@ export function EventForm({
             />
           </div>
 
-          <label className="block text-sm font-medium text-slate-700">
-            Kategori
-            <select
+          <div>
+            <p className="text-sm font-medium text-slate-700">Kategori</p>
+            <SearchableSelect
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-              className={`${selectClass} mt-1.5`}
-            >
-              <option value="">Tanpa kategori</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setCategoryId}
+              options={[
+                { value: '', label: 'Tanpa kategori' },
+                ...categories.map((category) => ({
+                  value: category.id,
+                  label: category.name,
+                })),
+              ]}
+              placeholder="Tanpa kategori"
+              searchPlaceholder="Cari kategori..."
+              ariaLabel="Kategori event"
+              className="mt-1.5"
+            />
+          </div>
 
           <Input
             label="Poster URL"
@@ -248,20 +249,21 @@ export function EventForm({
       <Card className="p-6">
         <h2 className="text-base font-semibold text-slate-900">Jadwal dan lokasi</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-medium text-slate-700">
-            Tipe lokasi
-            <select
+          <div>
+            <p className="text-sm font-medium text-slate-700">Tipe lokasi</p>
+            <SearchableSelect
               value={locationType}
-              onChange={(event) =>
-                setLocationType(event.target.value as 'physical' | 'online' | 'hybrid')
-              }
-              className={`${selectClass} mt-1.5`}
-            >
-              <option value="physical">Lokasi fisik</option>
-              <option value="online">Online</option>
-              <option value="hybrid">Hybrid</option>
-            </select>
-          </label>
+              onChange={(value) => setLocationType(value as 'physical' | 'online' | 'hybrid')}
+              options={[
+                { value: 'physical', label: 'Lokasi fisik' },
+                { value: 'online', label: 'Online' },
+                { value: 'hybrid', label: 'Hybrid' },
+              ]}
+              searchPlaceholder="Cari tipe lokasi..."
+              ariaLabel="Tipe lokasi"
+              className="mt-1.5"
+            />
+          </div>
 
           <Input
             label="Zona waktu"
@@ -326,33 +328,37 @@ export function EventForm({
       <Card className="p-6">
         <h2 className="text-base font-semibold text-slate-900">Registrasi</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-medium text-slate-700">
-            Jenis registrasi
-            <select
+          <div>
+            <p className="text-sm font-medium text-slate-700">Jenis registrasi</p>
+            <SearchableSelect
               value={registrationType}
-              onChange={(event) => setRegistrationType(event.target.value as 'open' | 'closed')}
-              className={`${selectClass} mt-1.5`}
-            >
-              <option value="open">Open registration</option>
-              <option value="closed">Closed / manual</option>
-            </select>
-          </label>
+              onChange={(value) => setRegistrationType(value as 'open' | 'closed')}
+              options={[
+                { value: 'open', label: 'Open registration' },
+                { value: 'closed', label: 'Closed / manual' },
+              ]}
+              searchPlaceholder="Cari jenis registrasi..."
+              ariaLabel="Jenis registrasi"
+              className="mt-1.5"
+            />
+          </div>
 
-          <label className="block text-sm font-medium text-slate-700">
-            Approval peserta
-            <select
+          <div>
+            <p className="text-sm font-medium text-slate-700">Approval peserta</p>
+            <SearchableSelect
               value={registrationApprovalMode}
-              onChange={(event) =>
-                setRegistrationApprovalMode(
-                  event.target.value as 'auto_confirm' | 'manual_approval',
-                )
+              onChange={(value) =>
+                setRegistrationApprovalMode(value as 'auto_confirm' | 'manual_approval')
               }
-              className={`${selectClass} mt-1.5`}
-            >
-              <option value="auto_confirm">Otomatis confirmed</option>
-              <option value="manual_approval">Perlu approval organizer</option>
-            </select>
-          </label>
+              options={[
+                { value: 'auto_confirm', label: 'Otomatis confirmed' },
+                { value: 'manual_approval', label: 'Perlu approval organizer' },
+              ]}
+              searchPlaceholder="Cari mode approval..."
+              ariaLabel="Approval peserta"
+              className="mt-1.5"
+            />
+          </div>
 
           <Input
             label="Kuota event"
@@ -364,20 +370,21 @@ export function EventForm({
             hint="Opsional"
           />
 
-          <label className="block text-sm font-medium text-slate-700">
-            Visibilitas
-            <select
+          <div>
+            <p className="text-sm font-medium text-slate-700">Visibilitas</p>
+            <SearchableSelect
               value={visibility}
-              onChange={(event) =>
-                setVisibility(event.target.value as 'public' | 'unlisted' | 'private')
-              }
-              className={`${selectClass} mt-1.5`}
-            >
-              <option value="public">Public — tampil di katalog</option>
-              <option value="unlisted">Unlisted — akses via tautan</option>
-              <option value="private">Private — hanya peserta manual</option>
-            </select>
-          </label>
+              onChange={(value) => setVisibility(value as 'public' | 'unlisted' | 'private')}
+              options={[
+                { value: 'public', label: 'Public — tampil di katalog' },
+                { value: 'unlisted', label: 'Unlisted — akses via tautan' },
+                { value: 'private', label: 'Private — hanya peserta manual' },
+              ]}
+              searchPlaceholder="Cari visibilitas..."
+              ariaLabel="Visibilitas event"
+              className="mt-1.5"
+            />
+          </div>
 
           <Input
             label="Registrasi dibuka"

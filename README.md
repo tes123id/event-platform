@@ -4,6 +4,8 @@ Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code,
 
 **Status saat ini:** Fase 7 — dashboard analitik, laporan event (peserta, kehadiran, no-show), export CSV/XLSX, dashboard admin, dan audit log sudah aktif. Hardening, UAT, dan deployment menyusul pada fase berikutnya.
 
+Peningkatan UX terbaru: pencarian global (`/`), menu akun, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
+
 - [Rencana pengembangan](docs/RENCANA-PENGEMBANGAN.md)
 - [ERD](docs/ERD.md)
 - [OpenAPI](docs/openapi.yaml)
@@ -195,6 +197,14 @@ Lihat [ERD](docs/ERD.md) untuk detail relasi.
 | GET    | `/api/v1/auth/me`       | Tersedia |
 
 Cookie session: `emp_session` (`HttpOnly`, `SameSite=Lax`, `Secure` di produksi). Akun baru berstatus `pending` dan hanya bisa melihat status sampai disetujui admin.
+
+### Search
+
+| Method | Endpoint               | Status   |
+| ------ | ---------------------- | -------- |
+| GET    | `/api/v1/search?q=...` | Tersedia |
+
+Pencarian global mengembalikan organisasi, event, peserta, dan pengguna (super admin) yang dapat diakses pengguna. Topbar memakai shortcut `/`.
 
 ### Organizations
 

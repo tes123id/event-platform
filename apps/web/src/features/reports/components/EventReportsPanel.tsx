@@ -14,8 +14,10 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { StatCard } from '../../../components/ui/StatCard';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 import { formatEventDateTime } from '../../events/event-utils';
 import { formatPercent, reportDownloadUrl } from '../report-utils';
 import { DownloadReportButton } from './DownloadReportButton';
@@ -58,21 +60,29 @@ function queryString(values: Record<string, string | number | undefined>): strin
 }
 
 export function EventReportsPanel({ event }: EventReportsPanelProps) {
-  const [activeTab, setActiveTab] = useState<ReportTab>('overview');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [appliedFrom, setAppliedFrom] = useState('');
-  const [appliedTo, setAppliedTo] = useState('');
+  const updateFilters = useQueryFilters();
+  const [reportTabParam, setReportTabParam] = useQueryState('reportTab', 'overview');
+  const activeTab: ReportTab =
+    reportTabParam === 'attendance' || reportTabParam === 'participants'
+      ? reportTabParam
+      : 'overview';
+  const [appliedFrom] = useQueryState('dateFrom');
+  const [appliedTo] = useQueryState('dateTo');
+  const [dateFrom, setDateFrom] = useState(appliedFrom);
+  const [dateTo, setDateTo] = useState(appliedTo);
 
-  const [sessionFilter, setSessionFilter] = useState('');
-  const [attendanceSearchInput, setAttendanceSearchInput] = useState('');
-  const [attendanceSearch, setAttendanceSearch] = useState('');
-  const [attendancePage, setAttendancePage] = useState(1);
+  const [sessionFilter] = useQueryState('session');
+  const [attendanceSearch] = useQueryState('attendanceSearch');
+  const [attendanceSearchInput, setAttendanceSearchInput] = useState(attendanceSearch);
+  const [attendancePage, setAttendancePage] = useQueryNumberState('attendancePage');
 
-  const [status, setStatus] = useState<RegistrationStatus | ''>('');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [participantsPage, setParticipantsPage] = useState(1);
+  const [statusParam] = useQueryState('reportStatus');
+  const status = Object.hasOwn(statusLabels, statusParam)
+    ? (statusParam as RegistrationStatus)
+    : '';
+  const [search] = useQueryState('reportSearch');
+  const [searchInput, setSearchInput] = useState(search);
+  const [participantsPage, setParticipantsPage] = useQueryNumberState('reportPage');
 
   const canExport = event.permissions.includes(PERMISSION_KEYS.REPORT_EXPORT);
 
@@ -149,31 +159,39 @@ export function EventReportsPanel({ event }: EventReportsPanelProps) {
 
   function applyRange(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    setAppliedFrom(dateFrom);
-    setAppliedTo(dateTo);
-    setAttendancePage(1);
-    setParticipantsPage(1);
+    updateFilters({
+      dateFrom,
+      dateTo,
+      attendancePage: null,
+      reportPage: null,
+    });
   }
 
   function resetRange() {
     setDateFrom('');
     setDateTo('');
-    setAppliedFrom('');
-    setAppliedTo('');
-    setAttendancePage(1);
-    setParticipantsPage(1);
+    updateFilters({
+      dateFrom: null,
+      dateTo: null,
+      attendancePage: null,
+      reportPage: null,
+    });
   }
 
   function submitAttendanceSearch(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    setAttendanceSearch(attendanceSearchInput.trim());
-    setAttendancePage(1);
+    updateFilters({
+      attendanceSearch: attendanceSearchInput.trim(),
+      attendancePage: null,
+    });
   }
 
   function submitParticipantSearch(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    setSearch(searchInput.trim());
-    setParticipantsPage(1);
+    updateFilters({
+      reportSearch: searchInput.trim(),
+      reportPage: null,
+    });
   }
 
   const tabs: Array<{ id: ReportTab; label: string }> = [
@@ -196,7 +214,7 @@ export function EventReportsPanel({ event }: EventReportsPanelProps) {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => setReportTabParam(tab.id)}
                   className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === tab.id
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -255,8 +273,7 @@ export function EventReportsPanel({ event }: EventReportsPanelProps) {
           dateTo={appliedTo}
           sessionFilter={sessionFilter}
           onSessionFilter={(value) => {
-            setSessionFilter(value);
-            setAttendancePage(1);
+            updateFilters({ session: value, attendancePage: null });
           }}
           searchInput={attendanceSearchInput}
           onSearchInput={setAttendanceSearchInput}
@@ -277,8 +294,7 @@ export function EventReportsPanel({ event }: EventReportsPanelProps) {
           dateTo={appliedTo}
           status={status}
           onStatus={(value) => {
-            setStatus(value);
-            setParticipantsPage(1);
+            updateFilters({ reportStatus: value, reportPage: null });
           }}
           searchInput={searchInput}
           onSearchInput={setSearchInput}
@@ -483,23 +499,25 @@ function AttendanceTab({
       <Card className="p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs font-medium text-slate-500">
+            <div className="text-xs font-medium text-slate-500">
               Sesi
-              <select
+              <SearchableSelect
                 value={sessionFilter}
-                onChange={(eventValue) => onSessionFilter(eventValue.target.value)}
-                className={`${controlClass} mt-1 block min-w-56`}
-              >
-                <option value="">Semua sesi</option>
-                {event.sessions
-                  .filter((session) => session.status !== 'archived')
-                  .map((session) => (
-                    <option key={session.id} value={session.id}>
-                      {session.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+                onChange={onSessionFilter}
+                options={[
+                  { value: '', label: 'Semua sesi' },
+                  ...event.sessions
+                    .filter((session) => session.status !== 'archived')
+                    .map((session) => ({
+                      value: session.id,
+                      label: session.name,
+                    })),
+                ]}
+                searchPlaceholder="Cari sesi..."
+                ariaLabel="Filter sesi laporan"
+                className="mt-1 min-w-56"
+              />
+            </div>
             <form onSubmit={onSearch} className="flex items-end gap-2">
               <label className="text-xs font-medium text-slate-500">
                 Cari peserta
@@ -697,23 +715,23 @@ function ParticipantsTab({
       <Card className="p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs font-medium text-slate-500">
+            <div className="text-xs font-medium text-slate-500">
               Status
-              <select
+              <SearchableSelect
                 value={status}
-                onChange={(eventValue) =>
-                  onStatus(eventValue.target.value as RegistrationStatus | '')
-                }
-                className={`${controlClass} mt-1 block`}
-              >
-                <option value="">Semua status</option>
-                {Object.entries(statusLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(value) => onStatus(value as RegistrationStatus | '')}
+                options={[
+                  { value: '', label: 'Semua status' },
+                  ...Object.entries(statusLabels).map(([value, label]) => ({
+                    value,
+                    label,
+                  })),
+                ]}
+                searchPlaceholder="Cari status..."
+                ariaLabel="Filter status peserta"
+                className="mt-1 w-44"
+              />
+            </div>
             <form onSubmit={onSearch} className="flex items-end gap-2">
               <label className="text-xs font-medium text-slate-500">
                 Cari peserta

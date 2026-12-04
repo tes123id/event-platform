@@ -8,6 +8,7 @@ import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 
 const controlClass =
   'h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
@@ -35,26 +36,29 @@ function queryString(values: Record<string, string | number | undefined>): strin
 }
 
 export function AdminAuditLogsPage() {
-  const [searchInput, setSearchInput] = useState('');
-  const [actionInput, setActionInput] = useState('');
-  const [entityTypeInput, setEntityTypeInput] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [applied, setApplied] = useState({
-    search: '',
-    action: '',
-    entityType: '',
-    dateFrom: '',
-    dateTo: '',
-  });
-  const [page, setPage] = useState(1);
+  const updateFilters = useQueryFilters();
+  const [search] = useQueryState('search');
+  const [action] = useQueryState('action');
+  const [entityType] = useQueryState('entityType');
+  const [dateFrom] = useQueryState('dateFrom');
+  const [dateTo] = useQueryState('dateTo');
+  const [page, setPage] = useQueryNumberState('page');
+  const [searchInput, setSearchInput] = useState(search);
+  const [actionInput, setActionInput] = useState(action);
+  const [entityTypeInput, setEntityTypeInput] = useState(entityType);
+  const [dateFromInput, setDateFromInput] = useState(dateFrom);
+  const [dateToInput, setDateToInput] = useState(dateTo);
 
   const auditQuery = useQuery({
-    queryKey: ['admin', 'audit-logs', applied, page],
+    queryKey: ['admin', 'audit-logs', { search, action, entityType, dateFrom, dateTo, page }],
     queryFn: async () => {
       const response = await apiFetch<{ items: AuditLogEntry[] }>(
         `/admin/audit-logs${queryString({
-          ...applied,
+          search,
+          action,
+          entityType,
+          dateFrom,
+          dateTo,
           page,
           limit: 20,
         })}`,
@@ -68,24 +72,30 @@ export function AdminAuditLogsPage() {
 
   function applyFilter(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    setApplied({
+    updateFilters({
       search: searchInput.trim(),
       action: actionInput.trim(),
       entityType: entityTypeInput.trim(),
-      dateFrom,
-      dateTo,
+      dateFrom: dateFromInput,
+      dateTo: dateToInput,
+      page: null,
     });
-    setPage(1);
   }
 
   function resetFilter() {
+    updateFilters({
+      search: null,
+      action: null,
+      entityType: null,
+      dateFrom: null,
+      dateTo: null,
+      page: null,
+    });
     setSearchInput('');
     setActionInput('');
     setEntityTypeInput('');
-    setDateFrom('');
-    setDateTo('');
-    setApplied({ search: '', action: '', entityType: '', dateFrom: '', dateTo: '' });
-    setPage(1);
+    setDateFromInput('');
+    setDateToInput('');
   }
 
   const data = auditQuery.data;
@@ -137,8 +147,8 @@ export function AdminAuditLogsPage() {
             Dari
             <input
               type="date"
-              value={dateFrom}
-              onChange={(eventValue) => setDateFrom(eventValue.target.value)}
+              value={dateFromInput}
+              onChange={(eventValue) => setDateFromInput(eventValue.target.value)}
               className={`${controlClass} mt-1 block w-full`}
             />
           </label>
@@ -146,8 +156,8 @@ export function AdminAuditLogsPage() {
             Sampai
             <input
               type="date"
-              value={dateTo}
-              onChange={(eventValue) => setDateTo(eventValue.target.value)}
+              value={dateToInput}
+              onChange={(eventValue) => setDateToInput(eventValue.target.value)}
               className={`${controlClass} mt-1 block w-full`}
             />
           </label>

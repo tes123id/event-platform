@@ -6,6 +6,7 @@ import { AdminUsersPage } from '../features/admin/pages/AdminUsersPage';
 import { RequireAuth, RequireSuperAdmin } from '../features/auth/RequireAuth';
 import { AccountStatusPage } from '../features/auth/pages/AccountStatusPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
+import { ProfilePage } from '../features/auth/pages/ProfilePage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { CheckinPage } from '../features/dashboard/pages/CheckinPage';
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
@@ -83,18 +84,7 @@ const router = createBrowserRouter([
           />
         ),
       },
-      {
-        path: 'profile',
-        element: (
-          <ComingSoonPage
-            title="Profil dan keamanan"
-            description="Perubahan password dan daftar session aktif akan tersedia pada fase keamanan akun berikutnya."
-            phase="Mendatang"
-            backTo="/app"
-            backLabel="Kembali ke dashboard"
-          />
-        ),
-      },
+      { path: 'profile', element: <ProfilePage /> },
     ],
   },
   {

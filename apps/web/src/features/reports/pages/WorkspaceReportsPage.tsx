@@ -1,13 +1,14 @@
 import type { EventSummary, OrganizationSummary } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3, CalendarDays, ChevronRight, LoaderCircle } from 'lucide-react';
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch } from '../../../lib/api';
+import { useQueryState } from '../../../lib/use-query-state';
 import {
   eventStatusLabel,
   eventStatusVariant,
@@ -15,7 +16,7 @@ import {
 } from '../../events/event-utils';
 
 export function WorkspaceReportsPage() {
-  const [organizationId, setOrganizationId] = useState('');
+  const [organizationParam, setOrganizationParam] = useQueryState('org');
 
   const organizationsQuery = useQuery({
     queryKey: ['organizations'],
@@ -26,7 +27,7 @@ export function WorkspaceReportsPage() {
   });
 
   const organizations = organizationsQuery.data ?? [];
-  const activeOrganizationId = organizationId || organizations[0]?.id || '';
+  const activeOrganizationId = organizationParam || organizations[0]?.id || '';
 
   const eventsQuery = useQuery({
     queryKey: ['events', activeOrganizationId, 'reports-hub'],
@@ -77,20 +78,20 @@ export function WorkspaceReportsPage() {
         title="Laporan"
         description="Pilih event untuk membuka ringkasan registrasi, kehadiran, no-show, dan export."
         actions={
-          <label className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-slate-500">
             Organisasi
-            <select
+            <SearchableSelect
               value={activeOrganizationId}
-              onChange={(eventValue) => setOrganizationId(eventValue.target.value)}
-              className="mt-1 block h-10 min-w-56 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-            >
-              {organizations.map((organization) => (
-                <option key={organization.id} value={organization.id}>
-                  {organization.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setOrganizationParam}
+              options={organizations.map((organization) => ({
+                value: organization.id,
+                label: organization.name,
+              }))}
+              searchPlaceholder="Cari organisasi..."
+              ariaLabel="Pilih organisasi"
+              className="mt-1 min-w-56"
+            />
+          </div>
         }
       />
 
@@ -106,7 +107,7 @@ export function WorkspaceReportsPage() {
           {events.map((event) => (
             <Link
               key={event.id}
-              to={`/app/events/${event.id}/reports`}
+              to={`/app/events/${event.id}?tab=reports`}
               className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-200 hover:shadow-md"
             >
               <div className="flex items-start justify-between gap-3">

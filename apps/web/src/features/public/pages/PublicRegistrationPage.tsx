@@ -19,6 +19,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { Textarea } from '../../../components/ui/Textarea';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { formatEventDateTime, registrationStatusVariant } from '../../events/event-utils';
@@ -56,23 +57,26 @@ function DynamicField({
 
   if (field.fieldType === 'select') {
     return (
-      <label className="block text-sm font-medium text-slate-700">
-        {field.label}
-        {field.isRequired ? ' *' : ''}
-        <select
+      <div>
+        <p className="text-sm font-medium text-slate-700">
+          {field.label}
+          {field.isRequired ? ' *' : ''}
+        </p>
+        <SearchableSelect
           value={typeof value === 'string' ? value : ''}
-          onChange={(event) => onChange(event.target.value)}
-          className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-          required={field.isRequired}
-        >
-          <option value="">Pilih...</option>
-          {field.options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </label>
+          onChange={(next) => onChange(next)}
+          options={[
+            { value: '', label: 'Pilih...' },
+            ...field.options.map((option) => ({
+              value: option,
+              label: option,
+            })),
+          ]}
+          searchPlaceholder={`Cari ${field.label.toLowerCase()}...`}
+          ariaLabel={field.label}
+          className="mt-1.5"
+        />
+      </div>
     );
   }
 

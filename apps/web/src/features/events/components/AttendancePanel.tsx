@@ -20,8 +20,11 @@ import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { useQueryState } from '../../../lib/use-query-state';
 import { formatEventDateTime } from '../event-utils';
 
 interface AttendancePanelProps {
@@ -31,11 +34,16 @@ interface AttendancePanelProps {
 export function AttendancePanel({ event }: AttendancePanelProps) {
   const queryClient = useQueryClient();
   const sessions = event.sessions.filter((session) => session.status === 'scheduled');
-  const [sessionId, setSessionId] = useState(sessions[0]?.id ?? '');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [sessionParam, setSessionParam] = useQueryState('session');
+  const [searchParam, setSearchParam] = useQueryState('search');
+  const sessionId = sessions.some((session) => session.id === sessionParam)
+    ? sessionParam
+    : (sessions[0]?.id ?? '');
+  const [searchInput, setSearchInput] = useState(searchParam);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [manualTarget, setManualTarget] = useState<AttendanceSearchRow | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<AttendanceRow | null>(null);
 
   const canManual = event.permissions.includes(PERMISSION_KEYS.ATTENDANCE_MANUAL);
   const canCorrect = event.permissions.includes(PERMISSION_KEYS.ATTENDANCE_CORRECT);
@@ -53,19 +61,27 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
   });
 
   const searchQuery = useQuery({
-    queryKey: ['event', event.id, 'attendance-search', search],
+    queryKey: ['event', event.id, 'attendance-search', sessionId, searchParam],
     queryFn: async () => {
+      const params = new URLSearchParams({ sessionId });
+      if (searchParam) {
+        params.set('q', searchParam);
+      }
       const response = await apiFetch<{ items: AttendanceSearchRow[] }>(
-        `/events/${event.id}/attendance/search?q=${encodeURIComponent(search)}`,
+        `/events/${event.id}/attendance/search?${params.toString()}`,
       );
       return response.data.items;
     },
-    enabled: canManual && search.length >= 2,
+    enabled: canManual && Boolean(sessionId),
+    refetchInterval: 15_000,
   });
 
   const refresh = () => {
     void queryClient.invalidateQueries({
       queryKey: ['event', event.id, 'attendance', sessionId],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ['event', event.id, 'attendance-search', sessionId],
     });
   };
 
@@ -80,8 +96,7 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
     onSuccess: (result) => {
       setNotice(`${result.participant.name} berhasil check-in pada ${result.session.name}.`);
       setError(null);
-      setSearch('');
-      setSearchInput('');
+      setManualTarget(null);
       refresh();
     },
     onError: (mutationError) => {
@@ -95,36 +110,29 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
   });
 
   const revokeMutation = useMutation({
-    mutationFn: async (attendanceId: string) => {
-      const reason = window.prompt('Alasan mencabut attendance:');
-      if (!reason || reason.trim().length < 3) {
-        throw new Error('Alasan minimal 3 karakter.');
-      }
-      await apiFetch(`/events/${event.id}/attendances/${attendanceId}/revoke`, {
+    mutationFn: async (input: { attendanceId: string; reason: string }) => {
+      await apiFetch(`/events/${event.id}/attendances/${input.attendanceId}/revoke`, {
         method: 'POST',
-        body: JSON.stringify({ reason: reason.trim() }),
+        body: JSON.stringify({ reason: input.reason }),
       });
     },
     onSuccess: () => {
       setNotice('Attendance berhasil dicabut.');
       setError(null);
+      setRevokeTarget(null);
       refresh();
     },
     onError: (mutationError) => {
       setNotice(null);
       setError(
-        mutationError instanceof ApiError
-          ? mutationError.message
-          : mutationError instanceof Error
-            ? mutationError.message
-            : 'Gagal mencabut attendance.',
+        mutationError instanceof ApiError ? mutationError.message : 'Gagal mencabut attendance.',
       );
     },
   });
 
   function submitSearch(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    setSearch(searchInput.trim());
+    setSearchParam(searchInput.trim());
   }
 
   if (!canManual) {
@@ -147,29 +155,28 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
           </Badge>
         </div>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-[260px_1fr]">
-          <label className="block text-sm font-medium text-slate-700">
-            Sesi
-            <select
+        <div className="mt-5 grid gap-4 lg:grid-cols-[280px_1fr]">
+          <div>
+            <p className="text-sm font-medium text-slate-700">Sesi</p>
+            <SearchableSelect
               value={sessionId}
-              onChange={(eventValue) => {
-                setSessionId(eventValue.target.value);
+              onChange={(value) => {
+                setSessionParam(value);
                 setNotice(null);
                 setError(null);
               }}
-              className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-            >
-              {sessions.length === 0 ? (
-                <option value="">Belum ada sesi aktif</option>
-              ) : (
-                sessions.map((session) => (
-                  <option key={session.id} value={session.id}>
-                    {session.name} · {formatEventDateTime(session.startsAt, event.timezone)}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
+              options={sessions.map((session) => ({
+                value: session.id,
+                label: session.name,
+                description: formatEventDateTime(session.startsAt, event.timezone),
+              }))}
+              placeholder="Belum ada sesi aktif"
+              searchPlaceholder="Cari sesi..."
+              ariaLabel="Pilih sesi check-in"
+              disabled={sessions.length === 0}
+              className="mt-1.5"
+            />
+          </div>
 
           <div>
             <form onSubmit={submitSearch} className="flex gap-2">
@@ -183,9 +190,10 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
                   type="search"
                   value={searchInput}
                   onChange={(eventValue) => {
-                    setSearchInput(eventValue.target.value);
-                    if (eventValue.target.value.trim().length < 2) {
-                      setSearch('');
+                    const value = eventValue.target.value;
+                    setSearchInput(value);
+                    if (value.trim().length === 0) {
+                      setSearchParam('');
                     }
                   }}
                   placeholder="Cari nama, email, atau nomor registrasi..."
@@ -193,22 +201,32 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
                   disabled={!sessionId}
                 />
               </label>
-              <Button
-                type="submit"
-                variant="secondary"
-                disabled={!sessionId || !searchInput.trim()}
-              >
+              <Button type="submit" variant="secondary" disabled={!sessionId}>
                 Cari
               </Button>
+              {searchParam ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setSearchParam('');
+                    setSearchInput('');
+                  }}
+                >
+                  Reset
+                </Button>
+              ) : null}
             </form>
 
             {searchQuery.isFetching ? (
               <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-500">
                 <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                Mencari peserta...
+                Memuat peserta...
               </p>
-            ) : searchQuery.data && searchQuery.data.length > 0 ? (
-              <div className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            ) : null}
+
+            {searchQuery.data && searchQuery.data.length > 0 ? (
+              <div className="mt-3 max-h-[420px] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white">
                 {searchQuery.data.map((participant) => (
                   <div
                     key={participant.registrationId}
@@ -221,20 +239,37 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
                       <p className="text-xs text-slate-500">
                         {participant.registrationNumber} · {participant.participantEmail || '—'}
                       </p>
+                      {participant.checkedInAt ? (
+                        <p className="mt-1 text-[11px] font-medium text-emerald-600">
+                          Sudah check-in ·{' '}
+                          {formatEventDateTime(participant.checkedInAt, event.timezone)}
+                        </p>
+                      ) : null}
                     </div>
-                    <Button
-                      size="sm"
-                      onClick={() => manualMutation.mutate(participant.registrationId)}
-                      disabled={manualMutation.isPending || !sessionId}
-                    >
-                      <UserCheck className="size-4" aria-hidden="true" />
-                      Check-in
-                    </Button>
+                    {participant.checkedInAt ? (
+                      <Badge variant="success" className="self-start sm:self-center">
+                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                        Hadir
+                      </Badge>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() => setManualTarget(participant)}
+                        disabled={manualMutation.isPending || !sessionId}
+                      >
+                        <UserCheck className="size-4" aria-hidden="true" />
+                        Check-in
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>
-            ) : search.length >= 2 && searchQuery.isSuccess ? (
+            ) : searchQuery.isSuccess && searchParam.length >= 2 ? (
               <p className="mt-2 text-xs text-slate-500">Peserta tidak ditemukan.</p>
+            ) : searchQuery.isSuccess ? (
+              <p className="mt-2 text-xs text-slate-500">
+                Belum ada peserta confirmed pada event ini.
+              </p>
             ) : null}
           </div>
         </div>
@@ -319,7 +354,7 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
                 {canCorrect ? (
                   <button
                     type="button"
-                    onClick={() => revokeMutation.mutate(row.id)}
+                    onClick={() => setRevokeTarget(row)}
                     disabled={revokeMutation.isPending}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-50"
                   >
@@ -339,6 +374,51 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
           />
         )}
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(manualTarget)}
+        title="Check-in peserta?"
+        description={
+          manualTarget
+            ? `${manualTarget.participantName} (${manualTarget.registrationNumber}) akan dicatat hadir pada sesi terpilih.`
+            : undefined
+        }
+        confirmLabel="Check-in"
+        busy={manualMutation.isPending}
+        error={manualMutation.error instanceof ApiError ? manualMutation.error.message : null}
+        onClose={() => setManualTarget(null)}
+        onConfirm={() => {
+          if (manualTarget) {
+            manualMutation.mutate(manualTarget.registrationId);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(revokeTarget)}
+        title="Cabut attendance?"
+        description={
+          revokeTarget
+            ? `Attendance ${revokeTarget.participantName} akan dicabut dan peserta dapat check-in ulang.`
+            : undefined
+        }
+        confirmLabel="Cabut attendance"
+        variant="danger"
+        busy={revokeMutation.isPending}
+        error={revokeMutation.error instanceof ApiError ? revokeMutation.error.message : null}
+        reason={{
+          label: 'Alasan pencabutan',
+          placeholder: 'Jelaskan alasan pencabutan (minimal 3 karakter)...',
+          required: true,
+          minLength: 3,
+        }}
+        onClose={() => setRevokeTarget(null)}
+        onConfirm={(reason) => {
+          if (revokeTarget && reason) {
+            revokeMutation.mutate({ attendanceId: revokeTarget.id, reason });
+          }
+        }}
+      />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { organizationRouter } from './modules/organizations/organization.routes'
 import { eventRegistrationRouter } from './modules/registrations/event-registration.routes';
 import { publicTicketRouter } from './modules/registrations/public-ticket.routes';
 import { eventReportRouter } from './modules/reports/event-report.routes';
+import { searchRouter } from './modules/search/search.routes';
 
 export const apiRouter = Router();
 
@@ -29,6 +30,7 @@ apiRouter.get('/', (_req, res) => {
 
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/attendance', attendanceRouter);
+apiRouter.use('/search', searchRouter);
 apiRouter.use('/public', publicEventRouter);
 apiRouter.use('/public/tickets', publicTicketRouter);
 apiRouter.use('/organizations', organizationRouter);

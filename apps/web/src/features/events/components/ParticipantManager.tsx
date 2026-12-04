@@ -18,8 +18,11 @@ import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 import { registrationStatusVariant } from '../event-utils';
 import { ImportPanel } from './ImportPanel';
 import { ParticipantForm } from './ParticipantForm';
@@ -39,13 +42,22 @@ const statusLabel: Record<RegistrationStatus, string> = {
 
 export function ParticipantManager({ event }: ParticipantManagerProps) {
   const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState<RegistrationStatus | ''>('');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const updateFilters = useQueryFilters();
+  const [statusParam] = useQueryState('status');
+  const [searchParam] = useQueryState('search');
+  const [page, setPage] = useQueryNumberState('page');
+  const statusFilter = REGISTRATION_STATUSES.includes(statusParam as RegistrationStatus)
+    ? (statusParam as RegistrationStatus)
+    : '';
+  const [searchInput, setSearchInput] = useState(searchParam);
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [selectedRegistrationId, setSelectedRegistrationId] = useState<string | null>(null);
+  const [reasonAction, setReasonAction] = useState<{
+    registration: RegistrationRow;
+    action: 'reject' | 'cancel';
+  } | null>(null);
+  const [reissueTarget, setReissueTarget] = useState<RegistrationRow | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const canApprove = event.permissions.includes(PERMISSION_KEYS.REGISTRATION_APPROVE);
@@ -53,11 +65,11 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
   const writable = ['draft', 'published', 'ongoing'].includes(event.status);
 
   const registrationsQuery = useQuery({
-    queryKey: ['event', event.id, 'registrations', { statusFilter, search, page }],
+    queryKey: ['event', event.id, 'registrations', { statusFilter, searchParam, page }],
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), limit: '20' });
       if (statusFilter) params.set('status', statusFilter);
-      if (search) params.set('search', search);
+      if (searchParam) params.set('search', searchParam);
 
       const response = await apiFetch<{ items: RegistrationRow[] }>(
         `/events/${event.id}/participants?${params.toString()}`,
@@ -102,7 +114,10 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
         body: JSON.stringify({ reason: input.reason }),
       });
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      setReasonAction(null);
+      refresh();
+    },
     onError: (mutationError) => {
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal menolak registrasi.',
@@ -117,7 +132,10 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
         body: JSON.stringify({ reason: input.reason }),
       });
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      setReasonAction(null);
+      refresh();
+    },
     onError: (mutationError) => {
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal membatalkan registrasi.',
@@ -133,6 +151,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     },
     onSuccess: () => {
       refresh();
+      setReissueTarget(null);
       setError(null);
     },
     onError: (mutationError) => {
@@ -144,16 +163,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
 
   function submitSearch(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    setSearch(searchInput.trim());
-    setPage(1);
-  }
-
-  function promptReason(message: string): string | null {
-    const reason = window.prompt(message);
-    if (!reason || reason.trim().length < 3) {
-      return null;
-    }
-    return reason.trim();
+    updateFilters({ search: searchInput.trim(), page: null });
   }
 
   const registrations = registrationsQuery.data?.items ?? [];
@@ -222,22 +232,36 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
             </button>
           </form>
 
-          <select
-            value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value as RegistrationStatus | '');
-              setPage(1);
-            }}
-            className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none"
-            aria-label="Filter status registrasi"
-          >
-            <option value="">Semua status</option>
-            {REGISTRATION_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {statusLabel[status]}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2">
+            <SearchableSelect
+              value={statusFilter}
+              onChange={(value) => {
+                updateFilters({ status: value, page: null });
+              }}
+              options={[
+                { value: '', label: 'Semua status' },
+                ...REGISTRATION_STATUSES.map((status) => ({
+                  value: status,
+                  label: statusLabel[status],
+                })),
+              ]}
+              searchPlaceholder="Cari status..."
+              ariaLabel="Filter status registrasi"
+              className="w-44"
+            />
+            {statusFilter || searchParam ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  updateFilters({ status: null, search: null, page: null });
+                  setSearchInput('');
+                }}
+              >
+                Reset
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         {error ? (
@@ -357,15 +381,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                               <button
                                 type="button"
                                 disabled={busy || !writable}
-                                onClick={() => {
-                                  const reason = promptReason('Alasan menolak registrasi:');
-                                  if (reason) {
-                                    rejectMutation.mutate({
-                                      registrationId: registration.id,
-                                      reason,
-                                    });
-                                  }
-                                }}
+                                onClick={() => setReasonAction({ registration, action: 'reject' })}
                                 className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-50"
                               >
                                 <XCircle className="size-3.5" aria-hidden="true" />
@@ -377,15 +393,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                             <button
                               type="button"
                               disabled={busy || !writable}
-                              onClick={() => {
-                                const reason = promptReason('Alasan membatalkan registrasi:');
-                                if (reason) {
-                                  cancelMutation.mutate({
-                                    registrationId: registration.id,
-                                    reason,
-                                  });
-                                }
-                              }}
+                              onClick={() => setReasonAction({ registration, action: 'cancel' })}
                               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-700 disabled:opacity-50"
                             >
                               <Ban className="size-3.5" aria-hidden="true" />
@@ -396,11 +404,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                             <button
                               type="button"
                               disabled={busy || !writable}
-                              onClick={() => {
-                                if (window.confirm('Terbitkan ulang QR? QR lama akan dicabut.')) {
-                                  reissueMutation.mutate(registration.id);
-                                }
-                              }}
+                              onClick={() => setReissueTarget(registration)}
                               className="text-xs font-semibold text-amber-600 hover:text-amber-700 disabled:opacity-50"
                             >
                               Reissue QR
@@ -427,7 +431,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                 variant="secondary"
                 size="sm"
                 disabled={page <= 1 || registrationsQuery.isFetching}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                onClick={() => setPage(Math.max(1, page - 1))}
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
                 Sebelumnya
@@ -439,7 +443,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                 variant="secondary"
                 size="sm"
                 disabled={page >= meta.totalPages || registrationsQuery.isFetching}
-                onClick={() => setPage((current) => current + 1)}
+                onClick={() => setPage(page + 1)}
               >
                 Berikutnya
                 <ChevronRight className="size-4" aria-hidden="true" />
@@ -456,6 +460,66 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
           onClose={() => setSelectedRegistrationId(null)}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(reasonAction)}
+        title={reasonAction?.action === 'reject' ? 'Tolak registrasi?' : 'Batalkan registrasi?'}
+        description={
+          reasonAction
+            ? `${reasonAction.registration.participantName} (${reasonAction.registration.registrationNumber}) akan ${
+                reasonAction.action === 'reject' ? 'ditolak' : 'dibatalkan'
+              }. Tindakan ini tercatat di audit log.`
+            : undefined
+        }
+        confirmLabel={
+          reasonAction?.action === 'reject' ? 'Tolak registrasi' : 'Batalkan registrasi'
+        }
+        variant="danger"
+        busy={
+          reasonAction?.action === 'reject' ? rejectMutation.isPending : cancelMutation.isPending
+        }
+        error={
+          reasonAction?.action === 'reject'
+            ? rejectMutation.error instanceof ApiError
+              ? rejectMutation.error.message
+              : null
+            : cancelMutation.error instanceof ApiError
+              ? cancelMutation.error.message
+              : null
+        }
+        reason={{
+          label: 'Alasan',
+          placeholder: 'Jelaskan alasan (minimal 3 karakter)...',
+          required: true,
+          minLength: 3,
+        }}
+        onClose={() => setReasonAction(null)}
+        onConfirm={(reason) => {
+          if (!reasonAction || !reason) {
+            return;
+          }
+          if (reasonAction.action === 'reject') {
+            rejectMutation.mutate({ registrationId: reasonAction.registration.id, reason });
+          } else {
+            cancelMutation.mutate({ registrationId: reasonAction.registration.id, reason });
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(reissueTarget)}
+        title="Terbitkan ulang QR?"
+        description="QR lama akan dicabut dan peserta menerima QR baru. Tiket lama tidak dapat digunakan lagi."
+        confirmLabel="Terbitkan ulang"
+        busy={reissueMutation.isPending}
+        error={reissueMutation.error instanceof ApiError ? reissueMutation.error.message : null}
+        onClose={() => setReissueTarget(null)}
+        onConfirm={() => {
+          if (reissueTarget) {
+            reissueMutation.mutate(reissueTarget.id);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -312,11 +312,12 @@ eventRouter.get(
   requireEventAccess(PERMISSION_KEYS.ATTENDANCE_MANUAL),
   asyncHandler(async (req, res) => {
     const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const sessionId = typeof req.query.sessionId === 'string' ? req.query.sessionId : undefined;
 
     res.json({
       success: true,
       data: {
-        items: query ? await searchAttendanceParticipants(req.eventAccess!.event.id, query) : [],
+        items: await searchAttendanceParticipants(req.eventAccess!.event.id, query, sessionId),
       },
     });
   }),

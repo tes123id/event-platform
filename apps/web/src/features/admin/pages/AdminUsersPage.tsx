@@ -12,13 +12,14 @@ import {
   X,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 import type { AdminDashboardData, AdminUserListData, ModerationAction } from '../types';
 
 const statusBadge: Record<UserStatus, BadgeVariant> = {
@@ -62,22 +63,20 @@ function initials(name: string) {
 }
 
 export function AdminUsersPage() {
-  const [searchParams] = useSearchParams();
-  const initialStatus = searchParams.get('status');
-  const [statusFilter, setStatusFilter] = useState<UserStatus | ''>(
-    initialStatus && USER_STATUSES.includes(initialStatus as UserStatus)
-      ? (initialStatus as UserStatus)
-      : '',
-  );
-  const [searchInput, setSearchInput] = useState(searchParams.get('search') ?? '');
-  const [search, setSearch] = useState(searchParams.get('search') ?? '');
-  const [page, setPage] = useState(1);
+  const updateFilters = useQueryFilters();
+  const [statusParam] = useQueryState('status');
+  const [searchParam] = useQueryState('search');
+  const [page, setPage] = useQueryNumberState('page');
+  const statusFilter = USER_STATUSES.includes(statusParam as UserStatus)
+    ? (statusParam as UserStatus)
+    : '';
+  const [searchInput, setSearchInput] = useState(searchParam);
   const [dialog, setDialog] = useState<{ user: AuthUser; action: ModerationAction } | null>(null);
   const [reason, setReason] = useState('');
   const queryClient = useQueryClient();
 
   const usersQuery = useQuery({
-    queryKey: ['admin', 'users', { status: statusFilter, search, page }],
+    queryKey: ['admin', 'users', { status: statusFilter, search: searchParam, page }],
     queryFn: async (): Promise<AdminUserListData> => {
       const params = new URLSearchParams({
         page: String(page),
@@ -88,8 +87,8 @@ export function AdminUsersPage() {
         params.set('status', statusFilter);
       }
 
-      if (search) {
-        params.set('search', search);
+      if (searchParam) {
+        params.set('search', searchParam);
       }
 
       const response = await apiFetch<{ items: AuthUser[] }>(`/admin/users?${params.toString()}`);
@@ -142,13 +141,11 @@ export function AdminUsersPage() {
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSearch(searchInput.trim());
-    setPage(1);
+    updateFilters({ search: searchInput.trim(), page: null });
   }
 
   function changeStatus(value: string) {
-    setStatusFilter(value as UserStatus | '');
-    setPage(1);
+    updateFilters({ status: value, page: null });
   }
 
   function submitModeration() {
@@ -182,7 +179,7 @@ export function AdminUsersPage() {
         eyebrow="Admin Platform"
         title="Pengguna"
         description="Moderasi akun penyelenggara: approve, reject, suspend, dan reactivate dengan alasan yang tercatat."
-        actions={<Badge variant="brand">Fase 1 aktif</Badge>}
+        actions={<Badge variant="brand">Moderasi aktif</Badge>}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -250,27 +247,26 @@ export function AdminUsersPage() {
           </form>
 
           <div className="flex items-center gap-2">
-            <select
+            <SearchableSelect
               value={statusFilter}
-              onChange={(event) => changeStatus(event.target.value)}
-              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none"
-              aria-label="Filter status"
-            >
-              <option value="">Semua status</option>
-              {USER_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {statusLabels[status]}
-                </option>
-              ))}
-            </select>
+              onChange={changeStatus}
+              options={[
+                { value: '', label: 'Semua status' },
+                ...USER_STATUSES.map((status) => ({
+                  value: status,
+                  label: statusLabels[status],
+                })),
+              ]}
+              searchPlaceholder="Cari status..."
+              ariaLabel="Filter status"
+              className="w-40"
+            />
             <Button
               variant="ghost"
               size="sm"
               onClick={() => {
-                setStatusFilter('');
-                setSearch('');
+                updateFilters({ status: null, search: null, page: null });
                 setSearchInput('');
-                setPage(1);
               }}
             >
               Reset
@@ -424,7 +420,7 @@ export function AdminUsersPage() {
                 variant="secondary"
                 size="sm"
                 disabled={page <= 1 || usersQuery.isFetching}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                onClick={() => setPage(Math.max(1, page - 1))}
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
                 Sebelumnya
@@ -436,7 +432,7 @@ export function AdminUsersPage() {
                 variant="secondary"
                 size="sm"
                 disabled={page >= data.meta.totalPages || usersQuery.isFetching}
-                onClick={() => setPage((current) => current + 1)}
+                onClick={() => setPage(page + 1)}
               >
                 Berikutnya
                 <ChevronRight className="size-4" aria-hidden="true" />

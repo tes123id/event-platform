@@ -17,10 +17,11 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { AttendancePanel } from '../components/AttendancePanel';
@@ -42,9 +43,41 @@ type EventTab =
 
 export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: EventTab }) {
   const { eventId } = useParams<{ eventId: string }>();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<EventTab>(initialTab);
+  const [tab, setTabState] = useState<EventTab>(() => {
+    const param = searchParams.get('tab');
+    return param === 'sessions' ||
+      param === 'participants' ||
+      param === 'attendance' ||
+      param === 'reports' ||
+      param === 'staff' ||
+      param === 'fields' ||
+      param === 'overview'
+      ? param
+      : initialTab;
+  });
   const [actionError, setActionError] = useState<string | null>(null);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+
+  function setTab(next: EventTab) {
+    setTabState(next);
+    const params = new URLSearchParams(searchParams);
+    if (next === 'overview') {
+      params.delete('tab');
+    } else {
+      params.set('tab', next);
+    }
+    navigate(
+      {
+        pathname: `/app/events/${eventId}`,
+        search: params.toString(),
+      },
+      { replace: true },
+    );
+  }
 
   const eventQuery = useQuery({
     queryKey: ['event', eventId],
@@ -96,6 +129,7 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
     },
     onSuccess: () => {
       setActionError(null);
+      setCancelDialogOpen(false);
       refresh();
     },
     onError: (error) => {
@@ -109,6 +143,7 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
     },
     onSuccess: () => {
       setActionError(null);
+      setArchiveDialogOpen(false);
       refresh();
     },
     onError: (error) => {
@@ -179,8 +214,7 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
   ];
   const activeTab = tabs.some((item) => item.id === tab) ? tab : 'overview';
 
-  function cancelEvent() {
-    const reason = window.prompt('Alasan pembatalan event (minimal 3 karakter):');
+  function cancelEvent(reason: string | undefined) {
     if (!reason || reason.trim().length < 3) {
       return;
     }
@@ -243,7 +277,12 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
               </Button>
             ) : null}
             {canPublish && (event.status === 'published' || event.status === 'ongoing') ? (
-              <Button variant="danger" size="sm" onClick={cancelEvent} disabled={busy}>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setCancelDialogOpen(true)}
+                disabled={busy}
+              >
                 Batalkan
               </Button>
             ) : null}
@@ -251,11 +290,7 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => {
-                  if (window.confirm('Arsipkan event ini?')) {
-                    archiveMutation.mutate();
-                  }
-                }}
+                onClick={() => setArchiveDialogOpen(true)}
                 disabled={busy}
               >
                 Arsipkan
@@ -442,6 +477,35 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
       {activeTab === 'fields' && canManageFields ? (
         <CustomFieldManager event={event} canManage={canManageFields} />
       ) : null}
+
+      <ConfirmDialog
+        open={cancelDialogOpen}
+        title="Batalkan event?"
+        description="Event yang dibatalkan tidak dapat menerima registrasi atau check-in baru. Tindakan ini tercatat di audit log."
+        confirmLabel="Batalkan event"
+        variant="danger"
+        busy={cancelMutation.isPending}
+        error={cancelMutation.error instanceof ApiError ? cancelMutation.error.message : null}
+        reason={{
+          label: 'Alasan pembatalan',
+          placeholder: 'Jelaskan alasan pembatalan (minimal 3 karakter)...',
+          required: true,
+          minLength: 3,
+        }}
+        onClose={() => setCancelDialogOpen(false)}
+        onConfirm={cancelEvent}
+      />
+
+      <ConfirmDialog
+        open={archiveDialogOpen}
+        title="Arsipkan event?"
+        description="Event akan dipindahkan ke arsip dan tidak dapat diubah lagi."
+        confirmLabel="Arsipkan"
+        busy={archiveMutation.isPending}
+        error={archiveMutation.error instanceof ApiError ? archiveMutation.error.message : null}
+        onClose={() => setArchiveDialogOpen(false)}
+        onConfirm={() => archiveMutation.mutate()}
+      />
     </div>
   );
 }

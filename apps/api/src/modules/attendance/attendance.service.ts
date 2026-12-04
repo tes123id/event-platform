@@ -377,8 +377,29 @@ export async function listSessionAttendances(
 export async function searchAttendanceParticipants(
   eventId: string,
   query: string,
+  sessionId?: string,
 ): Promise<AttendanceSearchRow[]> {
+  if (sessionId) {
+    const sessionRows = await db
+      .select({ id: eventSessions.id })
+      .from(eventSessions)
+      .where(and(eq(eventSessions.id, sessionId), eq(eventSessions.eventId, eventId)))
+      .limit(1);
+
+    if (!sessionRows[0]) {
+      throw new NotFoundError('Sesi tidak ditemukan pada event ini.');
+    }
+  }
+
   const pattern = `%${query}%`;
+  const searchCondition = query
+    ? or(
+        sql`${participants.name} ILIKE ${pattern}`,
+        sql`${participants.email}::text ILIKE ${pattern}`,
+        sql`${registrations.registrationNumber} ILIKE ${pattern}`,
+      )
+    : undefined;
+
   const rows = await db
     .select({
       registrationId: registrations.id,
@@ -386,23 +407,32 @@ export async function searchAttendanceParticipants(
       participantName: participants.name,
       participantEmail: participants.email,
       status: registrations.status,
+      checkedInAt: attendances.checkedInAt,
     })
     .from(registrations)
     .innerJoin(participants, eq(registrations.participantId, participants.id))
+    .leftJoin(
+      attendances,
+      and(
+        eq(attendances.registrationId, registrations.id),
+        isNull(attendances.revokedAt),
+        sessionId ? eq(attendances.sessionId, sessionId) : sql`false`,
+      ),
+    )
     .where(
       and(
         eq(registrations.eventId, eventId),
         eq(registrations.status, 'confirmed'),
-        or(
-          sql`${participants.name} ILIKE ${pattern}`,
-          sql`${participants.email}::text ILIKE ${pattern}`,
-          sql`${registrations.registrationNumber} ILIKE ${pattern}`,
-        ),
+        ...(searchCondition ? [searchCondition] : []),
       ),
     )
-    .limit(20);
+    .orderBy(asc(participants.name))
+    .limit(50);
 
-  return rows;
+  return rows.map((row) => ({
+    ...row,
+    checkedInAt: row.checkedInAt?.toISOString() ?? null,
+  }));
 }
 
 export async function revokeAttendance(

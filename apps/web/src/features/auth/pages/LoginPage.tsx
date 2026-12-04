@@ -22,11 +22,18 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const from = (location.state as LocationState | null)?.from ?? '/app';
+  const hasExplicitFrom = Boolean((location.state as LocationState | null)?.from);
 
   if (user) {
     return (
       <Navigate
-        to={user.status === 'approved' || user.isSuperAdmin ? from : '/account-status'}
+        to={
+          user.status === 'approved' || user.isSuperAdmin
+            ? user.isSuperAdmin && !hasExplicitFrom
+              ? '/admin'
+              : from
+            : '/account-status'
+        }
         replace
       />
     );
@@ -42,7 +49,9 @@ export function LoginPage() {
       const loggedInUser = await login({ email, password });
 
       if (loggedInUser.status === 'approved' || loggedInUser.isSuperAdmin) {
-        navigate(from, { replace: true });
+        navigate(loggedInUser.isSuperAdmin && !hasExplicitFrom ? '/admin' : from, {
+          replace: true,
+        });
       } else {
         navigate('/account-status', { replace: true });
       }

@@ -375,6 +375,17 @@ describe('attendance scanner and manual check-in', () => {
       participantName: 'Peserta Manual',
       status: 'confirmed',
     });
+
+    const allParticipants = await ownerAgent.get(
+      `/api/v1/events/${eventId}/attendance/search?sessionId=${sessionOneId}`,
+    );
+    expect(allParticipants.status).toBe(200);
+    expect(allParticipants.body.data.items).toHaveLength(2);
+    expect(
+      allParticipants.body.data.items.find(
+        (item: { registrationId: string }) => item.registrationId === firstRegistrationId,
+      ),
+    ).toMatchObject({ checkedInAt: expect.any(String) });
   });
 
   it('checks in a participant manually', async () => {

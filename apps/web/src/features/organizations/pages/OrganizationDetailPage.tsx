@@ -10,8 +10,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
@@ -31,7 +30,24 @@ type Tab = 'profile' | 'members' | 'invitations';
 
 export function OrganizationDetailPage() {
   const { orgId } = useParams<{ orgId: string }>();
-  const [tab, setTab] = useState<Tab>('profile');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const tab: Tab = tabParam === 'members' || tabParam === 'invitations' ? tabParam : 'profile';
+
+  function setTab(next: Tab) {
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (next === 'profile') {
+          params.delete('tab');
+        } else {
+          params.set('tab', next);
+        }
+        return params;
+      },
+      { replace: true },
+    );
+  }
 
   const organizationQuery = useQuery({
     queryKey: ['organization', orgId],

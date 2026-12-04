@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: Event Management Platform API
-  version: 0.8.0
+  version: 0.8.1
   description: |
     Kontrak API Fase 7. Sudah mencakup health, autentikasi, moderasi akun,
     organisasi, anggota, undangan, event, sesi, staff event, custom fields,
     peserta, registrasi manual, import CSV/XLSX, open registration publik,
     status lookup, QR tiket, katalog publik, attendance, dashboard analitik,
-    laporan event, audit log, export CSV/XLSX, serta status event otomatis.
-    Hardening dan deployment lanjutan akan ditambahkan pada fase berikutnya.
+    laporan event, audit log, export CSV/XLSX, pencarian global, serta status
+    event otomatis. Hardening dan deployment lanjutan akan ditambahkan pada
+    fase berikutnya.
 
     Semua respons menggunakan envelope `success/data` atau `success/error`.
     Autentikasi memakai cookie session `emp_session` (HttpOnly).
@@ -34,6 +35,8 @@ tags:
     description: Scan QR, verifikasi manual, daftar kehadiran, dan koreksi
   - name: Reports
     description: Dashboard, laporan event, audit, dan export
+  - name: Search
+    description: Pencarian global lintas organisasi dan event
   - name: Public
     description: Katalog, halaman event, dan tiket publik
   - name: Admin
@@ -185,6 +188,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeEnvelope'
+  /api/v1/search:
+    get:
+      tags: [Search]
+      summary: Pencarian global
+      description: >-
+        Mencari organisasi, event, peserta, dan pengguna (super admin) yang
+        dapat diakses pengguna. Hasil dibatasi lima item per kategori.
+      operationId: globalSearch
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 80
+      responses:
+        '200':
+          description: Hasil pencarian
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlobalSearchEnvelope'
   /api/v1/organizations:
     get:
       tags: [Organizations]
@@ -1044,11 +1072,16 @@ paths:
       parameters:
         - $ref: '#/components/parameters/EventId'
         - in: query
-          name: q
-          required: true
+          name: sessionId
           schema:
             type: string
-          description: Nama, email, atau nomor registrasi (minimal 2 karakter).
+            format: uuid
+          description: Jika diisi, hasil menyertakan status check-in pada sesi tersebut.
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: Nama, email, atau nomor registrasi. Kosongkan untuk daftar peserta confirmed.
       responses:
         '200':
           description: Hasil pencarian peserta
@@ -2724,7 +2757,7 @@ components:
           format: date-time
     AttendanceSearchRow:
       type: object
-      required: [registrationId, registrationNumber, participantName, status]
+      required: [registrationId, registrationNumber, participantName, status, checkedInAt]
       properties:
         registrationId:
           type: string
@@ -2739,6 +2772,10 @@ components:
         status:
           type: string
           enum: [pending, confirmed, rejected, cancelled, waitlisted]
+        checkedInAt:
+          type: [string, 'null']
+          format: date-time
+          description: Waktu check-in pada sesi yang difilter, jika ada.
     OperatorSession:
       type: object
       required: [id, name, startsAt, endsAt, status]
@@ -3271,6 +3308,91 @@ components:
                 $ref: '#/components/schemas/AuditLogEntry'
         meta:
           $ref: '#/components/schemas/PaginationMeta'
+    GlobalSearchResult:
+      type: object
+      required: [organizations, events, participants, users]
+      properties:
+        organizations:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              slug:
+                type: string
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              slug:
+                type: string
+              status:
+                type: string
+              startsAt:
+                type: string
+                format: date-time
+              timezone:
+                type: string
+              organizationName:
+                type: string
+        participants:
+          type: array
+          items:
+            type: object
+            properties:
+              registrationId:
+                type: string
+                format: uuid
+              participantId:
+                type: string
+                format: uuid
+              participantName:
+                type: string
+              participantEmail:
+                type: [string, 'null']
+                format: email
+              registrationNumber:
+                type: string
+              eventId:
+                type: string
+                format: uuid
+              eventName:
+                type: string
+        users:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              email:
+                type: string
+                format: email
+              status:
+                type: string
+                enum: [pending, approved, rejected, suspended]
+    GlobalSearchEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/GlobalSearchResult'
     Event:
       allOf:
         - $ref: '#/components/schemas/EventSummary'

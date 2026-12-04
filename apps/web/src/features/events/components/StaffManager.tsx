@@ -11,7 +11,9 @@ import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { eventRoleLabel, formatEventDateTime } from '../event-utils';
 
@@ -28,6 +30,7 @@ export function StaffManager({ event, canManage }: StaffManagerProps) {
   const [allSessions, setAllSessions] = useState(true);
   const [sessionIds, setSessionIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<EventStaffMember | null>(null);
 
   const activeSessions = event.sessions.filter((session) => session.status !== 'archived');
 
@@ -103,7 +106,10 @@ export function StaffManager({ event, canManage }: StaffManagerProps) {
     mutationFn: async (staffId: string) => {
       await apiFetch(`/events/${event.id}/staff/${staffId}`, { method: 'DELETE' });
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      setRemoveTarget(null);
+      refresh();
+    },
     onError: (mutationError) => {
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal menghapus staff.',
@@ -113,6 +119,10 @@ export function StaffManager({ event, canManage }: StaffManagerProps) {
 
   function submit(eventForm: FormEvent<HTMLFormElement>) {
     eventForm.preventDefault();
+    if (!userId) {
+      setError('Pilih anggota yang akan ditugaskan.');
+      return;
+    }
     setError(null);
     assignMutation.mutate();
   }
@@ -138,39 +148,40 @@ export function StaffManager({ event, canManage }: StaffManagerProps) {
         </div>
 
         <form className="mt-5 grid gap-3 lg:grid-cols-3" onSubmit={submit}>
-          <label className="space-y-1.5">
+          <div className="space-y-1.5">
             <span className="block text-sm font-medium text-slate-700">Anggota</span>
-            <select
+            <SearchableSelect
               value={userId}
-              onChange={(event) => setUserId(event.target.value)}
-              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+              onChange={setUserId}
+              options={[
+                { value: '', label: 'Pilih anggota' },
+                ...candidates.map((candidate) => ({
+                  value: candidate.userId,
+                  label: candidate.name,
+                  description: candidate.email,
+                })),
+              ]}
+              placeholder="Pilih anggota"
+              searchPlaceholder="Cari nama atau email..."
+              ariaLabel="Pilih anggota staff"
               disabled={!writable || assignMutation.isPending}
-              required
-            >
-              <option value="">Pilih anggota</option>
-              {candidates.map((candidate) => (
-                <option key={candidate.id} value={candidate.userId}>
-                  {candidate.name} · {candidate.email}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
 
-          <label className="space-y-1.5">
+          <div className="space-y-1.5">
             <span className="block text-sm font-medium text-slate-700">Role event</span>
-            <select
+            <SearchableSelect
               value={roleKey}
-              onChange={(event) => setRoleKey(event.target.value as EventStaffRoleKey)}
-              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+              onChange={(value) => setRoleKey(value as EventStaffRoleKey)}
+              options={EVENT_STAFF_ROLE_KEYS.map((key) => ({
+                value: key,
+                label: eventRoleLabel[key],
+              }))}
+              searchPlaceholder="Cari role..."
+              ariaLabel="Role event"
               disabled={!writable || assignMutation.isPending}
-            >
-              {EVENT_STAFF_ROLE_KEYS.map((key) => (
-                <option key={key} value={key}>
-                  {eventRoleLabel[key]}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
 
           <div className="flex items-end">
             <Button type="submit" disabled={!writable || assignMutation.isPending}>
@@ -309,11 +320,7 @@ export function StaffManager({ event, canManage }: StaffManagerProps) {
                     <button
                       type="button"
                       disabled={!writable || removeMutation.isPending}
-                      onClick={() => {
-                        if (window.confirm(`Cabut akses ${member.name} dari event ini?`)) {
-                          removeMutation.mutate(member.id);
-                        }
-                      }}
+                      onClick={() => setRemoveTarget(member)}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
@@ -326,6 +333,26 @@ export function StaffManager({ event, canManage }: StaffManagerProps) {
           </div>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        title="Cabut akses staff?"
+        description={
+          removeTarget
+            ? `${removeTarget.name} tidak akan dapat mengakses event ini lagi.`
+            : undefined
+        }
+        confirmLabel="Cabut akses"
+        variant="danger"
+        busy={removeMutation.isPending}
+        error={removeMutation.error instanceof ApiError ? removeMutation.error.message : null}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => {
+          if (removeTarget) {
+            removeMutation.mutate(removeTarget.id);
+          }
+        }}
+      />
     </div>
   );
 }

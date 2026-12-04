@@ -7,3 +7,4 @@ export * from './permissions';
 export * from './registrations';
 export * from './reports';
 export * from './schemas';
+export * from './search';

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { Textarea } from '../../../components/ui/Textarea';
 import { apiFetch, ApiError } from '../../../lib/api';
 
@@ -161,18 +162,21 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
             placeholder="08123456789"
             disabled={createMutation.isPending}
           />
-          <label className="block text-sm font-medium text-slate-700">
-            Status registrasi
-            <select
+          <div>
+            <p className="text-sm font-medium text-slate-700">Status registrasi</p>
+            <SearchableSelect
               value={status}
-              onChange={(event) => setStatus(event.target.value as 'confirmed' | 'pending')}
-              className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+              onChange={(value) => setStatus(value as 'confirmed' | 'pending')}
+              options={[
+                { value: 'confirmed', label: 'Confirmed — terbitkan QR' },
+                { value: 'pending', label: 'Pending — menunggu approval' },
+              ]}
+              searchPlaceholder="Cari status..."
+              ariaLabel="Status registrasi"
               disabled={createMutation.isPending}
-            >
-              <option value="confirmed">Confirmed — terbitkan QR</option>
-              <option value="pending">Pending — menunggu approval</option>
-            </select>
-          </label>
+              className="mt-1.5"
+            />
+          </div>
         </div>
 
         {fieldsQuery.isError ? (
@@ -206,23 +210,27 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
 
                 if (field.fieldType === 'select' || field.fieldType === 'radio') {
                   return (
-                    <label key={field.id} className="block text-sm font-medium text-slate-700">
-                      {field.label}
-                      {field.isRequired ? ' *' : ''}
-                      <select
+                    <div key={field.id}>
+                      <p className="text-sm font-medium text-slate-700">
+                        {field.label}
+                        {field.isRequired ? ' *' : ''}
+                      </p>
+                      <SearchableSelect
                         value={typeof value === 'string' ? value : ''}
-                        onChange={(event) => setAnswer(field.id, event.target.value)}
-                        className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                        onChange={(next) => setAnswer(field.id, next)}
+                        options={[
+                          { value: '', label: 'Pilih...' },
+                          ...field.options.map((option) => ({
+                            value: option,
+                            label: option,
+                          })),
+                        ]}
+                        searchPlaceholder={`Cari ${field.label.toLowerCase()}...`}
+                        ariaLabel={field.label}
                         disabled={createMutation.isPending}
-                      >
-                        <option value="">Pilih...</option>
-                        {field.options.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                        className="mt-1.5"
+                      />
+                    </div>
                   );
                 }
 

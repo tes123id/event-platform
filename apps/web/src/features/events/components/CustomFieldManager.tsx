@@ -5,8 +5,10 @@ import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 interface CustomFieldManagerProps {
@@ -24,9 +26,6 @@ const fieldTypeLabels: Record<string, string> = {
   checkbox: 'Checkbox',
 };
 
-const selectClass =
-  'h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
-
 export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps) {
   const queryClient = useQueryClient();
   const writable = canManage && !['completed', 'cancelled', 'archived'].includes(event.status);
@@ -37,6 +36,7 @@ export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps
   const [options, setOptions] = useState('');
   const [isRequired, setIsRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<EventCustomField | null>(null);
 
   const fieldsQuery = useQuery({
     queryKey: ['event', event.id, 'custom-fields'],
@@ -112,7 +112,10 @@ export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps
         method: 'DELETE',
       });
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      setArchiveTarget(null);
+      refresh();
+    },
     onError: (mutationError) => {
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal mengarsipkan field.',
@@ -189,21 +192,21 @@ export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps
                 required
                 disabled={createMutation.isPending}
               />
-              <label className="block text-sm font-medium text-slate-700">
-                Tipe field
-                <select
+              <div>
+                <p className="text-sm font-medium text-slate-700">Tipe field</p>
+                <SearchableSelect
                   value={fieldType}
-                  onChange={(event) => setFieldType(event.target.value)}
-                  className={`${selectClass} mt-1.5`}
+                  onChange={setFieldType}
+                  options={Object.entries(fieldTypeLabels).map(([value, labelText]) => ({
+                    value,
+                    label: labelText,
+                  }))}
+                  searchPlaceholder="Cari tipe field..."
+                  ariaLabel="Tipe field"
                   disabled={createMutation.isPending}
-                >
-                  {Object.entries(fieldTypeLabels).map(([value, labelText]) => (
-                    <option key={value} value={value}>
-                      {labelText}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  className="mt-1.5"
+                />
+              </div>
               <Input
                 label="Opsi"
                 value={options}
@@ -282,11 +285,7 @@ export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps
                 {field.isActive && writable ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm(`Arsipkan field ${field.label}?`)) {
-                        archiveMutation.mutate(field.id);
-                      }
-                    }}
+                    onClick={() => setArchiveTarget(field)}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
@@ -298,6 +297,26 @@ export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps
           </div>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(archiveTarget)}
+        title="Arsipkan custom field?"
+        description={
+          archiveTarget
+            ? `Field “${archiveTarget.label}” tidak akan tampil pada form registrasi baru.`
+            : undefined
+        }
+        confirmLabel="Arsipkan"
+        variant="danger"
+        busy={archiveMutation.isPending}
+        error={archiveMutation.error instanceof ApiError ? archiveMutation.error.message : null}
+        onClose={() => setArchiveTarget(null)}
+        onConfirm={() => {
+          if (archiveTarget) {
+            archiveMutation.mutate(archiveTarget.id);
+          }
+        }}
+      />
     </div>
   );
 }
