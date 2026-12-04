@@ -10,7 +10,6 @@ import {
   Settings,
   ShieldCheck,
   UserCircle2,
-  Users,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
@@ -67,9 +66,10 @@ export function AppShell({ navItems, variant, workspaceRole, children }: AppShel
   const currentWorkspace = workspaceOptions.find((option) => option.active);
   const variantLabel =
     currentWorkspace?.label ?? (variant === 'admin' ? 'Admin Platform' : 'Workspace Organisasi');
-  const currentNav = navItems.find((item) =>
-    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
-  );
+  const currentNav = navItems.find((item) => {
+    const path = item.to.split('?')[0] ?? item.to;
+    return item.end ? location.pathname === path : location.pathname.startsWith(path);
+  });
 
   useEffect(() => {
     if (!workspaceOpen) {
@@ -391,26 +391,16 @@ export function AppShell({ navItems, variant, workspaceRole, children }: AppShel
                       onClick={() => setAccountOpen(false)}
                     />
                     {user?.isSuperAdmin ? (
-                      <>
-                        {variant === 'user' ? (
-                          <AccountLink
-                            to="/admin/users?status=pending"
-                            icon={Users}
-                            label="Moderasi pengguna"
-                            onClick={() => setAccountOpen(false)}
-                          />
-                        ) : null}
-                        <AccountLink
-                          to={variant === 'admin' ? '/app' : '/admin'}
-                          icon={variant === 'admin' ? Building2 : ShieldCheck}
-                          label={
-                            variant === 'admin'
-                              ? 'Pindah ke Workspace Organisasi'
-                              : 'Pindah ke Admin Platform'
-                          }
-                          onClick={() => setAccountOpen(false)}
-                        />
-                      </>
+                      <AccountLink
+                        to={variant === 'admin' ? '/app' : '/admin'}
+                        icon={variant === 'admin' ? Building2 : ShieldCheck}
+                        label={
+                          variant === 'admin'
+                            ? 'Pindah ke Workspace Organisasi'
+                            : 'Pindah ke Admin Platform'
+                        }
+                        onClick={() => setAccountOpen(false)}
+                      />
                     ) : null}
                   </div>
                   <div className="border-t border-slate-100 p-1.5">

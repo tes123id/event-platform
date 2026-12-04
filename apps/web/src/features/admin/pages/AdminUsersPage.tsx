@@ -177,7 +177,7 @@ export function AdminUsersPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Admin Platform"
-        title="Pengguna"
+        title="Moderasi Pengguna"
         description="Moderasi akun penyelenggara: approve, reject, suspend, dan reactivate dengan alasan yang tercatat."
         actions={<Badge variant="brand">Moderasi aktif</Badge>}
       />

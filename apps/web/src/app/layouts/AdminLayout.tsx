@@ -5,14 +5,14 @@ import {
   LayoutDashboard,
   ScrollText,
   Settings,
-  Users,
+  UserCheck,
 } from 'lucide-react';
 import { Outlet } from 'react-router-dom';
 import { AppShell, type NavItem } from './AppShell';
 
 const navItems: NavItem[] = [
   { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, end: true },
-  { label: 'Pengguna', to: '/admin/users', icon: Users },
+  { label: 'Moderasi Pengguna', to: '/admin/users?status=pending', icon: UserCheck },
   { label: 'Organisasi', to: '/admin/organizations', icon: Building2 },
   { label: 'Event', to: '/admin/events', icon: CalendarDays },
   { label: 'Laporan', to: '/admin/reports', icon: BarChart3 },
