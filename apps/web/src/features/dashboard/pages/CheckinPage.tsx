@@ -16,7 +16,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -56,6 +56,15 @@ export function CheckinPage() {
     availableEvents.find((item) => item.id === eventParam) ?? availableEvents[0] ?? null;
   const session =
     event?.sessions.find((item) => item.id === sessionParam) ?? event?.sessions[0] ?? null;
+
+  useEffect(() => {
+    if (event && eventParam !== event.id) {
+      setEventParam(event.id);
+    }
+    if (session && sessionParam !== session.id) {
+      setSessionParam(session.id);
+    }
+  }, [event, eventParam, session, sessionParam, setEventParam, setSessionParam]);
 
   const searchQuery = useQuery({
     queryKey: ['manual-checkin-participants', event?.id, session?.id, qParam],

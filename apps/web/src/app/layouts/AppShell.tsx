@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Logo } from '../../components/ui/Logo';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { DashboardContextSwitcher } from '../../features/dashboard/components/DashboardContextSwitcher';
@@ -22,9 +22,11 @@ import { cn } from '../../lib/cn';
 
 export interface NavItem {
   label: string;
-  to: string;
-  icon: ComponentType<{ className?: string }>;
+  to?: string;
+  icon?: ComponentType<{ className?: string }>;
   end?: boolean;
+  activeTab?: string;
+  children?: NavItem[];
 }
 
 interface AppShellProps {
@@ -67,10 +69,37 @@ export function AppShell({ navItems, variant, workspaceRole, children }: AppShel
   const currentWorkspace = workspaceOptions.find((option) => option.active);
   const variantLabel =
     currentWorkspace?.label ?? (variant === 'admin' ? 'Admin Platform' : 'Workspace Organisasi');
-  const currentNav = navItems.find((item) => {
-    const path = item.to.split('?')[0] ?? item.to;
-    return item.end ? location.pathname === path : location.pathname.startsWith(path);
-  });
+  const currentTab = new URLSearchParams(location.search).get('tab') ?? 'overview';
+
+  function isNavActive(item: NavItem): boolean {
+    if (!item.to) {
+      return false;
+    }
+
+    const [path, query = ''] = item.to.split('?');
+    if (!path) {
+      return false;
+    }
+
+    const pathMatches = item.end
+      ? location.pathname === path
+      : location.pathname === path || location.pathname.startsWith(`${path}/`);
+
+    if (!pathMatches) {
+      return false;
+    }
+
+    if (item.activeTab) {
+      return item.activeTab === currentTab;
+    }
+
+    const queryTab = new URLSearchParams(query).get('tab');
+    return queryTab ? queryTab === currentTab : true;
+  }
+
+  const currentNav = navItems
+    .flatMap((item) => [item, ...(item.children ?? [])])
+    .find((item) => isNavActive(item));
 
   useEffect(() => {
     if (!workspaceOpen) {
@@ -265,25 +294,57 @@ export function AppShell({ navItems, variant, workspaceRole, children }: AppShel
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Navigasi utama">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) =>
-                cn(
+          {navItems.map((item) =>
+            item.children ? (
+              <div key={item.label} className="pt-3">
+                <div className="flex items-center gap-2.5 px-3 pb-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                  {item.icon ? <item.icon className="size-3.5" aria-hidden="true" /> : null}
+                  {item.label}
+                </div>
+                <div className="ml-4 space-y-0.5 border-l border-slate-200 pl-2">
+                  {item.children.map((child) => (
+                    <Link
+                      key={child.to ?? child.label}
+                      to={child.to ?? '#'}
+                      onClick={() => setSidebarOpen(false)}
+                      aria-current={isNavActive(child) ? 'page' : undefined}
+                      className={cn(
+                        'flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors',
+                        isNavActive(child)
+                          ? 'bg-brand-50 text-brand-700'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                      )}
+                    >
+                      {child.icon ? (
+                        <child.icon className="size-4 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <span className="size-1.5 shrink-0 rounded-full bg-current opacity-40" />
+                      )}
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Link
+                key={item.to ?? item.label}
+                to={item.to ?? '/app'}
+                onClick={() => setSidebarOpen(false)}
+                aria-current={isNavActive(item) ? 'page' : undefined}
+                className={cn(
                   'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                  isActive
+                  isNavActive(item)
                     ? 'bg-brand-50 text-brand-700'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-                )
-              }
-            >
-              <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
-              {item.label}
-            </NavLink>
-          ))}
+                )}
+              >
+                {item.icon ? (
+                  <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
+                ) : null}
+                {item.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="border-t border-slate-100 p-4">

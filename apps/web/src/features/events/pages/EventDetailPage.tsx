@@ -3,7 +3,6 @@ import type { EventDetail } from '@event-platform/shared';
 import { PERMISSION_KEYS } from '@event-platform/shared';
 import {
   ArrowLeft,
-  BarChart3,
   CalendarDays,
   Clock3,
   ExternalLink,
@@ -17,7 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
@@ -29,7 +28,6 @@ import { CustomFieldManager } from '../components/CustomFieldManager';
 import { ParticipantManager } from '../components/ParticipantManager';
 import { SessionManager } from '../components/SessionManager';
 import { StaffManager } from '../components/StaffManager';
-import { EventReportsPanel } from '../../reports/components/EventReportsPanel';
 import {
   eventLocationText,
   eventStatusLabel,
@@ -38,46 +36,25 @@ import {
   formatEventDateTime,
 } from '../event-utils';
 
-type EventTab =
-  'overview' | 'sessions' | 'participants' | 'attendance' | 'reports' | 'staff' | 'fields';
+type EventTab = 'overview' | 'sessions' | 'participants' | 'attendance' | 'staff' | 'fields';
 
-export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: EventTab }) {
+export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const [tab, setTabState] = useState<EventTab>(() => {
-    const param = searchParams.get('tab');
-    return param === 'sessions' ||
-      param === 'participants' ||
-      param === 'attendance' ||
-      param === 'reports' ||
-      param === 'staff' ||
-      param === 'fields' ||
-      param === 'overview'
-      ? param
-      : initialTab;
-  });
+  const paramTab = searchParams.get('tab');
+  const tab: EventTab =
+    paramTab === 'sessions' ||
+    paramTab === 'participants' ||
+    paramTab === 'attendance' ||
+    paramTab === 'staff' ||
+    paramTab === 'fields' ||
+    paramTab === 'overview'
+      ? paramTab
+      : 'overview';
   const [actionError, setActionError] = useState<string | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
-
-  function setTab(next: EventTab) {
-    setTabState(next);
-    const params = new URLSearchParams(searchParams);
-    if (next === 'overview') {
-      params.delete('tab');
-    } else {
-      params.set('tab', next);
-    }
-    navigate(
-      {
-        pathname: `/app/events/${eventId}`,
-        search: params.toString(),
-      },
-      { replace: true },
-    );
-  }
 
   const eventQuery = useQuery({
     queryKey: ['event', eventId],
@@ -188,7 +165,6 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
   const canManageSessions = event.permissions.includes(PERMISSION_KEYS.SESSION_MANAGE);
   const canManageParticipants = event.permissions.includes(PERMISSION_KEYS.PARTICIPANT_MANAGE);
   const canManageAttendance = event.permissions.includes(PERMISSION_KEYS.ATTENDANCE_MANUAL);
-  const canViewReports = event.permissions.includes(PERMISSION_KEYS.REPORT_VIEW);
   const canManageStaff = event.permissions.includes(PERMISSION_KEYS.STAFF_MANAGE);
   const canManageFields = event.permissions.includes(PERMISSION_KEYS.CUSTOM_FIELD_MANAGE);
   const busy =
@@ -206,7 +182,6 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
     ...(canManageAttendance
       ? [{ id: 'attendance' as const, label: 'Kehadiran', icon: ScanLine }]
       : []),
-    ...(canViewReports ? [{ id: 'reports' as const, label: 'Laporan', icon: BarChart3 }] : []),
     ...(canManageStaff ? [{ id: 'staff' as const, label: 'Staff', icon: Users }] : []),
     ...(canManageFields
       ? [{ id: 'fields' as const, label: 'Custom Fields', icon: ListChecks }]
@@ -349,24 +324,6 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
         </Card>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-px">
-        {tabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`inline-flex items-center gap-2 rounded-t-lg border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-              activeTab === item.id
-                ? 'border-brand-600 text-brand-700'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <item.icon className="size-4" aria-hidden="true" />
-            {item.label}
-          </button>
-        ))}
-      </div>
-
       {activeTab === 'overview' ? (
         <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
           <Card className="p-6">
@@ -464,10 +421,6 @@ export function EventDetailPage({ initialTab = 'overview' }: { initialTab?: Even
 
       {activeTab === 'attendance' && canManageAttendance ? (
         <AttendancePanel key={event.id} event={event} />
-      ) : null}
-
-      {activeTab === 'reports' && canViewReports ? (
-        <EventReportsPanel key={event.id} event={event} />
       ) : null}
 
       {activeTab === 'staff' && canManageStaff ? (

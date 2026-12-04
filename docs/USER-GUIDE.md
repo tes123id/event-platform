@@ -12,6 +12,12 @@
 
 ## 2. Alur penyelenggara
 
+Sidebar berubah mengikuti konteks:
+
+- **Workspace** (belum ada event dipilih): Dashboard, Organisasi, Event, Pengaturan.
+- **Event** (event dipilih dari topbar): Overview Event, Peserta, Kehadiran, Laporan, serta Pengaturan event (Edit event, Sesi, Staff, Custom field).
+- **Event staff/checkin operator**: Dashboard dan Event; setelah event dipilih hanya Overview Event dan Kehadiran.
+
 1. Daftar akun penyelenggara.
 2. Tunggu persetujuan Super Admin.
 3. Buat organisasi.

@@ -1,23 +1,27 @@
-import type { OrganizationSummary } from '@event-platform/shared';
+import type { EventDetail, OrganizationSummary } from '@event-platform/shared';
 import { ROLE_KEYS } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
   Building2,
   CalendarDays,
+  ClipboardList,
   LayoutDashboard,
+  ListChecks,
+  Pencil,
   ScanLine,
   Settings,
+  Users,
 } from 'lucide-react';
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../lib/api';
-import { AppShell, type NavItem } from './AppShell';
-import type { OrganizationRoleKey } from '@event-platform/shared';
 import { roleLabel } from '../../features/organizations/labels';
+import { AppShell, type NavItem } from './AppShell';
 
 export function DashboardLayout() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
+
   const organizationsQuery = useQuery({
     queryKey: ['organizations'],
     queryFn: async () => {
@@ -26,56 +30,158 @@ export function DashboardLayout() {
     },
   });
 
-  const organizations = organizationsQuery.data ?? [];
-  const roles = new Set(
-    organizations
-      .map((organization) => organization.membership?.roleKey)
-      .filter((role): role is NonNullable<typeof role> => Boolean(role)),
-  );
-  const hasOrganization = organizations.length > 0;
-  const canViewReports =
-    roles.has(ROLE_KEYS.ORG_OWNER) ||
-    roles.has(ROLE_KEYS.ORG_MANAGER) ||
-    roles.has(ROLE_KEYS.EVENT_STAFF);
-
-  const primaryRole = (
-    [
-      ROLE_KEYS.ORG_OWNER,
-      ROLE_KEYS.ORG_MANAGER,
-      ROLE_KEYS.EVENT_STAFF,
-      ROLE_KEYS.CHECKIN_OPERATOR,
-    ] as OrganizationRoleKey[]
-  ).find((role) => roles.has(role));
-  const workspaceRole = primaryRole ? roleLabel[primaryRole] : undefined;
-  const contextEventId =
+  const eventId =
     location.pathname.match(
       /^\/app\/events\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/,
     )?.[1] ??
     searchParams.get('event') ??
     '';
-  const reportsParams = new URLSearchParams();
-  if (contextEventId) {
-    reportsParams.set('event', contextEventId);
-  }
-  const organizationParam = searchParams.get('org');
-  if (organizationParam) {
-    reportsParams.set('org', organizationParam);
-  }
-  const reportsQuery = reportsParams.toString();
-  const reportsTo = `/app/reports${reportsQuery ? `?${reportsQuery}` : ''}`;
 
-  const navItems: NavItem[] = [
-    { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
-    { label: 'Organisasi', to: '/app/organizations', icon: Building2 },
-    ...(hasOrganization
-      ? [
-          { label: 'Event', to: '/app/events', icon: CalendarDays },
-          { label: 'Check-in', to: '/app/check-in', icon: ScanLine },
-        ]
-      : []),
-    ...(canViewReports ? [{ label: 'Laporan', to: reportsTo, icon: BarChart3 }] : []),
-    { label: 'Pengaturan', to: '/app/settings', icon: Settings },
-  ];
+  const eventQuery = useQuery({
+    queryKey: ['event', eventId],
+    queryFn: async () => {
+      const response = await apiFetch<{ event: EventDetail }>(`/events/${eventId}`);
+      return response.data.event;
+    },
+    enabled: Boolean(eventId),
+    retry: false,
+  });
+
+  const organizations = organizationsQuery.data ?? [];
+  const organizationParam = searchParams.get('org');
+  const activeOrganization =
+    organizations.find((organization) => organization.id === eventQuery.data?.organization.id) ??
+    organizations.find((organization) => organization.id === organizationParam) ??
+    organizations[0];
+  const roleKey = activeOrganization?.membership?.roleKey;
+  const isManager = roleKey === ROLE_KEYS.ORG_OWNER || roleKey === ROLE_KEYS.ORG_MANAGER;
+  const isFieldStaff = roleKey === ROLE_KEYS.EVENT_STAFF || roleKey === ROLE_KEYS.CHECKIN_OPERATOR;
+
+  const eventCompanyId = eventQuery.data?.organization.id ?? activeOrganization?.id ?? '';
+  const eventContext = Boolean(eventQuery.data && eventCompanyId && (isManager || isFieldStaff));
+
+  const workspaceRole = roleKey ? roleLabel[roleKey] : undefined;
+  let navItems: NavItem[] = [];
+
+  if (eventContext && eventQuery.data) {
+    const event = eventQuery.data;
+    const eventBase = `/app/events/${event.id}`;
+    const eventOverviewLink = `${eventBase}?org=${eventCompanyId}`;
+    const eventTabLink = (tab: string) => `${eventBase}?tab=${tab}&org=${eventCompanyId}`;
+    const eventEditLink = `${eventBase}/edit?org=${eventCompanyId}`;
+    const reportsLink = `/app/reports?event=${event.id}&org=${eventCompanyId}`;
+
+    if (isManager) {
+      navItems = [
+        {
+          label: 'Overview Event',
+          to: eventOverviewLink,
+          icon: LayoutDashboard,
+          end: true,
+          activeTab: 'overview',
+        },
+        {
+          label: 'Peserta',
+          to: eventTabLink('participants'),
+          icon: ClipboardList,
+          end: true,
+          activeTab: 'participants',
+        },
+        {
+          label: 'Kehadiran',
+          to: `/app/check-in?event=${event.id}&org=${eventCompanyId}`,
+          icon: ScanLine,
+        },
+        {
+          label: 'Laporan',
+          to: reportsLink,
+          icon: BarChart3,
+        },
+        {
+          label: 'Pengaturan',
+          icon: Settings,
+          children: [
+            {
+              label: 'Edit event',
+              to: eventEditLink,
+              icon: Pencil,
+              end: true,
+            },
+            {
+              label: 'Sesi',
+              to: eventTabLink('sessions'),
+              icon: CalendarDays,
+              end: true,
+              activeTab: 'sessions',
+            },
+            {
+              label: 'Staff',
+              to: eventTabLink('staff'),
+              icon: Users,
+              end: true,
+              activeTab: 'staff',
+            },
+            {
+              label: 'Custom field',
+              to: eventTabLink('fields'),
+              icon: ListChecks,
+              end: true,
+              activeTab: 'fields',
+            },
+          ],
+        },
+      ];
+    } else {
+      navItems = [
+        {
+          label: 'Overview Event',
+          to: eventOverviewLink,
+          icon: LayoutDashboard,
+          end: true,
+          activeTab: 'overview',
+        },
+        {
+          label: 'Kehadiran',
+          to: `/app/check-in?event=${event.id}&org=${eventCompanyId}`,
+          icon: ScanLine,
+        },
+      ];
+    }
+
+    navItems.push({
+      label: 'Semua event',
+      to: `/app/events?org=${eventCompanyId}`,
+      icon: CalendarDays,
+    });
+  } else if (isManager) {
+    navItems = [
+      { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
+      { label: 'Organisasi', to: '/app/organizations', icon: Building2 },
+      ...(activeOrganization
+        ? [
+            {
+              label: 'Event',
+              to: `/app/events?org=${activeOrganization.id}`,
+              icon: CalendarDays,
+            },
+            { label: 'Pengaturan', to: '/app/settings', icon: Settings },
+          ]
+        : []),
+    ];
+  } else {
+    navItems = [
+      { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
+      ...(activeOrganization
+        ? [
+            {
+              label: 'Event',
+              to: `/app/events?org=${activeOrganization.id}`,
+              icon: CalendarDays,
+            },
+          ]
+        : []),
+    ];
+  }
 
   return (
     <AppShell navItems={navItems} variant="user" workspaceRole={workspaceRole}>

@@ -76,7 +76,6 @@ const router = createBrowserRouter([
       { path: 'events/new', element: <EventCreatePage /> },
       { path: 'events/:eventId', element: <EventDetailPage /> },
       { path: 'events/:eventId/edit', element: <EventEditPage /> },
-      { path: 'events/:eventId/reports', element: <EventDetailPage initialTab="reports" /> },
       { path: 'check-in', element: <CheckinPage /> },
       { path: 'reports', element: <WorkspaceReportsPage /> },
       { path: 'settings', element: <WorkspaceSettingsPage /> },
