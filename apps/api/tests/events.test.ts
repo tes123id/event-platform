@@ -9,9 +9,9 @@ import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
-const ownerEmail = `f3-owner-${suffix}@example.com`;
-const staffEmail = `f3-staff-${suffix}@example.com`;
-const outsiderEmail = `f3-outsider-${suffix}@example.com`;
+const ownerEmail = `ev-owner-${suffix}@example.com`;
+const staffEmail = `ev-staff-${suffix}@example.com`;
+const outsiderEmail = `ev-outsider-${suffix}@example.com`;
 
 const ownerAgent = request.agent(app);
 const staffAgent = request.agent(app);
@@ -35,7 +35,7 @@ beforeAll(async () => {
     .insert(users)
     .values([
       {
-        name: 'F3 Owner',
+        name: 'EV Owner',
         email: ownerEmail,
         passwordHash,
         status: 'approved',
@@ -43,14 +43,14 @@ beforeAll(async () => {
         canCreateOrganization: true,
       },
       {
-        name: 'F3 Staff',
+        name: 'EV Staff',
         email: staffEmail,
         passwordHash,
         status: 'approved',
         approvedAt: new Date(),
       },
       {
-        name: 'F3 Outsider',
+        name: 'EV Outsider',
         email: outsiderEmail,
         passwordHash,
         status: 'approved',
@@ -68,7 +68,7 @@ beforeAll(async () => {
   await login(outsiderAgent, outsiderEmail);
 
   const organization = await ownerAgent.post('/api/v1/organizations').send({
-    name: 'F3 Event Organization',
+    name: 'EV Event Organization',
     description: 'Organization for event tests',
   });
   expect(organization.status).toBe(201);
@@ -89,8 +89,8 @@ afterAll(async () => {
 describe('events, sessions, staff, public pages, and status job', () => {
   it('creates a draft event', async () => {
     const response = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
-      name: 'F3 Conference',
-      description: 'Event untuk pengujian fase tiga',
+      name: 'EV Conference',
+      description: 'Event untuk pengujian alur event',
       locationType: 'physical',
       locationName: 'Jakarta Convention Center',
       address: 'Jakarta',
@@ -105,7 +105,7 @@ describe('events, sessions, staff, public pages, and status job', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.data.event).toMatchObject({
-      name: 'F3 Conference',
+      name: 'EV Conference',
       status: 'draft',
       visibility: 'public',
     });
@@ -209,7 +209,7 @@ describe('events, sessions, staff, public pages, and status job', () => {
     expect(response.status).toBe(201);
     const duplicated = response.body.data.event;
     expect(duplicated).toMatchObject({
-      name: 'F3 Conference (Copy)',
+      name: 'EV Conference (Copy)',
       status: 'draft',
       timezone: 'Asia/Jakarta',
     });

@@ -8,9 +8,9 @@ import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
-const ownerEmail = `f2-owner-${suffix}@example.com`;
-const managerEmail = `f2-manager-${suffix}@example.com`;
-const outsiderEmail = `f2-outsider-${suffix}@example.com`;
+const ownerEmail = `org-owner-${suffix}@example.com`;
+const managerEmail = `org-manager-${suffix}@example.com`;
+const outsiderEmail = `org-outsider-${suffix}@example.com`;
 
 const ownerAgent = request.agent(app);
 const managerAgent = request.agent(app);
@@ -54,7 +54,7 @@ beforeAll(async () => {
     .insert(users)
     .values([
       {
-        name: 'F2 Owner',
+        name: 'ORG Owner',
         email: ownerEmail,
         passwordHash,
         status: 'approved',
@@ -62,14 +62,14 @@ beforeAll(async () => {
         canCreateOrganization: true,
       },
       {
-        name: 'F2 Manager',
+        name: 'ORG Manager',
         email: managerEmail,
         passwordHash,
         status: 'approved',
         approvedAt: new Date(),
       },
       {
-        name: 'F2 Outsider',
+        name: 'ORG Outsider',
         email: outsiderEmail,
         passwordHash,
         status: 'approved',
@@ -110,14 +110,14 @@ describe('organizations, members, invitations, and tenant isolation', () => {
 
   it('creates an organization and makes the creator its owner', async () => {
     const response = await ownerAgent.post('/api/v1/organizations').send({
-      name: 'Komunitas F2 Test',
-      description: 'Organisasi untuk pengujian fase dua',
+      name: 'Komunitas ORG Test',
+      description: 'Organisasi untuk pengujian organisasi',
       contactEmail: ownerEmail,
     });
 
     expect(response.status).toBe(201);
     expect(response.body.data.organization).toMatchObject({
-      name: 'Komunitas F2 Test',
+      name: 'Komunitas ORG Test',
       status: 'active',
       membership: {
         roleKey: 'org_owner',
@@ -228,9 +228,9 @@ describe('organizations, members, invitations, and tenant isolation', () => {
   it('updates organization profile and changes a member role', async () => {
     const update = await ownerAgent
       .patch(`/api/v1/organizations/${organizationId}`)
-      .send({ name: 'Komunitas F2 Updated' });
+      .send({ name: 'Komunitas ORG Updated' });
     expect(update.status).toBe(200);
-    expect(update.body.data.organization.name).toBe('Komunitas F2 Updated');
+    expect(update.body.data.organization.name).toBe('Komunitas ORG Updated');
 
     const roleChange = await ownerAgent
       .patch(`/api/v1/organizations/${organizationId}/members/${managerMemberId}`)

@@ -124,7 +124,7 @@ export function OrganizationProfilePanel({ organization, canEdit }: Organization
           <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-400">Slug</p>
           <p className="mt-1 font-mono text-slate-700">/{organization.slug}</p>
           <p className="mt-2 text-xs text-slate-500">
-            Slug menjadi identitas organisasi. Perubahan slug belum tersedia pada fase ini.
+            Slug menjadi identitas organisasi. Perubahan slug belum tersedia saat ini.
           </p>
         </div>
 

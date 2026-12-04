@@ -22,10 +22,10 @@ import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
-const ownerEmail = `f7-owner-${suffix}@example.com`;
-const outsiderEmail = `f7-outsider-${suffix}@example.com`;
-const adminEmail = `f7-admin-${suffix}@example.com`;
-const staffEmail = `f7-staff-${suffix}@example.com`;
+const ownerEmail = `rpt-owner-${suffix}@example.com`;
+const outsiderEmail = `rpt-outsider-${suffix}@example.com`;
+const adminEmail = `rpt-admin-${suffix}@example.com`;
+const staffEmail = `rpt-staff-${suffix}@example.com`;
 const ownerAgent = request.agent(app);
 const outsiderAgent = request.agent(app);
 const adminAgent = request.agent(app);
@@ -73,7 +73,7 @@ beforeAll(async () => {
     .insert(users)
     .values([
       {
-        name: 'F7 Owner',
+        name: 'RPT Owner',
         email: ownerEmail,
         passwordHash,
         status: 'approved',
@@ -81,14 +81,14 @@ beforeAll(async () => {
         canCreateOrganization: true,
       },
       {
-        name: 'F7 Outsider',
+        name: 'RPT Outsider',
         email: outsiderEmail,
         passwordHash,
         status: 'approved',
         approvedAt: new Date(),
       },
       {
-        name: 'F7 Admin',
+        name: 'RPT Admin',
         email: adminEmail,
         passwordHash,
         status: 'approved',
@@ -96,7 +96,7 @@ beforeAll(async () => {
         isSuperAdmin: true,
       },
       {
-        name: 'F7 Staff',
+        name: 'RPT Staff',
         email: staffEmail,
         passwordHash,
         status: 'approved',
@@ -120,7 +120,7 @@ beforeAll(async () => {
   await login(staffAgent, staffEmail);
 
   const organization = await ownerAgent.post('/api/v1/organizations').send({
-    name: 'F7 Report Organization',
+    name: 'RPT Report Organization',
   });
   expect(organization.status).toBe(201);
   organizationId = organization.body.data.organization.id;
@@ -133,9 +133,9 @@ beforeAll(async () => {
   });
 
   const event = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
-    name: 'F7 Report Event',
+    name: 'RPT Report Event',
     locationType: 'physical',
-    locationName: 'Aula F7',
+    locationName: 'Aula RPT',
     timezone: 'Asia/Jakarta',
     startsAt: new Date(now.getTime() - 86_400_000).toISOString(),
     endsAt: new Date(now.getTime() + 30 * 86_400_000).toISOString(),
@@ -213,7 +213,7 @@ beforeAll(async () => {
       {
         eventId: eventId!,
         participantId: participantOneId!,
-        registrationNumber: `F7-${suffix}-001`,
+        registrationNumber: `RPT-${suffix}-001`,
         source: 'manual',
         status: 'confirmed',
         registeredAt: new Date(now.getTime() - 86_400_000),
@@ -224,7 +224,7 @@ beforeAll(async () => {
       {
         eventId: eventId!,
         participantId: participantTwoId!,
-        registrationNumber: `F7-${suffix}-002`,
+        registrationNumber: `RPT-${suffix}-002`,
         source: 'open',
         status: 'confirmed',
         registeredAt: new Date(now.getTime() - 86_400_000 + 60_000),
@@ -235,7 +235,7 @@ beforeAll(async () => {
       {
         eventId: eventId!,
         participantId: participantThreeId!,
-        registrationNumber: `F7-${suffix}-003`,
+        registrationNumber: `RPT-${suffix}-003`,
         source: 'open',
         status: 'pending',
         registeredAt: new Date(now.getTime() - 60_000),

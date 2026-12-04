@@ -17,8 +17,8 @@ import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
-const ownerEmail = `f6-owner-${suffix}@example.com`;
-const operatorEmail = `f6-operator-${suffix}@example.com`;
+const ownerEmail = `att-owner-${suffix}@example.com`;
+const operatorEmail = `att-operator-${suffix}@example.com`;
 const ownerAgent = request.agent(app);
 const operatorAgent = request.agent(app);
 
@@ -51,7 +51,7 @@ async function createEvent(name: string): Promise<string> {
   const response = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
     name,
     locationType: 'physical',
-    locationName: 'Aula F6',
+    locationName: 'Aula ATT',
     timezone: 'Asia/Jakarta',
     startsAt: isoOffset(-300),
     endsAt: isoOffset(240),
@@ -112,7 +112,7 @@ beforeAll(async () => {
     .insert(users)
     .values([
       {
-        name: 'F6 Owner',
+        name: 'ATT Owner',
         email: ownerEmail,
         passwordHash,
         status: 'approved',
@@ -120,7 +120,7 @@ beforeAll(async () => {
         canCreateOrganization: true,
       },
       {
-        name: 'F6 Operator',
+        name: 'ATT Operator',
         email: operatorEmail,
         passwordHash,
         status: 'approved',
@@ -137,7 +137,7 @@ beforeAll(async () => {
   await login(ownerAgent, ownerEmail);
 
   const organization = await ownerAgent.post('/api/v1/organizations').send({
-    name: 'F6 Attendance Organization',
+    name: 'ATT Attendance Organization',
   });
   expect(organization.status).toBe(201);
   organizationId = organization.body.data.organization.id;
@@ -149,7 +149,7 @@ beforeAll(async () => {
     status: 'active',
   });
 
-  eventId = await createEvent('F6 Attendance Event');
+  eventId = await createEvent('ATT Attendance Event');
   sessionOneId = await createSession(eventId, 'Sesi Utama', -30, 120);
   sessionTwoId = await createSession(eventId, 'Sesi Operator', -20, 120);
   closedSessionId = await createSession(eventId, 'Sesi Lampau', -180, -120);
@@ -163,7 +163,7 @@ beforeAll(async () => {
   });
   expect(staff.status).toBe(201);
 
-  secondEventId = await createEvent('F6 Second Event');
+  secondEventId = await createEvent('ATT Second Event');
   secondEventSessionId = await createSession(secondEventId, 'Sesi Event Kedua', -30, 120);
   await publish(secondEventId);
 
@@ -247,7 +247,7 @@ describe('attendance scanner and manual check-in', () => {
     expect(operatorContext.body.data.events).toHaveLength(1);
     expect(operatorContext.body.data.events[0]).toMatchObject({
       id: eventId,
-      name: 'F6 Attendance Event',
+      name: 'ATT Attendance Event',
     });
     expect(operatorContext.body.data.events[0].sessions).toEqual([
       expect.objectContaining({ id: sessionTwoId, name: 'Sesi Operator' }),
@@ -328,7 +328,7 @@ describe('attendance scanner and manual check-in', () => {
       status: 'checked_in',
       participant: {
         name: 'Peserta Scan',
-        registrationNumber: expect.stringContaining('F6'),
+        registrationNumber: expect.stringContaining('ATT'),
       },
       session: { id: sessionOneId, name: 'Sesi Utama' },
     });
@@ -471,7 +471,7 @@ describe('attendance scanner and manual check-in', () => {
       qrToken: firstToken,
     });
     expect(recheck.status).toBe(200);
-    expect(recheck.body.data.participant.registrationNumber).toContain('F6');
+    expect(recheck.body.data.participant.registrationNumber).toContain('ATT');
   });
 
   it('issues and verifies an event certificate', async () => {
@@ -479,8 +479,8 @@ describe('attendance scanner and manual check-in', () => {
       .patch(`/api/v1/events/${eventId}/certificates/settings`)
       .send({
         enabled: true,
-        title: 'Sertifikat Partisipasi F6',
-        signatoryName: 'Ketua F6',
+        title: 'Sertifikat Partisipasi ATT',
+        signatoryName: 'Ketua ATT',
         signatoryRole: 'Ketua Penyelenggara',
         requirement: 'any_attendance',
       });
@@ -515,7 +515,7 @@ describe('attendance scanner and manual check-in', () => {
     ).certificate;
     expect(issued).toMatchObject({
       participantName: 'Peserta Scan',
-      title: 'Sertifikat Partisipasi F6',
+      title: 'Sertifikat Partisipasi ATT',
       revokedAt: null,
     });
 
@@ -523,7 +523,7 @@ describe('attendance scanner and manual check-in', () => {
     expect(publicCertificate.status).toBe(200);
     expect(publicCertificate.body.data.certificate).toMatchObject({
       participantName: 'Peserta Scan',
-      eventName: 'F6 Attendance Event',
+      eventName: 'ATT Attendance Event',
       status: 'valid',
     });
 

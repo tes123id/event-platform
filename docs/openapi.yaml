@@ -3,7 +3,7 @@ info:
   title: Event Management Platform API
   version: 0.9.0
   description: |
-    Kontrak API final MVP (Fase 0–8). Mencakup health, autentikasi, reset
+    Kontrak API final MVP. Mencakup health, autentikasi, reset
     password, moderasi akun/organisasi, organisasi, anggota, undangan, event,
     sesi, staff, custom fields, peserta, registrasi manual, import CSV/XLSX,
     open registration, status lookup, QR tiket, katalog publik, attendance,

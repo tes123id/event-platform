@@ -8,7 +8,7 @@ import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
-const ownerEmail = `f5-owner-${suffix}@example.com`;
+const ownerEmail = `pub-owner-${suffix}@example.com`;
 const ownerAgent = request.agent(app);
 
 let organizationId: string | undefined;
@@ -34,7 +34,7 @@ async function createPublishedEvent(input: {
   const event = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
     name: input.name,
     locationType: 'physical',
-    locationName: 'Aula F5',
+    locationName: 'Aula PUB',
     timezone: 'Asia/Jakarta',
     startsAt: '2027-10-01T02:00:00.000Z',
     endsAt: '2027-10-01T08:00:00.000Z',
@@ -48,7 +48,7 @@ async function createPublishedEvent(input: {
   const eventId = event.body.data.event.id as string;
 
   const session = await ownerAgent.post(`/api/v1/events/${eventId}/sessions`).send({
-    name: 'Sesi F5',
+    name: 'Sesi PUB',
     startsAt: '2027-10-01T02:30:00.000Z',
     endsAt: '2027-10-01T04:00:00.000Z',
   });
@@ -68,7 +68,7 @@ beforeAll(async () => {
   const created = await db
     .insert(users)
     .values({
-      name: 'F5 Owner',
+      name: 'PUB Owner',
       email: ownerEmail,
       passwordHash,
       status: 'approved',
@@ -80,13 +80,13 @@ beforeAll(async () => {
   await login();
 
   const organization = await ownerAgent.post('/api/v1/organizations').send({
-    name: 'F5 Public Registration Organization',
+    name: 'PUB Public Registration Organization',
   });
   expect(organization.status).toBe(201);
   organizationId = organization.body.data.organization.id;
 
   const openEvent = await createPublishedEvent({
-    name: 'F5 Open Event',
+    name: 'PUB Open Event',
     capacity: 100,
   });
   openEventId = openEvent.id;
@@ -103,14 +103,14 @@ beforeAll(async () => {
   shirtFieldId = field.body.data.field.id;
 
   const manualEvent = await createPublishedEvent({
-    name: 'F5 Manual Approval Event',
+    name: 'PUB Manual Approval Event',
     capacity: 50,
     approvalMode: 'manual_approval',
   });
   manualEventSlug = manualEvent.slug;
 
   const capacityEvent = await createPublishedEvent({
-    name: 'F5 Capacity Event',
+    name: 'PUB Capacity Event',
     capacity: 2,
   });
   capacityEventSlug = capacityEvent.slug;

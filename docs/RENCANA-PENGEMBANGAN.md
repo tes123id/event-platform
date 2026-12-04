@@ -8,7 +8,7 @@
 **Basis:** PRD Event Management Platform v1.0  
 **Target:** MVP siap UAT dalam 10 minggu kerja + 2 minggu buffer
 
-> **Status implementasi (4 Desember 2026):** Fase 0–14 selesai. Fase 9–11 mencakup email transaksional, notifikasi in-app, dan bulk registration actions; Fase 12–13 mencakup duplikasi event dan sertifikat; Fase 14 mencakup perubahan password dan keamanan akun. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
+> **Status implementasi (4 Desember 2026):** seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level development. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
 ---
 
@@ -51,7 +51,7 @@ Arsitektur yang direkomendasikan adalah **modular monolith**: satu API Express, 
 |---|---|
 | Modul MVP | 14 |
 | Acceptance criteria | 24 (AC-01 s.d. AC-24) |
-| Fase pengembangan | 15 fase (F0–F14), termasuk hardening, notifikasi, bulk actions, duplikasi event, sertifikat, dan keamanan akun |
+| Cakupan | MVP dan enhancement: notifikasi, bulk actions, duplikasi event, sertifikat, serta keamanan akun |
 | Estimasi | 10 minggu kerja, 2 minggu buffer |
 | Asumsi tim | 1 backend, 1 frontend, 1 fullstack/QA, desain & PM part-time |
 | Estimasi effort | ±115–130 person-days |
@@ -83,7 +83,7 @@ Detail lengkap ada di Bagian 2.5 dan Bagian 14.
 | Auth & moderasi akun | P0 | Sedang | — | Fondasi semua akses |
 | Organization & RBAC | P0 | Sedang–tinggi | Auth | Tenant isolation |
 | Event & session | P0 | Tinggi | Organisasi | Banyak state dan aturan |
-| Participant & import | P0 | Tinggi | Event | Import dua fase |
+| Participant & import | P0 | Tinggi | Event | Import dua tahap |
 | Registrasi & QR | P0 | Tinggi | Event, participant | Concurrency & keamanan token |
 | Public site & open registration | P0 | Sedang | Event, registrasi | Abuse/rate limit |
 | Attendance/check-in | P0 | Tinggi | Sesi, QR | Alur operasional kritis |
@@ -174,7 +174,7 @@ Ini menjawab pertanyaan Bagian 22 PRD dan beberapa pertanyaan tambahan.
 | 4 | Aturan check-in | Ikuti `checkin_opens_at`/`checkin_closes_at` per sesi; default buka 60 menit sebelum mulai, tutup saat sesi berakhir; override hanya owner/manager dengan alasan | Konsisten dan auditable; operator tidak bisa bypass |
 | 5 | Koreksi attendance | Owner/manager dengan permission `attendance.correct`; revoke + alasan; re-check-in diperbolehkan setelah revoke | Audit trail terjaga; tidak ada hard delete |
 | 6 | Notifikasi | Email transaksional untuk reset password dan undangan; konfirmasi registrasi P1; notifikasi in-app P2 | Menjaga flow auth tetap lengkap tanpa menambah scope besar |
-| 7 | Sertifikat | Di luar MVP; pastikan data attendance per sesi dan `is_required` tersedia | Tidak menghambat MVP; data siap untuk fase berikutnya |
+| 7 | Sertifikat | Di luar MVP; pastikan data attendance per sesi dan `is_required` tersedia | Tidak menghambat MVP; data siap untuk pengembangan berikutnya |
 | 8 | Scope peserta | Peserta adalah direktori per organisasi; tidak ada auto-merge lintas event/organisasi | Menghindari penggabungan PII yang salah dan kebocoran tenant |
 | 9 | Slug event | Global unik; dapat diubah saat draft; setelah publish dikunci (atau perubahan dengan konfirmasi) | Route publik sederhana dan stabil |
 | 10 | Role | Role sistem tetap; permission seed; custom role pasca-MVP | Cukup untuk MVP, lebih mudah diuji |
@@ -195,7 +195,7 @@ Ini menjawab pertanyaan Bagian 22 PRD dan beberapa pertanyaan tambahan.
 2. **API-first**: kontrak OpenAPI/Zod disepakati sebelum UI detail.
 3. **Tenant-safe by default**: tidak ada query organisasi tanpa scope.
 4. **Database-enforced integrity**: constraint untuk invariant kritis.
-5. **Vertical slice**: setiap fase menghasilkan alur yang bisa didemokan.
+5. **Vertical slice**: setiap increment menghasilkan alur yang bisa didemokan.
 6. **Boring technology**: stack yang mudah dirawat, bukan yang paling baru.
 7. **Observable**: request ID, structured log, health check, audit.
 
@@ -1471,559 +1471,38 @@ Coverage: minimal 80% untuk service inti (auth, tenant, registrasi, attendance, 
 
 ---
 
-## 9. Roadmap dan Sprint Plan
-
-### 9.1 Asumsi
-
-- Tim: 1 backend, 1 frontend, 1 fullstack/QA; desain dan PM part-time.
-- Sprint 1 minggu, demo setiap Jumat.
-- Kode di monorepo, trunk-based dengan PR review.
-- Staging tersedia sejak Fase 0.
-- Keputusan produk dikonfirmasi sebelum Fase 2 selesai.
-- Desain UI mengikuti design system, bukan menunggu desain pixel-perfect semua halaman.
-- Buffer 2 minggu untuk bug, UAT, dan deployment.
-
-Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
-
-### 9.2 Ringkasan fase
-
-| Fase | Minggu | Fokus | Exit criteria | AC |
-|---|---|---|---|---|
-| F0 | 1 | Fondasi & kontrak | Repo, CI, DB, design system, ERD/OpenAPI v0 | — |
-| F1 | 2 | Auth & moderasi | Register/login/approve/reject/suspend, audit dasar | AC-01–03, AC-23 sebagian |
-| F2 | 3 | Organisasi & RBAC | Org, member, invitation, permission, tenant guard | AC-04, AC-05, AC-24 sebagian |
-| F3 | 4–5 | Event & sesi | Event CRUD/publish/visibility, sesi, public page | AC-06–08, AC-07 |
-| F4 | 5–6 | Peserta, registrasi, import, QR | Manual/import, nomor registrasi, QR, tiket | AC-09–14 sebagian |
-| F5 | 6–7 | Open registration | Form publik, kuota, approval, status lookup | AC-11–14 |
-| F6 | 8 | Attendance | Scanner, manual, duplikat, koreksi, operator scope | AC-15–19 |
-| F7 | 9 | Dashboard, laporan, audit | Dashboard user/admin, report, export, audit UI | AC-20–23 |
-| F8 | 10 | Hardening & launch | Security, load test, E2E, backup/restore, deploy | Semua AC |
-| F9 | Pasca-MVP | Notifikasi email transaksional | Undangan, registrasi, tiket, dan keputusan registrasi via SMTP | Enhancement |
-| F10 | Pasca-MVP | Notifikasi in-app | Bell, unread count, daftar notifikasi, tandai dibaca | Enhancement |
-| F11 | Pasca-MVP | Bulk registration actions | Approve/reject beberapa registrasi pending sekaligus | Enhancement |
-| F12 | Pasca-MVP | Duplikasi event | Salin event, sesi, custom field, dan pengaturan sebagai draft | Enhancement |
-| F13 | Pasca-MVP | Sertifikat event | Penerbitan berbasis kehadiran, verifikasi publik, cetak PDF, revoke | Enhancement |
-| F14 | Pasca-MVP | Keamanan akun | Ubah password dengan verifikasi password lama dan pencabutan sesi lain | Enhancement |
-| Buffer | 11–12 | UAT & bug fixing | Sign-off dan production launch | — |
-
-### 9.3 Detail per fase
-
-#### F0 — Fondasi dan kontrak (Minggu 1)
-
-**Backend**
-
-- Scaffold monorepo, TypeScript strict, ESLint/Prettier.
-- Setup Express, config Zod, Pino, error handler, request ID, health check.
-- Setup PostgreSQL, Drizzle, migration, seed.
-- Buat schema awal: users, auth_sessions, organizations, roles, permissions.
-- Setup test harness (Vitest + Supertest + database test).
-- Docker Compose: PostgreSQL, MinIO, Mailpit.
-
-**Frontend**
-
-- Scaffold Vite + React + Tailwind + Router + Query.
-- Design token, font Outfit, layout public/dashboard/admin.
-- Komponen UI dasar: button, input, badge, card, table, modal, toast.
-- Halaman placeholder dan error/empty state.
-- API client + auth provider skeleton.
-
-**QA/DevOps**
-
-- CI: lint, typecheck, test, build.
-- Staging environment skeleton.
-- Dokumentasi ERD dan OpenAPI v0.
-- Test data seed.
-
-**Exit:** aplikasi berjalan lokal dengan satu perintah, CI hijau, migration/seed berhasil, desain shell disetujui.
-
-#### F1 — Auth dan moderasi (Minggu 2)
-
-**Backend**
-
-- Register, login, logout, me, forgot/reset password.
-- Argon2id, session cookie, rate limit.
-- Middleware status akun dan permission dasar.
-- Admin: list/detail user, approve, reject, suspend, reactivate.
-- Audit log untuk keputusan moderasi.
-- Seed super admin.
-
-**Frontend**
-
-- Halaman register, login, lupa/reset password.
-- Halaman status akun pending/rejected/suspended.
-- Admin moderation queue, detail, aksi dengan alasan.
-- Audit log sederhana.
-
-**Test**
-
-- Email unik, password hash, session revoke.
-- Pending tidak bisa akses dashboard.
-- Approve/reject/suspend + audit.
-- Rate limit login.
-
-**Exit:** AC-01, AC-02, AC-03; demo register → approve → login.
-
-#### F2 — Organisasi dan RBAC (Minggu 3)
-
-**Backend**
-
-- CRUD organisasi, settings, logo.
-- Members, invitations, accept invitation, role change, remove member.
-- Permission seed dan guard `requireOrgPermission`.
-- Transfer owner.
-- Org status (active/suspended/archived).
-- Audit untuk aksi organisasi.
-
-**Frontend**
-
-- Org list, create, settings.
-- Org switcher.
-- Member table, invite modal, role change, remove.
-- Halaman accept invitation.
-- Permission-aware navigation.
-
-**Test**
-
-- Tenant isolation negatif.
-- Owner unik, tidak bisa diubah via PATCH biasa.
-- Invitation expiry/email mismatch.
-- Suspended org tidak bisa membuat event.
-
-**Exit:** AC-04, AC-05, AC-24 sebagian.
-
-#### F3 — Event dan sesi (Minggu 4–5)
-
-**Backend**
-
-- Categories seed.
-- Event CRUD, slug, poster upload, visibility, registration settings.
-- Publish/unpublish/cancel/archive.
-- Sessions CRUD, reorder, archive, check-in window.
-- Event staff dan session scope.
-- Custom fields event.
-- Public catalog/detail endpoints.
-- Event status job.
-- Audit event/session.
-
-**Frontend**
-
-- Event list dengan filter dan search.
-- Event create/edit wizard:
-  - Info dasar.
-  - Jadwal dan lokasi.
-  - Registrasi dan kuota.
-  - Visibilitas.
-  - Custom fields.
-  - Review/publish.
-- Session manager.
-- Staff assignment.
-- Public catalog dan detail event.
-- Preview public page.
-- Event settings.
-
-**Test**
-
-- Visibility public/unlisted/private.
-- Draft tidak muncul di katalog.
-- Session end > start.
-- Event status job.
-- Event staff scope.
-- Slug unik.
-
-**Exit:** AC-06–08, AC-07; public page dapat diakses.
-
-#### F4 — Peserta, registrasi, import, QR (Minggu 5–6)
-
-**Backend**
-
-- Participant list/search/detail (org-scoped).
-- Manual participant add.
-- Custom field answers.
-- Registration manual, status, registration number.
-- QR issue/revoke/reissue, QR image.
-- Import upload, parse, validate, preview, commit, template.
-- Dedupe rules.
-- Export peserta (CSV/XLSX) — bisa digeser ke F7.
-- Audit participant/registration/QR.
-
-**Frontend**
-
-- Participant table dengan search/filter/sort/pagination.
-- Participant detail + attendance history.
-- Add participant form.
-- Custom field builder (sudah mulai di F3, finalisasi di sini).
-- Import wizard: upload → mapping → preview → commit → result.
-- Registration list/detail/action.
-- Ticket page + QR preview.
-- QR reissue dialog.
-
-**Test**
-
-- Registration number unik.
-- QR hash, revoke, active token.
-- Import error per baris, no partial.
-- Import ulang skip duplicate.
-- Tenant isolation participant.
-- Custom field required validation.
-
-**Exit:** AC-09–14 sebagian; demo import 100 peserta + QR.
-
-#### F5 — Open registration (Minggu 6–7)
-
-**Backend**
-
-- Public registration form config.
-- Register endpoint dengan transaksi kuota.
-- Approval mode auto/manual.
-- Duplicate check.
-- Success token/ticket.
-- Status lookup.
-- Public ticket endpoint.
-- Rate limit, honeypot, optional Turnstile.
-- Revoke QR saat cancel.
-
-**Frontend**
-
-- Dynamic public form berdasarkan custom fields.
-- Validasi client + server error mapping.
-- Success page.
-- Ticket page `/q/:token`.
-- Status lookup page.
-- State event closed/full/cancelled.
-- SEO meta tags.
-
-**Test**
-
-- 20 paralel untuk capacity 10.
-- Duplicate email.
-- Event closed/cancelled.
-- Pending tidak dapat QR.
-- Status lookup rate limit.
-- Private/unlisted behavior.
-
-**Exit:** AC-11–14, AC-12 concurrency.
-
-#### F6 — Attendance (Minggu 8)
-
-**Status: selesai.** Scanner kamera diimplementasikan sebagai aplikasi Flutter; web menyediakan verifikasi manual dan monitoring.
-
-**Backend**
-
-- Verify QR endpoint (`POST /attendance/verify`).
-- Manual check-in (`POST /attendance/manual`).
-- Session attendance list.
-- Pencarian peserta untuk verifikasi manual.
-- Revoke/correction + log.
-- Operator permission dan session scope.
-- Validasi window, token, event, session, status, dan duplikasi.
-- Partial unique index `(session_id, registration_id) WHERE revoked_at IS NULL`.
-
-**Frontend web**
-
-- Tab Kehadiran pada detail event:
-  - Pilih sesi.
-  - Cari peserta confirmed.
-  - Check-in manual.
-  - Daftar kehadiran sesi + refresh.
-  - Revoke dengan alasan (owner).
-- Permission UI mengikuti `attendance.manual` dan `attendance.correct`.
-
-**Mobile Flutter (`apps/mobile`)**
-
-- Login operator dengan cookie session.
-- Pengaturan base URL API.
-- Pilih event dan sesi sesuai scope.
-- Scanner kamera QR (`mobile_scanner`).
-- Fallback input token/URL manual.
-- Hasil sukses, duplikat, dan error.
-- Daftar check-in terbaru.
-
-**Test**
-
-- QR valid/invalid/revoked/wrong event.
-- Duplicate check-in.
-- Window closed.
-- Operator session scope dan permission koreksi.
-- Re-check-in after revoke.
-- Manual method recorded.
-- Audit attendance.
-- Flutter analyzer dan widget test.
-
-**Exit:** AC-15–19; demo multi-session check-in.
-
-#### F7 — Dashboard, laporan, audit (Minggu 9)
-
-**Status: selesai.** Dashboard user dan admin, laporan event, audit log, dan export CSV/XLSX sudah aktif. Notifikasi in-app ditunda karena bukan blocker MVP.
-
-**Backend**
-
-- Dashboard organisasi: event, registrasi, confirmed, peserta unik hadir, attendance rate, timeline, performa event, dan attendance per sesi.
-- Dashboard admin: pengguna, organisasi, event, registrasi, attendance, growth 30 hari, dan audit terbaru.
-- Event reports: overview, participants, attendance matrix, no-show, dan session attendance rate.
-- Export peserta dan kehadiran CSV/XLSX dengan permission `report.export`.
-- Audit log query dengan filter aktor/aksi/entity/organisasi/tanggal dan pagination.
-- Export ringkasan platform CSV/XLSX.
-- Tenant scope: event staff hanya melihat event yang ditugaskan; non-member mendapat 404.
-
-**Frontend**
-
-- Dashboard user: organisasi switcher, filter tanggal event, KPI, grafik registrasi, performa event, dan kehadiran per sesi.
-- Dashboard admin: KPI platform, tren registrasi, antrean moderasi, kesehatan layanan, dan audit terbaru.
-- Halaman `/app/reports`: hub laporan per event.
-- Tab **Laporan** pada detail event: Ringkasan, Kehadiran, dan Peserta dengan filter tanggal, sesi, status, dan pencarian.
-- Tombol export CSV untuk peserta dan kehadiran.
-- Halaman `/admin/reports` dan `/admin/audit-logs` dengan filter, pagination, dan detail JSON.
-
-**Test**
-
-- Definisi metrik sesuai fixture.
-- Filter tanggal event timezone.
-- Export permission dan isi CSV/XLSX.
-- Dashboard tenant scope.
-- Audit filter/pagination.
-- Admin report export.
-
-**Exit:** AC-20–23; angka dashboard = laporan.
-
-#### F8 — Hardening, UAT, deploy (Minggu 10)
-
-**Status: development selesai; siap UAT staging.** Artefak deployment, runbook, security checklist, UAT checklist, backup/restore script, smoke test, dan load test tersedia. Deployment production dan sign-off eksternal belum dijalankan pada environment nyata.
-
-- Security review checklist: `docs/SECURITY-CHECKLIST.md`.
-- Runbook, backup/restore, monitoring: `docs/RUNBOOK.md`.
-- Panduan pengguna: `docs/USER-GUIDE.md`.
-- UAT dan go/no-go: `docs/UAT.md`.
-- Dockerfile API/web, Nginx config, `docker-compose.prod.yml`.
-- Script backup, restore, smoke test, dan k6 load test.
-- Admin monitoring organisasi/event, system settings, reset password via SMTP.
-- Residual risk dan enhancement pasca-MVP didokumentasikan.
-
-**Exit:** semua AC lulus otomatis; UAT staging dan production go/no-go memerlukan sign-off manusia.
-
-#### F9 — Notifikasi email transaksional (pasca-MVP)
-
-**Status: selesai pada level development.** Email dikirim melalui SMTP jika dikonfigurasi. Tanpa SMTP, pengiriman dilewati dan tautan tetap tersedia di aplikasi/log development.
-
-**Backend**
-
-- Mailer abstraction dengan template teks dan HTML.
-- Email undangan organisasi berisi organisasi, pengundang, role, tautan undangan, dan masa berlaku.
-- Email registrasi publik: konfirmasi tiket atau status menunggu persetujuan.
-- Email keputusan registrasi: approved (dengan tiket), rejected, cancelled, dan reissue tiket.
-- Email peserta manual yang memiliki alamat email.
-- Escape HTML, validasi konfigurasi SMTP, logging hasil pengiriman, dan fallback tanpa SMTP.
-
-**Frontend**
-
-- Notifikasi hasil pembuatan undangan membedakan email terkirim vs tautan perlu dibagikan manual.
-- Tautan undangan tetap ditampilkan sekali sebagai fallback.
-
-**Operasional**
-
-- Mailpit tersedia di Docker Compose untuk development.
-- Runbook mencakup troubleshooting email transaksional.
-
-#### F10 — Notifikasi in-app (pasca-MVP)
-
-**Status: selesai pada level development.** Notification bell menampilkan unread count dan daftar aktivitas terbaru. Notifikasi dibuat secara best-effort sehingga kegagalan pencatatan tidak menggagalkan aksi utama.
-
-**Backend**
-
-- Endpoint `GET /notifications`, `POST /notifications/:id/read`, dan `POST /notifications/read-all`.
-- Notifikasi untuk undangan organisasi yang ditujukan ke pengguna yang sudah memiliki akun.
-- Notifikasi untuk pengundang saat undangan diterima.
-- Notifikasi untuk staff saat ditugaskan ke event.
-- Payload notifikasi berisi judul, pesan, dan URL tujuan.
-- Isolasi per pengguna dan unread count.
-
-**Frontend**
-
-- Bell di topbar dengan badge jumlah belum dibaca.
-- Dropdown notifikasi dengan status baca, waktu relatif, dan navigasi ke halaman terkait.
-- Aksi tandai satu atau semua notifikasi sebagai dibaca.
-- Polling ringan setiap 30 detik.
-
-**Test**
-
-- Notifikasi undangan diterima sebelum dan sesudah accept.
-- Notifikasi penugasan event staff.
-- Mark read dan mark all read menurunkan unread count.
-
-#### F11 — Bulk registration actions (pasca-MVP)
-
-**Status: selesai pada level development.** Registrasi pending dapat disetujui atau ditolak beberapa sekaligus dari halaman Peserta.
-
-**Backend**
-
-- Endpoint `POST /events/:eventId/registrations/bulk-approve` dan `bulk-reject`.
-- Validasi maksimal 50 registrasi per permintaan.
-- Hanya registrasi pending yang diproses; item lain dihitung sebagai skipped.
-- Approval membuat QR dan mengirim email tiket; rejection mengirim email alasan.
-- Audit log dan notifikasi tetap mengikuti alur aksi tunggal.
-- Hasil berisi `requested`, `updated`, `skipped`, dan `failed`.
-
-**Frontend**
-
-- Checkbox per registrasi pending dan pilih semua pada halaman aktif.
-- Toolbar aksi **Approve terpilih** dan **Reject terpilih**.
-- Dialog konfirmasi dengan alasan wajib untuk reject.
-- Ringkasan hasil setelah aksi selesai.
-
-**Test**
-
-- Bulk approve dengan item pending dan item yang sudah confirmed.
-- Bulk reject dengan alasan.
-- Status dan rejection reason diverifikasi lewat detail registrasi.
-
-#### F12 — Duplikasi event (pasca-MVP)
-
-**Status: selesai.** Event dapat diduplikasi sebagai draft baru.
-
-**Backend**
-
-- Endpoint `POST /events/:eventId/duplicate` dengan permission `event.create`.
-- Menyalin informasi event, sesi aktif, custom field, dan event settings.
-- Tidak menyalin peserta, registrasi, attendance, dan staff.
-- Status event baru selalu draft; slug dan event code baru dibuat.
-- Audit log `event.duplicate` dengan referensi event sumber.
-
-**Frontend**
-
-- Tombol **Duplikasi** pada detail event.
-- Dialog konfirmasi dan navigasi otomatis ke event hasil duplikasi.
-
-**Test**
-
-- Event baru berstatus draft.
-- Sesi ikut tersalin.
-- Staff tidak ikut tersalin.
-
-#### F13 — Sertifikat event (pasca-MVP)
-
-**Status: selesai.** Sertifikat diterbitkan berdasarkan kehadiran, dapat diverifikasi publik, dicetak, dan dicabut.
-
-**Backend**
-
-- Permission baru `certificate.manage` untuk owner/manager.
-- Pengaturan sertifikat per event: aktif, judul, penanda tangan, jabatan, dan syarat kehadiran.
-- Eligibility: minimal satu sesi atau semua sesi wajib.
-- Snapshot peserta, event, organisasi, dan penanda tangan saat penerbitan.
-- Endpoint issue dan revoke dengan audit.
-- Halaman publik `/certificates/:code` untuk verifikasi.
-- Email tautan sertifikat ke peserta jika email tersedia.
-
-**Frontend**
-
-- Submenu **Sertifikat** pada pengaturan event.
-- Form pengaturan, ringkasan eligible/issued/revoked, dan daftar peserta.
-- Terbitkan per peserta atau semua eligible.
-- Salin tautan, lihat, dan cabut sertifikat.
-- Halaman publik cetak-ready dengan tombol **Cetak / Simpan PDF**.
-
-**Test**
-
-- Issuance hanya untuk peserta eligible.
-- Verifikasi publik dan status revoked.
-- Revoke dengan alasan tercatat.
-
-#### F14 — Perubahan password dan keamanan akun (pasca-MVP)
-
-**Status: selesai.** Pengguna dapat mengganti password dari halaman Profil dan keamanan.
-
-**Backend**
-
-- Endpoint `POST /auth/change-password` dengan verifikasi password saat ini.
-- Validasi password baru minimal 10 karakter dan berbeda dari password lama.
-- Rate limit percobaan perubahan password.
-- Sesi lain dicabut otomatis; sesi perangkat saat ini dipertahankan.
-- Token reset password yang belum terpakai dihapus.
-- Audit log `user.password_change`.
-
-**Frontend**
-
-- Form ubah password pada halaman **Profil dan keamanan**.
-- Validasi konfirmasi password dan panjang minimum.
-- Pesan sukses dan error.
-- Menu **Pengaturan** dihapus dari dropdown akun.
-- Tombol logout di sidebar dihapus; logout dari menu akun dan halaman profil memakai dialog konfirmasi.
-
-**Test**
-
-- Password lama salah ditolak.
-- Password berhasil diubah.
-- Sesi lain tidak berlaku.
-- Login dengan password lama gagal dan password baru berhasil.
-
-### 9.4 Contoh kalender
-
-Asumsi kickoff Senin, 7 Desember 2026:
-
-| Minggu | Tanggal | Fase |
-|---|---|---|
-| 1 | 7–11 Des 2026 | F0 |
-| 2 | 14–18 Des 2026 | F1 |
-| 3 | 21–25 Des 2026 | F2 (minggu pendek, libur akhir tahun) |
-| 4 | 28 Des 2026–1 Jan 2027 | F3 |
-| 5 | 4–8 Jan 2027 | F3/F4 |
-| 6 | 11–15 Jan 2027 | F4/F5 |
-| 7 | 18–22 Jan 2027 | F5 |
-| 8 | 25–29 Jan 2027 | F6 |
-| 9 | 1–5 Feb 2027 | F7 |
-| 10 | 8–12 Feb 2027 | F8 |
-| 11–12 | 15–26 Feb 2027 | Buffer/UAT/launch |
-
-Kalender ini indikatif; geser jika kickoff atau komposisi tim berbeda. Libur nasional dan cuti tim harus masuk ke buffer.
-
-### 9.5 Critical path
-
-```text
-Keputusan produk & ERD
-  → Auth & session
-  → Organisasi & RBAC
-  → Event & session
-  → Participant & registration
-  → QR
-  → Attendance
-  → Reports
-  → Hardening & launch
-```
-
-Public page bergantung pada event. Import bergantung pada participant. Scanner bergantung pada QR dan session. Dashboard bergantung pada data dari semua modul. Jangan memulai report sebelum definisi metrik dan data registrasi/attendance stabil.
-
-### 9.6 Pasca-MVP
-
-Urutan yang disarankan:
-
-1. Email/WhatsApp notification dan template konfirmasi.
-2. Session RSVP/kuota sesi jika dibutuhkan.
-3. In-app notification dan announcement.
-4. Certificate generator.
-5. Advanced attendance rules (required sessions, grace period, geofencing).
-6. Mobile scanner app.
-7. Offline check-in dengan sinkronisasi.
-8. API key/webhook.
-9. Custom branding/domain.
-10. Payment/ticketing.
-
----
+## 9. Status Implementasi
+
+Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level development:
+
+- Auth, sesi, moderasi akun, reset password, dan perubahan password.
+- Organisasi, RBAC, undangan, serta tenant isolation.
+- Event, sesi, staff, custom field, dan duplikasi event.
+- Peserta, registrasi, import, QR, serta registrasi publik.
+- Attendance, scanner Flutter, verifikasi manual, dan koreksi.
+- Dashboard, laporan, export, audit log, dan pengaturan platform.
+- Notifikasi email transaksional, notifikasi in-app, dan bulk registration actions.
+- Sertifikat event dengan verifikasi publik, cetak PDF, dan pencabutan.
+
+UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
 ## 10. Backlog
 
 ### 10.1 Epics
 
-| Epic | Outcome | Prioritas | Fase |
-|---|---|---|---|
-| E0 Foundation | Repo, CI, design system, API convention | P0 | F0 |
-| E1 Auth & moderation | Akun, session, approval | P0 | F1 |
-| E2 Organization & RBAC | Tenant, member, permission | P0 | F2 |
-| E3 Event & session | Event lifecycle, sesi, public page | P0 | F3 |
-| E4 Participant & import | Data peserta, custom field, import | P0 | F4 |
-| E5 Registration & QR | Registrasi, nomor, tiket, QR | P0 | F4 |
-| E6 Public & open registration | Form publik, kuota, status | P0 | F5 |
-| E7 Attendance | Scanner, manual, correction | P0 | F6 |
-| E8 Dashboard & reports | KPI, chart, export | P0 | F7 |
-| E9 Audit & settings | Audit log, platform settings | P0 | F1/F7 |
-| E10 Hardening & launch | Security, UAT, deploy | P0 | F8 |
+| Epic | Outcome | Prioritas |
+|---|---|---|
+| E0 Foundation | Repo, CI, design system, API convention | P0 |
+| E1 Auth & moderation | Akun, session, approval | P0 |
+| E2 Organization & RBAC | Tenant, member, permission | P0 |
+| E3 Event & session | Event lifecycle, sesi, public page | P0 |
+| E4 Participant & import | Data peserta, custom field, import | P0 |
+| E5 Registration & QR | Registrasi, nomor, tiket, QR | P0 |
+| E6 Public & open registration | Form publik, kuota, status | P0 |
+| E7 Attendance | Scanner, manual, correction | P0 |
+| E8 Dashboard & reports | KPI, chart, export | P0 |
+| E9 Audit & settings | Audit log, platform settings | P0 |
+| E10 Hardening & launch | Security, UAT, deploy | P0 |
 
 ### 10.2 User stories P0
 
@@ -2098,32 +1577,32 @@ Urutan yang disarankan:
 
 ### 10.4 Peta acceptance criteria
 
-| AC | Kriteria | Fase | Bukti |
-|---|---|---|---|
-| AC-01 | Registrasi user → pending | F1 | Integration test |
-| AC-02 | Admin approve/reject/suspend | F1 | Integration + E2E |
-| AC-03 | Pending/rejected tidak bisa kelola event | F1 | Integration |
-| AC-04 | User approved membuat organisasi | F2 | Integration + E2E |
-| AC-05 | RBAC sesuai role/permission | F2 | Permission matrix test |
-| AC-06 | Event dikelola user berwenang | F3 | Integration + E2E |
-| AC-07 | Public/unlisted/private | F3 | Integration + E2E |
-| AC-08 | Event banyak sesi | F3 | Integration + E2E |
-| AC-09 | Peserta manual | F4 | Integration + E2E |
-| AC-10 | Import preview + error | F4 | Integration + E2E |
-| AC-11 | Open registration | F5 | E2E |
-| AC-12 | Kuota tidak terlampaui | F5 | Concurrency test |
-| AC-13 | QR unik per registrasi eligible | F4/F5 | Integration |
-| AC-14 | QR aman dan dapat dicabut | F4/F5 | Security test |
-| AC-15 | QR diverifikasi backend | F6 | Integration + E2E |
-| AC-16 | Attendance per sesi | F6 | Integration + E2E |
-| AC-17 | Duplikat check-in ditolak | F6 | Concurrency test |
-| AC-18 | Manual verification | F6 | Integration + E2E |
-| AC-19 | Operator scope | F6 | Negative test |
-| AC-20 | User dashboard akurat | F7 | Fixture test |
-| AC-21 | Admin dashboard | F7 | Fixture test |
-| AC-22 | Reports export | F7 | Integration |
-| AC-23 | Audit aktivitas kritis | F1/F7 | Integration |
-| AC-24 | Tenant isolation | F2/F8 | Negative test suite |
+| AC | Kriteria | Bukti |
+|---|---|---|
+| AC-01 | Registrasi user → pending | Integration test |
+| AC-02 | Admin approve/reject/suspend | Integration + E2E |
+| AC-03 | Pending/rejected tidak bisa kelola event | Integration |
+| AC-04 | User approved membuat organisasi | Integration + E2E |
+| AC-05 | RBAC sesuai role/permission | Permission matrix test |
+| AC-06 | Event dikelola user berwenang | Integration + E2E |
+| AC-07 | Public/unlisted/private | Integration + E2E |
+| AC-08 | Event banyak sesi | Integration + E2E |
+| AC-09 | Peserta manual | Integration + E2E |
+| AC-10 | Import preview + error | Integration + E2E |
+| AC-11 | Open registration | E2E |
+| AC-12 | Kuota tidak terlampaui | Concurrency test |
+| AC-13 | QR unik per registrasi eligible | Integration |
+| AC-14 | QR aman dan dapat dicabut | Security test |
+| AC-15 | QR diverifikasi backend | Integration + E2E |
+| AC-16 | Attendance per sesi | Integration + E2E |
+| AC-17 | Duplikat check-in ditolak | Concurrency test |
+| AC-18 | Manual verification | Integration + E2E |
+| AC-19 | Operator scope | Negative test |
+| AC-20 | User dashboard akurat | Fixture test |
+| AC-21 | Admin dashboard | Fixture test |
+| AC-22 | Reports export | Integration |
+| AC-23 | Audit aktivitas kritis | Integration |
+| AC-24 | Tenant isolation | Negative test suite |
 
 ---
 
@@ -2366,7 +1845,7 @@ Dokumen wajib berisi:
 | D17 | Bahasa | Indonesia; struktur i18n | Konten campur bahasa |
 | D18 | Dark mode | P2 | Menambah pekerjaan UI |
 
-Keputusan D1–D5 harus selesai sebelum F2. D6 dan D10 sebelum F4. D11–D14 sebelum F5.
+Keputusan D1–D14 harus dikonfirmasi sebelum modul terkait diimplementasikan.
 
 ---
 
@@ -2374,15 +1853,15 @@ Keputusan D1–D5 harus selesai sebelum F2. D6 dan D10 sebelum F4. D11–D14 seb
 
 1. **Review dan setujui dokumen ini**, khususnya keputusan di Bagian 14.
 2. **Tetapkan tim dan kapasitas** (backend, frontend, QA, desain).
-3. **Kickoff F0**:
+3. **Kickoff proyek**:
    - Scaffold monorepo.
    - Setup CI, Docker, PostgreSQL, MinIO, Mailpit.
    - Finalisasi ERD dan OpenAPI v0.
    - Design token dan app shell.
-4. **Demo F0** di akhir minggu pertama.
-5. **Mulai F1** setelah keputusan auth dan moderasi disetujui.
+4. **Demo awal** di akhir minggu pertama.
+5. **Mulai modul auth** setelah keputusan auth dan moderasi disetujui.
 
-Deliverable F0 yang konkret:
+Deliverable awal yang konkret:
 
 - Repo berjalan dengan `pnpm dev`.
 - CI hijau.

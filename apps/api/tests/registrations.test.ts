@@ -9,7 +9,7 @@ import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
-const ownerEmail = `f4-owner-${suffix}@example.com`;
+const ownerEmail = `reg-owner-${suffix}@example.com`;
 const ownerAgent = request.agent(app);
 
 let organizationId: string | undefined;
@@ -31,7 +31,7 @@ beforeAll(async () => {
   const created = await db
     .insert(users)
     .values({
-      name: 'F4 Owner',
+      name: 'REG Owner',
       email: ownerEmail,
       passwordHash,
       status: 'approved',
@@ -44,15 +44,15 @@ beforeAll(async () => {
   await login();
 
   const organization = await ownerAgent.post('/api/v1/organizations').send({
-    name: 'F4 Registration Organization',
+    name: 'REG Registration Organization',
   });
   expect(organization.status).toBe(201);
   organizationId = organization.body.data.organization.id;
 
   const event = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
-    name: 'F4 Registration Event',
+    name: 'REG Registration Event',
     locationType: 'physical',
-    locationName: 'Aula F4',
+    locationName: 'Aula REG',
     timezone: 'Asia/Jakarta',
     startsAt: '2027-08-01T02:00:00.000Z',
     endsAt: '2027-08-01T08:00:00.000Z',
@@ -65,7 +65,7 @@ beforeAll(async () => {
   eventId = event.body.data.event.id;
 
   const session = await ownerAgent.post(`/api/v1/events/${eventId}/sessions`).send({
-    name: 'Session F4',
+    name: 'Session REG',
     startsAt: '2027-08-01T02:30:00.000Z',
     endsAt: '2027-08-01T04:00:00.000Z',
   });
@@ -92,7 +92,7 @@ describe('participants, registrations, QR, and import', () => {
       name: 'Peserta Confirmed',
       email: `confirmed-${suffix}@example.com`,
       phone: '081234567890',
-      institution: 'Institusi F4',
+      institution: 'Institusi REG',
       status: 'confirmed',
     });
 
@@ -102,7 +102,7 @@ describe('participants, registrations, QR, and import', () => {
       status: 'confirmed',
       qrActive: true,
     });
-    expect(response.body.data.registration.registrationNumber).toContain('F4');
+    expect(response.body.data.registration.registrationNumber).toContain('REG');
 
     confirmedRegistrationId = response.body.data.registration.id;
   });

@@ -296,7 +296,7 @@ export function AppShell({
         </nav>
 
         <div className="border-t border-slate-100 p-4">
-          <p className="px-3 text-[11px] text-slate-400">EventPlatform MVP · Fase 8</p>
+          <p className="px-3 text-[11px] text-slate-400">EventPlatform</p>
         </div>
       </aside>
 

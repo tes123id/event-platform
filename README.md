@@ -2,7 +2,7 @@
 
 Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code, check-in, dan laporan.
 
-**Status saat ini:** Fase 14 — perubahan password dari halaman Profil dan keamanan sudah tersedia, dengan pencabutan sesi perangkat lain. Menu Pengaturan dihapus dari dropdown akun. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
+**Status saat ini:** seluruh modul MVP dan enhancement yang direncanakan sudah tersedia, termasuk keamanan akun dan pembersihan navigasi. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
 
 Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/event di topbar, sidebar kontekstual workspace/event, check-in manual langsung dari sidebar, laporan mengikuti event aktif, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
 
@@ -444,25 +444,25 @@ Service PostgreSQL 16 disediakan oleh GitHub Actions.
 
 Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi scanner.
 
-## Roadmap
+## Status Fitur
 
-| Fase | Fokus                                          | Status                |
-| ---- | ---------------------------------------------- | --------------------- |
-| F0   | Fondasi, schema, RBAC seed, UI shell           | Selesai               |
-| F1   | Auth, sesi, moderasi akun, audit dasar         | Selesai               |
-| F2   | Organisasi, member, invitation, tenant guard   | Selesai               |
-| F3   | Event, sesi, public page                       | Selesai               |
-| F4   | Peserta, registrasi, import, QR                | Selesai               |
-| F5   | Open registration                              | Selesai               |
-| F6   | Attendance, scanner Flutter, verifikasi manual | Selesai               |
-| F7   | Dashboard, laporan, audit, export              | Selesai               |
-| F8   | Hardening, UAT, deployment                     | Selesai (development) |
-| F9   | Notifikasi email transaksional                 | Selesai               |
-| F10  | Notifikasi in-app dan notification bell        | Selesai               |
-| F11  | Bulk approve/reject registrasi                 | Selesai               |
-| F12  | Duplikasi event                                | Selesai               |
-| F13  | Sertifikat event dan verifikasi publik         | Selesai               |
-| F14  | Perubahan password dan keamanan akun           | Selesai               |
+| Fitur                                          | Status              |
+| ---------------------------------------------- | ------------------- |
+| Fondasi, schema, RBAC, UI shell                | Selesai             |
+| Auth, sesi, moderasi akun, audit dasar         | Selesai             |
+| Organisasi, member, invitation, tenant guard   | Selesai             |
+| Event, sesi, public page                       | Selesai             |
+| Peserta, registrasi, import, QR                | Selesai             |
+| Open registration                              | Selesai             |
+| Attendance, scanner Flutter, verifikasi manual | Selesai             |
+| Dashboard, laporan, audit, export              | Selesai             |
+| Hardening, UAT, deployment                     | Development selesai |
+| Notifikasi email transaksional                 | Selesai             |
+| Notifikasi in-app dan notification bell        | Selesai             |
+| Bulk approve/reject registrasi                 | Selesai             |
+| Duplikasi event                                | Selesai             |
+| Sertifikat event dan verifikasi publik         | Selesai             |
+| Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP
 

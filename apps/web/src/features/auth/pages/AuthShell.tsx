@@ -47,7 +47,7 @@ export function AuthShell({ eyebrow, title, description, children, footer }: Aut
           <Logo tone="light" />
           <div className="mt-16 max-w-lg">
             <Badge className="border-0 bg-white/10 text-brand-200 ring-white/15" dot>
-              Fase 8 aktif
+              Platform aktif
             </Badge>
             <h2 className="mt-6 text-4xl font-semibold leading-[1.1] tracking-tight xl:text-5xl">
               Satu platform untuk seluruh siklus event.

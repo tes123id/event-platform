@@ -44,7 +44,7 @@ undangan digital, dan absensi multi-sesi dalam satu sistem.
 -   Menghasilkan QR Code unik untuk setiap registrasi peserta.
 -   Memungkinkan check-in peserta pada beberapa sesi dalam satu event.
 -   Menyediakan dashboard dan laporan yang akurat.
--   Menyediakan API yang dapat digunakan oleh aplikasi mobile pada fase
+-   Menyediakan API yang dapat digunakan oleh aplikasi mobile pada pengembangan
     berikutnya.
 
 ### 1.4 Bukan Tujuan MVP
@@ -125,7 +125,7 @@ Akun platform dan data peserta adalah dua entitas berbeda.
   QR Code dan check-in       Gratis
   Laporan dasar              Gratis
   Peserta event              Tidak wajib memiliki akun
-  Aplikasi mobile            Fase lanjutan
+  Aplikasi mobile            Pengembangan lanjutan
 
 ### 3.1 Status Akun
 
@@ -1483,22 +1483,15 @@ backup/restore dasar telah diuji.
 Estimasi berikut bersifat indikatif untuk tim kecil dan perlu
 disesuaikan dengan kapasitas tim serta kedalaman desain.
 
-  Fase   Lingkup                                            Estimasi
-  ------ -------------------------------------------------- -------------
-  0      Finalisasi requirement, UX flow, database design   1 minggu
-  1      Project setup, authentication, moderation          1 minggu
-  2      Organization, RBAC dan audit dasar                 1 minggu
-  3      Event dan session management                       1--2 minggu
-  4      Participant management dan bulk import             1--2 minggu
-  5      Open/closed registration dan QR generation         1--2 minggu
-  6      QR scanner, manual verification dan attendance     1--2 minggu
-  7      Dashboard, reports, export dan hardening           1--2 minggu
-  8      UAT, bug fixing dan deployment                     1 minggu
+Pengembangan MVP mencakup finalisasi requirement dan desain, fondasi proyek,
+autentikasi dan moderasi, organisasi dan RBAC, event dan sesi, peserta dan
+import, registrasi dan QR, attendance, dashboard dan laporan, lalu UAT dan
+deployment. Urutan rinci dapat disesuaikan dengan kapasitas tim.
 
 Estimasi total sekitar 8--12 minggu, bergantung pada jumlah developer,
 kompleksitas import, desain UI dan kebutuhan pengujian.
 
-### Fase Pasca-MVP
+### Pasca-MVP
 
 1.  Mobile application untuk scanner.
 2.  Offline check-in dengan sinkronisasi yang aman.
@@ -1636,7 +1629,7 @@ dikonfirmasi sebelum modul terkait selesai dibangun.
 6.  **Notifikasi:** Apakah email konfirmasi dan pengiriman QR perlu
     masuk MVP atau enhancement?
 7.  **Sertifikat:** Apakah kehadiran pada sesi tertentu akan menjadi
-    syarat sertifikat pada fase berikutnya?
+    syarat sertifikat pada pengembangan berikutnya?
 
 Rekomendasi awal: buat approval peserta, kuota sesi, override check-in
 dan notifikasi sebagai konfigurasi yang dapat dikembangkan; jangan
