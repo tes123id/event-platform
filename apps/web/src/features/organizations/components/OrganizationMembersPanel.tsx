@@ -41,6 +41,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
   const [inviteResult, setInviteResult] = useState<{
     invitation: OrganizationInvitation;
     inviteUrl: string;
+    emailSent: boolean;
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [transferMemberId, setTransferMemberId] = useState('');
@@ -64,6 +65,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
       const response = await apiFetch<{
         invitation: OrganizationInvitation;
         inviteUrl: string;
+        emailSent: boolean;
       }>(`/organizations/${organization.id}/invitations`, {
         method: 'POST',
         body: JSON.stringify({ email: inviteEmail, roleKey: inviteRole }),
@@ -74,7 +76,11 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
       setInviteResult(data);
       setInviteEmail('');
       setCopied(false);
-      setNotice('Undangan dibuat. Bagikan tautan berikut kepada anggota.');
+      setNotice(
+        data.emailSent
+          ? 'Undangan dibuat dan email undangan sudah dikirim.'
+          : 'Undangan dibuat. Email belum terkirim; bagikan tautan berikut secara manual.',
+      );
       setError(null);
       void queryClient.invalidateQueries({
         queryKey: ['organization', organization.id, 'invitations'],

@@ -23,8 +23,9 @@ import {
   registrations,
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
+import { sendRegistrationStatusEmail } from '../../lib/mailer';
 import { ensureEventWritable, eventAuditValues, type EventAccess } from '../events/event.service';
-import { generateQrPayload, getRegistrationQr } from './qr.service';
+import { generateQrPayload, getActiveTicketUrl, getRegistrationQr } from './qr.service';
 
 type RegistrationRowDb = typeof registrations.$inferSelect;
 type ParticipantRow = typeof participants.$inferSelect;
@@ -105,6 +106,29 @@ async function findRegistration(
   }
 
   return row;
+}
+
+async function notifyRegistrationStatus(
+  access: EventAccess,
+  detail: RegistrationDetail,
+): Promise<void> {
+  if (!detail.participantEmail) {
+    return;
+  }
+
+  const ticketUrl = detail.status === 'confirmed' ? await getActiveTicketUrl(detail.id) : null;
+
+  await sendRegistrationStatusEmail({
+    to: detail.participantEmail,
+    participantName: detail.participantName,
+    eventName: access.event.name,
+    eventStartsAt: access.event.startsAt,
+    timezone: access.event.timezone,
+    registrationNumber: detail.registrationNumber,
+    status: detail.status,
+    ticketUrl,
+    reason: detail.rejectionReason ?? detail.cancelReason,
+  });
 }
 
 export async function listEventRegistrations(eventId: string, query: RegistrationListQuery) {
@@ -500,7 +524,9 @@ export async function createManualRegistration(
     return registration;
   });
 
-  return getRegistrationDetail(access.event.id, created.id);
+  const detail = await getRegistrationDetail(access.event.id, created.id);
+  await notifyRegistrationStatus(access, detail);
+  return detail;
 }
 
 export async function approveRegistration(
@@ -556,7 +582,9 @@ export async function approveRegistration(
     );
   });
 
-  return getRegistrationDetail(access.event.id, registration.id);
+  const detail = await getRegistrationDetail(access.event.id, registration.id);
+  await notifyRegistrationStatus(access, detail);
+  return detail;
 }
 
 export async function rejectRegistration(
@@ -610,7 +638,9 @@ export async function rejectRegistration(
     );
   });
 
-  return getRegistrationDetail(access.event.id, registration.id);
+  const detail = await getRegistrationDetail(access.event.id, registration.id);
+  await notifyRegistrationStatus(access, detail);
+  return detail;
 }
 
 export async function cancelRegistration(
@@ -666,7 +696,9 @@ export async function cancelRegistration(
     );
   });
 
-  return getRegistrationDetail(access.event.id, registration.id);
+  const detail = await getRegistrationDetail(access.event.id, registration.id);
+  await notifyRegistrationStatus(access, detail);
+  return detail;
 }
 
 export async function reissueRegistrationQr(
@@ -711,6 +743,8 @@ export async function reissueRegistrationQr(
     );
   });
 
+  const detail = await getRegistrationDetail(access.event.id, registration.id);
+  await notifyRegistrationStatus(access, detail);
   return getRegistrationQr(registration.id);
 }
 

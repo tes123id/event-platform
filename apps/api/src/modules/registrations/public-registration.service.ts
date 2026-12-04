@@ -5,6 +5,7 @@ import type {
   PublicRegistrationRequest,
   PublicRegistrationResult,
   PublicRegistrationState,
+  RegistrationStatus,
 } from '@event-platform/shared';
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
@@ -20,6 +21,7 @@ import {
   registrations,
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
+import { sendRegistrationStatusEmail } from '../../lib/mailer';
 import { generateQrPayload, getActiveTicketUrl } from './qr.service';
 import { validateAnswers } from './registration.service';
 import { eventAuditValues } from '../events/event.service';
@@ -308,7 +310,7 @@ export async function registerPublicParticipant(
 
     const registrationNumber = `${sequence.eventCode ?? 'EVT'}-${String(sequence.seq).padStart(5, '0')}`;
     const approvalMode = event.registrationApprovalMode;
-    const status = approvalMode === 'auto_confirm' ? 'confirmed' : 'pending';
+    const status: RegistrationStatus = approvalMode === 'auto_confirm' ? 'confirmed' : 'pending';
     const registrationRows = await tx
       .insert(registrations)
       .values({
@@ -368,23 +370,37 @@ export async function registerPublicParticipant(
     );
 
     return {
-      event: {
-        id: event.id,
-        name: event.name,
-        slug: event.slug,
+      result: {
+        event: {
+          id: event.id,
+          name: event.name,
+          slug: event.slug,
+          timezone: event.timezone,
+        },
+        registrationNumber,
+        status,
+        ticketUrl,
+        message:
+          status === 'confirmed'
+            ? 'Registrasi berhasil. Tiket digital Anda sudah terbit.'
+            : 'Registrasi diterima dan sedang menunggu persetujuan penyelenggara.',
+      } satisfies PublicRegistrationResult,
+      emailContext: {
+        to: participant.email ?? normalizedEmail,
+        participantName: participant.name,
+        eventName: event.name,
+        eventStartsAt: event.startsAt,
         timezone: event.timezone,
+        registrationNumber,
+        status,
+        ticketUrl,
       },
-      registrationNumber,
-      status,
-      ticketUrl,
-      message:
-        status === 'confirmed'
-          ? 'Registrasi berhasil. Tiket digital Anda sudah terbit.'
-          : 'Registrasi diterima dan sedang menunggu persetujuan penyelenggara.',
-    } satisfies PublicRegistrationResult;
+    };
   });
 
-  return result;
+  await sendRegistrationStatusEmail(result.emailContext);
+
+  return result.result;
 }
 
 export async function lookupPublicRegistration(

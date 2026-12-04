@@ -26,6 +26,7 @@ import {
 } from '../../db/schema';
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../lib/app-error';
 import { generateOpaqueToken, sha256Hex, verifyPassword } from '../../lib/crypto';
+import { sendOrganizationInvitationEmail } from '../../lib/mailer';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -484,7 +485,7 @@ export async function inviteOrganizationMember(
   access: OrganizationAccess,
   input: InviteMemberRequest,
   request?: Request,
-): Promise<{ invitation: OrganizationInvitation; inviteUrl: string }> {
+): Promise<{ invitation: OrganizationInvitation; inviteUrl: string; emailSent: boolean }> {
   ensureOrganizationActive(access.organization.status);
 
   if (!INVITABLE_ROLE_KEYS.includes(input.roleKey)) {
@@ -587,13 +588,24 @@ export async function inviteOrganizationMember(
     return created;
   });
 
+  const inviteUrl = `${env.APP_URL}/invitations/${token}`;
+  const emailSent = await sendOrganizationInvitationEmail({
+    to: input.email,
+    organizationName: access.organization.name,
+    inviterName: actor.name,
+    roleKey: input.roleKey,
+    inviteUrl,
+    expiresAt,
+  });
+
   return {
     invitation: toOrganizationInvitation({
       ...invitation,
       inviterName: actor.name,
       inviterEmail: actor.email,
     }),
-    inviteUrl: `${env.APP_URL}/invitations/${token}`,
+    inviteUrl,
+    emailSent,
   };
 }
 

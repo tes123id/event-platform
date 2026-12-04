@@ -99,12 +99,13 @@ Simpan backup di storage terpisah dari database. Uji restore minimal satu kali s
 3. Cek log container API.
 4. Jika migrasi gagal, hentikan deploy dan restore backup.
 
-### Reset password tidak terkirim
+### Email transaksional tidak terkirim
 
-1. Cek konfigurasi SMTP.
-2. Cek log `password_reset_email_failed`.
-3. Tanpa SMTP, tautan reset dicatat di log (hanya untuk development).
-4. Minta pengguna mencoba lagi setelah SMTP diperbaiki.
+1. Cek konfigurasi SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, kredensial).
+2. Cek log `smtp_not_configured_email_not_sent`, `email_send_failed`, atau `email_sent`.
+3. Tanpa SMTP, tautan reset/undangan dan tiket tidak dikirim lewat email; tautan undangan tetap tampil di aplikasi dan tiket tetap tampil di halaman registrasi.
+4. Minta pengguna mencoba lagi setelah SMTP diperbaiki. Untuk undangan, cabut lalu buat ulang undangan jika tautan sudah tidak tersedia.
+5. Untuk reset password, tautan juga dicatat di log (hanya development).
 
 ### Scanner/check-in gagal
 

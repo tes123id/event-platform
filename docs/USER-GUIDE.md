@@ -30,11 +30,18 @@ Sidebar berubah mengikuti konteks:
 10. Lakukan check-in melalui aplikasi Flutter atau verifikasi manual di web.
 11. Pantau dashboard dan unduh laporan.
 
+### Email transaksional
+
+- Undangan anggota dikirim ke email tujuan jika SMTP dikonfigurasi.
+- Tautan undangan tetap ditampilkan sekali di aplikasi untuk dibagikan manual.
+- Peserta menerima email saat registrasi publik dibuat, saat registrasi disetujui/ditolak/dibatalkan, dan saat tiket diterbitkan ulang.
+- Jika SMTP belum aktif, email tidak dikirim; tautan undangan dan tiket tetap tersedia di aplikasi.
+
 ## 3. Registrasi publik
 
 - Peserta membuka halaman event lalu memilih **Daftar Sekarang**.
-- Jika mode auto-confirm, QR langsung diterbitkan.
-- Jika manual approval, peserta menunggu persetujuan organizer.
+- Jika mode auto-confirm, QR langsung diterbitkan dan tautan tiket dikirim ke email.
+- Jika manual approval, peserta menunggu persetujuan organizer dan menerima email saat status berubah.
 - Peserta dapat mengecek status dengan nomor registrasi + email/telepon.
 
 ## 4. Check-in

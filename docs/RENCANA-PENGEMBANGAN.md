@@ -8,7 +8,7 @@
 **Basis:** PRD Event Management Platform v1.0  
 **Target:** MVP siap UAT dalam 10 minggu kerja + 2 minggu buffer
 
-> **Status implementasi (4 Desember 2026):** Fase 0–7 selesai. Fase 8 (hardening, dokumentasi operasional, deployment artifacts, admin monitoring, system settings, reset password) selesai pada level development. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
+> **Status implementasi (4 Desember 2026):** Fase 0–8 selesai. Fase 9 (notifikasi email transaksional untuk undangan, registrasi, tiket, dan keputusan registrasi) selesai pada level development. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
 ---
 
@@ -51,7 +51,7 @@ Arsitektur yang direkomendasikan adalah **modular monolith**: satu API Express, 
 |---|---|
 | Modul MVP | 14 |
 | Acceptance criteria | 24 (AC-01 s.d. AC-24) |
-| Fase pengembangan | 9 fase (F0–F8), termasuk hardening di F8 |
+| Fase pengembangan | 10 fase (F0–F9), termasuk hardening di F8 dan email transaksional di F9 |
 | Estimasi | 10 minggu kerja, 2 minggu buffer |
 | Asumsi tim | 1 backend, 1 frontend, 1 fullstack/QA, desain & PM part-time |
 | Estimasi effort | ±115–130 person-days |
@@ -1498,6 +1498,7 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 | F6 | 8 | Attendance | Scanner, manual, duplikat, koreksi, operator scope | AC-15–19 |
 | F7 | 9 | Dashboard, laporan, audit | Dashboard user/admin, report, export, audit UI | AC-20–23 |
 | F8 | 10 | Hardening & launch | Security, load test, E2E, backup/restore, deploy | Semua AC |
+| F9 | Pasca-MVP | Notifikasi email transaksional | Undangan, registrasi, tiket, dan keputusan registrasi via SMTP | Enhancement |
 | Buffer | 11–12 | UAT & bug fixing | Sign-off dan production launch | — |
 
 ### 9.3 Detail per fase
@@ -1793,6 +1794,29 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 - Residual risk dan enhancement pasca-MVP didokumentasikan.
 
 **Exit:** semua AC lulus otomatis; UAT staging dan production go/no-go memerlukan sign-off manusia.
+
+#### F9 — Notifikasi email transaksional (pasca-MVP)
+
+**Status: selesai pada level development.** Email dikirim melalui SMTP jika dikonfigurasi. Tanpa SMTP, pengiriman dilewati dan tautan tetap tersedia di aplikasi/log development.
+
+**Backend**
+
+- Mailer abstraction dengan template teks dan HTML.
+- Email undangan organisasi berisi organisasi, pengundang, role, tautan undangan, dan masa berlaku.
+- Email registrasi publik: konfirmasi tiket atau status menunggu persetujuan.
+- Email keputusan registrasi: approved (dengan tiket), rejected, cancelled, dan reissue tiket.
+- Email peserta manual yang memiliki alamat email.
+- Escape HTML, validasi konfigurasi SMTP, logging hasil pengiriman, dan fallback tanpa SMTP.
+
+**Frontend**
+
+- Notifikasi hasil pembuatan undangan membedakan email terkirim vs tautan perlu dibagikan manual.
+- Tautan undangan tetap ditampilkan sekali sebagai fallback.
+
+**Operasional**
+
+- Mailpit tersedia di Docker Compose untuk development.
+- Runbook mencakup troubleshooting email transaksional.
 
 ### 9.4 Contoh kalender
 

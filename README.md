@@ -2,7 +2,7 @@
 
 Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code, check-in, dan laporan.
 
-**Status saat ini:** Fase 8 — hardening, dokumentasi operasional, deployment artifacts, admin monitoring, system settings, dan reset password sudah tersedia. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
+**Status saat ini:** Fase 9 — notifikasi email transaksional (undangan organisasi, registrasi publik, tiket, dan keputusan registrasi) sudah tersedia. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
 
 Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/event di topbar, sidebar kontekstual workspace/event, check-in manual langsung dari sidebar, laporan mengikuti event aktif, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
 
@@ -429,10 +429,11 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | F6   | Attendance, scanner Flutter, verifikasi manual | Selesai               |
 | F7   | Dashboard, laporan, audit, export              | Selesai               |
 | F8   | Hardening, UAT, deployment                     | Selesai (development) |
+| F9   | Notifikasi email transaksional                 | Selesai               |
 
 ## Belum termasuk MVP
 
-- Notifikasi email/WhatsApp otomatis untuk konfirmasi registrasi dan tiket (enhancement pasca-MVP).
+- Notifikasi WhatsApp otomatis dan notifikasi in-app.
 - External penetration test dan WAF/anti-bot.
 - Sertifikat event dan pembayaran (di luar scope PRD MVP).
 - Multi-instance rate limit store (Redis) dan object storage S3 untuk upload production.
