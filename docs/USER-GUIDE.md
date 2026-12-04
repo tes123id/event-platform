@@ -99,6 +99,7 @@ Sidebar berubah mengikuti konteks:
 
 - Lupa password: gunakan tautan **Lupa password?** di halaman login.
 - Tautan reset berlaku 60 menit dan mencabut semua sesi lama.
+- Ubah password: buka **Profil dan keamanan → Ubah password**, masukkan password saat ini dan password baru. Sesi di perangkat lain akan dicabut otomatis.
 - Super Admin dapat membuka moderasi pengguna dari menu akun.
 - Super Admin dapat memberi atau mencabut izin **Buat organisasi** melalui halaman **Moderasi Pengguna**.
 - Logout tersedia di sidebar dan menu akun.

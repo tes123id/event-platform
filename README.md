@@ -2,7 +2,7 @@
 
 Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code, check-in, dan laporan.
 
-**Status saat ini:** Fase 13 — duplikasi event dan sertifikat event sudah tersedia, melengkapi bulk registration actions (F11). Sertifikat dapat diterbitkan berdasarkan kehadiran, diverifikasi publik, dicetak, dan dicabut. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
+**Status saat ini:** Fase 14 — perubahan password dari halaman Profil dan keamanan sudah tersedia, dengan pencabutan sesi perangkat lain. Menu Pengaturan dihapus dari dropdown akun. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
 
 Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/event di topbar, sidebar kontekstual workspace/event, check-in manual langsung dari sidebar, laporan mengikuti event aktif, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
 
@@ -228,6 +228,7 @@ Lihat [ERD](docs/ERD.md) untuk detail relasi.
 | ------ | ------------------------------ | -------- |
 | POST   | `/api/v1/auth/register`        | Tersedia |
 | POST   | `/api/v1/auth/login`           | Tersedia |
+| POST   | `/api/v1/auth/change-password` | Tersedia |
 | POST   | `/api/v1/auth/logout`          | Tersedia |
 | GET    | `/api/v1/auth/me`              | Tersedia |
 | POST   | `/api/v1/auth/forgot-password` | Tersedia |
@@ -461,6 +462,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | F11  | Bulk approve/reject registrasi                 | Selesai               |
 | F12  | Duplikasi event                                | Selesai               |
 | F13  | Sertifikat event dan verifikasi publik         | Selesai               |
+| F14  | Perubahan password dan keamanan akun           | Selesai               |
 
 ## Belum termasuk MVP
 

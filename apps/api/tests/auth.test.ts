@@ -9,6 +9,7 @@ import { auditLogs, users } from '../src/db/schema';
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const userEmail = `phase1-${suffix}@example.com`;
 const userPassword = 'password-12345';
+const newUserPassword = 'new-password-12345';
 
 const userAgent = request.agent(app);
 const adminAgent = request.agent(app);
@@ -130,6 +131,46 @@ describe('auth and moderation', () => {
     expect(Number(auditRows[0]?.count ?? 0)).toBeGreaterThan(0);
   });
 
+  it.skipIf(!hasSuperAdmin)('changes the password and revokes other sessions', async () => {
+    const otherAgent = request.agent(app);
+    const otherLogin = await otherAgent.post('/api/v1/auth/login').send({
+      email: userEmail,
+      password: userPassword,
+    });
+    expect(otherLogin.status).toBe(200);
+
+    const wrongCurrent = await userAgent.post('/api/v1/auth/change-password').send({
+      currentPassword: 'password-salah',
+      newPassword: newUserPassword,
+    });
+    expect(wrongCurrent.status).toBe(400);
+    expect(wrongCurrent.body.error.code).toBe('INVALID_CURRENT_PASSWORD');
+
+    const change = await userAgent.post('/api/v1/auth/change-password').send({
+      currentPassword: userPassword,
+      newPassword: newUserPassword,
+    });
+    expect(change.status).toBe(200);
+
+    const currentSession = await userAgent.get('/api/v1/auth/me');
+    expect(currentSession.body.data.user).not.toBeNull();
+
+    const otherSession = await otherAgent.get('/api/v1/auth/me');
+    expect(otherSession.body.data.user).toBeNull();
+
+    const oldLogin = await request(app).post('/api/v1/auth/login').send({
+      email: userEmail,
+      password: userPassword,
+    });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app).post('/api/v1/auth/login').send({
+      email: userEmail,
+      password: newUserPassword,
+    });
+    expect(newLogin.status).toBe(200);
+  });
+
   it.skipIf(!hasSuperAdmin)(
     'suspends an approved account, revokes sessions, and records reason',
     async () => {
@@ -151,7 +192,7 @@ describe('auth and moderation', () => {
 
       const login = await request(app).post('/api/v1/auth/login').send({
         email: userEmail,
-        password: userPassword,
+        password: newUserPassword,
       });
 
       expect(login.status).toBe(200);

@@ -29,6 +29,13 @@ export const loginRequestSchema = z.object({
   password: z.string().min(1),
 });
 
+export const changePasswordRequestSchema = z.object({
+  currentPassword: z.string().min(1, 'Password saat ini wajib diisi.'),
+  newPassword: z.string().min(10, 'Password minimal 10 karakter.').max(128),
+});
+
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
 export const forgotPasswordRequestSchema = z.object({

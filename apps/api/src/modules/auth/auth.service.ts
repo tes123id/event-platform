@@ -1,6 +1,7 @@
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 import type {
   AuthUser,
+  ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
@@ -248,6 +249,76 @@ export async function resetPassword(input: ResetPasswordRequest, request: Reques
       entityId: row.user.id,
       action: 'user.password_reset',
       afterData: { sessionsRevoked: true },
+      ip: request.ip ?? null,
+      userAgent: request.get('user-agent') ?? null,
+    });
+  });
+}
+
+export async function changePassword(
+  actor: AuthUser,
+  input: ChangePasswordRequest,
+  currentSessionToken: string | undefined,
+  request: Request,
+): Promise<void> {
+  const rows = await db.select().from(users).where(eq(users.id, actor.id)).limit(1);
+  const user = rows[0];
+
+  if (!user) {
+    throw new UnauthorizedError();
+  }
+
+  const validCurrentPassword = await verifyPassword(user.passwordHash, input.currentPassword);
+  if (!validCurrentPassword) {
+    throw new AppError(400, 'INVALID_CURRENT_PASSWORD', 'Password saat ini salah.');
+  }
+
+  if (await verifyPassword(user.passwordHash, input.newPassword)) {
+    throw new AppError(
+      400,
+      'PASSWORD_UNCHANGED',
+      'Password baru harus berbeda dari password saat ini.',
+    );
+  }
+
+  const passwordHash = await hashPassword(input.newPassword);
+  const now = new Date();
+  const currentTokenHash = currentSessionToken ? sha256Hex(currentSessionToken) : null;
+  const sessionConditions = [eq(authSessions.userId, user.id), isNull(authSessions.revokedAt)];
+
+  if (currentTokenHash) {
+    sessionConditions.push(ne(authSessions.tokenHash, currentTokenHash));
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({
+        passwordHash,
+        mustChangePassword: false,
+        updatedAt: now,
+      })
+      .where(eq(users.id, user.id));
+
+    await tx
+      .update(authSessions)
+      .set({ revokedAt: now })
+      .where(and(...sessionConditions));
+
+    await tx
+      .delete(passwordResetTokens)
+      .where(and(eq(passwordResetTokens.userId, user.id), isNull(passwordResetTokens.usedAt)));
+
+    await tx.insert(auditLogs).values({
+      actorId: user.id,
+      organizationId: null,
+      entityType: 'user',
+      entityId: user.id,
+      action: 'user.password_change',
+      afterData: {
+        keptCurrentSession: Boolean(currentTokenHash),
+        sessionsRevoked: true,
+      },
       ip: request.ip ?? null,
       userAgent: request.get('user-agent') ?? null,
     });

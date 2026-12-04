@@ -8,7 +8,7 @@
 **Basis:** PRD Event Management Platform v1.0  
 **Target:** MVP siap UAT dalam 10 minggu kerja + 2 minggu buffer
 
-> **Status implementasi (4 Desember 2026):** Fase 0–13 selesai. Fase 9–11 mencakup email transaksional, notifikasi in-app, dan bulk registration actions; Fase 12 mencakup duplikasi event; Fase 13 mencakup sertifikat event dengan verifikasi publik dan cetak PDF. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
+> **Status implementasi (4 Desember 2026):** Fase 0–14 selesai. Fase 9–11 mencakup email transaksional, notifikasi in-app, dan bulk registration actions; Fase 12–13 mencakup duplikasi event dan sertifikat; Fase 14 mencakup perubahan password dan keamanan akun. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
 ---
 
@@ -51,7 +51,7 @@ Arsitektur yang direkomendasikan adalah **modular monolith**: satu API Express, 
 |---|---|
 | Modul MVP | 14 |
 | Acceptance criteria | 24 (AC-01 s.d. AC-24) |
-| Fase pengembangan | 14 fase (F0–F13), termasuk hardening, notifikasi, bulk actions, duplikasi event, dan sertifikat |
+| Fase pengembangan | 15 fase (F0–F14), termasuk hardening, notifikasi, bulk actions, duplikasi event, sertifikat, dan keamanan akun |
 | Estimasi | 10 minggu kerja, 2 minggu buffer |
 | Asumsi tim | 1 backend, 1 frontend, 1 fullstack/QA, desain & PM part-time |
 | Estimasi effort | ±115–130 person-days |
@@ -1503,6 +1503,7 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 | F11 | Pasca-MVP | Bulk registration actions | Approve/reject beberapa registrasi pending sekaligus | Enhancement |
 | F12 | Pasca-MVP | Duplikasi event | Salin event, sesi, custom field, dan pengaturan sebagai draft | Enhancement |
 | F13 | Pasca-MVP | Sertifikat event | Penerbitan berbasis kehadiran, verifikasi publik, cetak PDF, revoke | Enhancement |
+| F14 | Pasca-MVP | Keamanan akun | Ubah password dengan verifikasi password lama dan pencabutan sesi lain | Enhancement |
 | Buffer | 11–12 | UAT & bug fixing | Sign-off dan production launch | — |
 
 ### 9.3 Detail per fase
@@ -1924,6 +1925,33 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 - Issuance hanya untuk peserta eligible.
 - Verifikasi publik dan status revoked.
 - Revoke dengan alasan tercatat.
+
+#### F14 — Perubahan password dan keamanan akun (pasca-MVP)
+
+**Status: selesai.** Pengguna dapat mengganti password dari halaman Profil dan keamanan.
+
+**Backend**
+
+- Endpoint `POST /auth/change-password` dengan verifikasi password saat ini.
+- Validasi password baru minimal 10 karakter dan berbeda dari password lama.
+- Rate limit percobaan perubahan password.
+- Sesi lain dicabut otomatis; sesi perangkat saat ini dipertahankan.
+- Token reset password yang belum terpakai dihapus.
+- Audit log `user.password_change`.
+
+**Frontend**
+
+- Form ubah password pada halaman **Profil dan keamanan**.
+- Validasi konfirmasi password dan panjang minimum.
+- Pesan sukses dan error.
+- Menu **Pengaturan** dihapus dari dropdown akun.
+
+**Test**
+
+- Password lama salah ditolak.
+- Password berhasil diubah.
+- Sesi lain tidak berlaku.
+- Login dengan password lama gagal dan password baru berhasil.
 
 ### 9.4 Contoh kalender
 

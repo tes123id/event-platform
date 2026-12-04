@@ -1,14 +1,22 @@
 import { Router } from 'express';
 import {
+  changePasswordRequestSchema,
   forgotPasswordRequestSchema,
   loginRequestSchema,
   registerRequestSchema,
   resetPasswordRequestSchema,
 } from '@event-platform/shared';
 import { asyncHandler } from '../../middlewares/async-handler';
-import { forgotPasswordLimiter, loginLimiter, registerLimiter } from '../../middlewares/rate-limit';
+import { requireAuth } from '../../middlewares/auth';
+import {
+  changePasswordLimiter,
+  forgotPasswordLimiter,
+  loginLimiter,
+  registerLimiter,
+} from '../../middlewares/rate-limit';
 import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from '../../lib/cookies';
 import {
+  changePassword,
   loginUser,
   registerUser,
   requestPasswordReset,
@@ -92,6 +100,28 @@ authRouter.post(
       success: true,
       data: {
         message: 'Password berhasil diperbarui. Silakan login dengan password baru.',
+      },
+    });
+  }),
+);
+
+authRouter.post(
+  '/change-password',
+  requireAuth,
+  changePasswordLimiter,
+  asyncHandler(async (req, res) => {
+    const input = changePasswordRequestSchema.parse(req.body);
+    await changePassword(
+      req.user!,
+      input,
+      getToken(req.cookies as Record<string, unknown> | undefined),
+      req,
+    );
+
+    res.json({
+      success: true,
+      data: {
+        message: 'Password berhasil diperbarui. Sesi lain telah dikeluarkan.',
       },
     });
   }),

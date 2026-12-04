@@ -5,7 +5,6 @@ import {
   LogOut,
   Menu,
   Search,
-  Settings,
   ShieldCheck,
   UserCircle2,
   X,
@@ -388,12 +387,6 @@ export function AppShell({
                       to="/app/profile"
                       icon={UserCircle2}
                       label="Profil dan keamanan"
-                      onClick={() => setAccountOpen(false)}
-                    />
-                    <AccountLink
-                      to={variant === 'admin' ? '/admin/settings' : '/app/settings'}
-                      icon={Settings}
-                      label="Pengaturan"
                       onClick={() => setAccountOpen(false)}
                     />
                     {user?.isSuperAdmin ? (
