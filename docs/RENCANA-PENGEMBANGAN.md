@@ -8,7 +8,7 @@
 **Basis:** PRD Event Management Platform v1.0  
 **Target:** MVP siap UAT dalam 10 minggu kerja + 2 minggu buffer
 
-> **Status implementasi (4 Desember 2026):** Fase 0–8 selesai. Fase 9 (notifikasi email transaksional untuk undangan, registrasi, tiket, dan keputusan registrasi) selesai pada level development. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
+> **Status implementasi (4 Desember 2026):** Fase 0–10 selesai. Fase 9 mencakup email transaksional; Fase 10 mencakup notifikasi in-app dengan notification bell, unread count, dan tandai dibaca. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
 ---
 
@@ -51,7 +51,7 @@ Arsitektur yang direkomendasikan adalah **modular monolith**: satu API Express, 
 |---|---|
 | Modul MVP | 14 |
 | Acceptance criteria | 24 (AC-01 s.d. AC-24) |
-| Fase pengembangan | 10 fase (F0–F9), termasuk hardening di F8 dan email transaksional di F9 |
+| Fase pengembangan | 11 fase (F0–F10), termasuk hardening, email transaksional, dan notifikasi in-app |
 | Estimasi | 10 minggu kerja, 2 minggu buffer |
 | Asumsi tim | 1 backend, 1 frontend, 1 fullstack/QA, desain & PM part-time |
 | Estimasi effort | ±115–130 person-days |
@@ -1499,6 +1499,7 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 | F7 | 9 | Dashboard, laporan, audit | Dashboard user/admin, report, export, audit UI | AC-20–23 |
 | F8 | 10 | Hardening & launch | Security, load test, E2E, backup/restore, deploy | Semua AC |
 | F9 | Pasca-MVP | Notifikasi email transaksional | Undangan, registrasi, tiket, dan keputusan registrasi via SMTP | Enhancement |
+| F10 | Pasca-MVP | Notifikasi in-app | Bell, unread count, daftar notifikasi, tandai dibaca | Enhancement |
 | Buffer | 11–12 | UAT & bug fixing | Sign-off dan production launch | — |
 
 ### 9.3 Detail per fase
@@ -1817,6 +1818,32 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 
 - Mailpit tersedia di Docker Compose untuk development.
 - Runbook mencakup troubleshooting email transaksional.
+
+#### F10 — Notifikasi in-app (pasca-MVP)
+
+**Status: selesai pada level development.** Notification bell menampilkan unread count dan daftar aktivitas terbaru. Notifikasi dibuat secara best-effort sehingga kegagalan pencatatan tidak menggagalkan aksi utama.
+
+**Backend**
+
+- Endpoint `GET /notifications`, `POST /notifications/:id/read`, dan `POST /notifications/read-all`.
+- Notifikasi untuk undangan organisasi yang ditujukan ke pengguna yang sudah memiliki akun.
+- Notifikasi untuk pengundang saat undangan diterima.
+- Notifikasi untuk staff saat ditugaskan ke event.
+- Payload notifikasi berisi judul, pesan, dan URL tujuan.
+- Isolasi per pengguna dan unread count.
+
+**Frontend**
+
+- Bell di topbar dengan badge jumlah belum dibaca.
+- Dropdown notifikasi dengan status baca, waktu relatif, dan navigasi ke halaman terkait.
+- Aksi tandai satu atau semua notifikasi sebagai dibaca.
+- Polling ringan setiap 30 detik.
+
+**Test**
+
+- Notifikasi undangan diterima sebelum dan sesudah accept.
+- Notifikasi penugasan event staff.
+- Mark read dan mark all read menurunkan unread count.
 
 ### 9.4 Contoh kalender
 

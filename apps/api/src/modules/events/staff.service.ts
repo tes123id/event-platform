@@ -19,6 +19,7 @@ import {
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
 import { ensureEventWritable, eventAuditValues, type EventAccess } from './event.service';
+import { createNotification } from '../notifications/notification.service';
 import { toEventStaff } from './event.mappers';
 
 type StaffRow = typeof eventStaff.$inferSelect;
@@ -239,6 +240,15 @@ export async function assignEventStaff(
     .where(eq(users.id, created.userId))
     .limit(1);
   const user = userRows[0];
+
+  const roleName = created.roleKey === 'checkin_operator' ? 'Check-in Operator' : 'Event Staff';
+  await createNotification({
+    userId: created.userId,
+    type: 'event.staff.assigned',
+    title: 'Ditugaskan ke event',
+    message: `Anda ditugaskan sebagai ${roleName} pada event ${access.event.name}.`,
+    url: `/app/events/${access.event.id}`,
+  });
 
   return toEventStaff(
     created,

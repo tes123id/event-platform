@@ -163,6 +163,37 @@ describe('organizations, members, invitations, and tenant isolation', () => {
     const detail = await managerAgent.get(`/api/v1/organizations/${organizationId}`);
     expect(detail.status).toBe(200);
     expect(detail.body.data.organization.membership.roleKey).toBe('org_manager');
+
+    const managerNotifications = await managerAgent.get('/api/v1/notifications');
+    expect(managerNotifications.status).toBe(200);
+    const invitationNotification = managerNotifications.body.data.items.find(
+      (notification: { type: string }) => notification.type === 'organization.invitation.received',
+    );
+    expect(invitationNotification).toMatchObject({
+      type: 'organization.invitation.received',
+      readAt: null,
+      url: expect.stringContaining('/invitations/'),
+    });
+    expect(managerNotifications.body.data.unreadCount).toBeGreaterThan(0);
+
+    const ownerNotifications = await ownerAgent.get('/api/v1/notifications');
+    expect(ownerNotifications.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'organization.invitation.accepted' }),
+      ]),
+    );
+
+    const markRead = await managerAgent.post(
+      `/api/v1/notifications/${invitationNotification.id}/read`,
+    );
+    expect(markRead.status).toBe(200);
+    expect(markRead.body.data.notification.readAt).toBeTruthy();
+
+    const markAll = await managerAgent.post('/api/v1/notifications/read-all');
+    expect(markAll.status).toBe(200);
+
+    const afterRead = await managerAgent.get('/api/v1/notifications');
+    expect(afterRead.body.data.unreadCount).toBe(0);
   });
 
   it('lets the owner view members while a manager cannot manage them', async () => {

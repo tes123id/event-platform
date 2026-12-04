@@ -178,6 +178,17 @@ describe('events, sessions, staff, public pages, and status job', () => {
 
     expect(assignment.status).toBe(201);
 
+    const notifications = await staffAgent.get('/api/v1/notifications');
+    expect(notifications.status).toBe(200);
+    expect(notifications.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'event.staff.assigned',
+          url: `/app/events/${eventId}`,
+        }),
+      ]),
+    );
+
     const view = await staffAgent.get(`/api/v1/events/${eventId}`);
     expect(view.status).toBe(200);
     expect(view.body.data.event.permissions).toEqual(

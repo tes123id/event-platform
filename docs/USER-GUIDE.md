@@ -37,6 +37,16 @@ Sidebar berubah mengikuti konteks:
 - Peserta menerima email saat registrasi publik dibuat, saat registrasi disetujui/ditolak/dibatalkan, dan saat tiket diterbitkan ulang.
 - Jika SMTP belum aktif, email tidak dikirim; tautan undangan dan tiket tetap tersedia di aplikasi.
 
+### Notifikasi in-app
+
+- Ikon lonceng di topbar menampilkan jumlah notifikasi yang belum dibaca.
+- Notifikasi muncul saat:
+  - Anda diundang ke organisasi,
+  - undangan yang Anda kirim diterima,
+  - Anda ditugaskan ke sebuah event.
+- Klik notifikasi untuk membuka halaman terkait dan menandainya sudah dibaca.
+- Gunakan **Tandai semua** untuk membersihkan seluruh unread count.
+
 ## 3. Registrasi publik
 
 - Peserta membuka halaman event lalu memilih **Daftar Sekarang**.

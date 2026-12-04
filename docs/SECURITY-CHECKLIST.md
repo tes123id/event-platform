@@ -31,7 +31,7 @@ Cakupan: aplikasi web, API, autentikasi, tenant isolation, QR, upload/import, ex
 3. SMTP bergantung pada konfigurasi operator; tanpa SMTP, email transaksional tidak terkirim dan tautan undangan/tiket hanya tersedia di aplikasi.
 4. Rate limit berbasis memori proses; untuk multi-instance gunakan Redis store.
 5. Belum ada WAF/anti-bot di depan endpoint publik.
-6. Notifikasi WhatsApp dan in-app di luar MVP; email transaksional tersedia melalui SMTP.
+6. Notifikasi WhatsApp otomatis di luar MVP; notifikasi in-app dan email transaksional tersedia.
 
 ## Checklist sebelum go-live
 

@@ -1,5 +1,4 @@
 import {
-  Bell,
   Building2,
   ChevronDown,
   LayoutDashboard,
@@ -16,6 +15,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Logo } from '../../components/ui/Logo';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { DashboardContextSwitcher } from '../../features/dashboard/components/DashboardContextSwitcher';
+import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 import { GlobalSearchDialog } from '../../features/search/components/GlobalSearchDialog';
 import { cn } from '../../lib/cn';
 
@@ -338,14 +338,7 @@ export function AppShell({
                 /
               </kbd>
             </button>
-            <button
-              type="button"
-              className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-              aria-label="Notifikasi"
-            >
-              <Bell className="size-5" />
-              <span className="absolute right-2 top-2 size-1.5 rounded-full bg-brand-500 ring-2 ring-white" />
-            </button>
+            <NotificationBell />
             <div ref={accountRef} className="relative ml-1">
               <button
                 type="button"

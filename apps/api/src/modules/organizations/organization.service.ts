@@ -27,6 +27,7 @@ import {
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../lib/app-error';
 import { generateOpaqueToken, sha256Hex, verifyPassword } from '../../lib/crypto';
 import { sendOrganizationInvitationEmail } from '../../lib/mailer';
+import { createNotification } from '../notifications/notification.service';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -598,6 +599,16 @@ export async function inviteOrganizationMember(
     expiresAt,
   });
 
+  if (targetUser) {
+    await createNotification({
+      userId: targetUser.id,
+      type: 'organization.invitation.received',
+      title: 'Undangan organisasi',
+      message: `${actor.name} mengundang Anda bergabung dengan ${access.organization.name}.`,
+      url: `/invitations/${token}`,
+    });
+  }
+
   return {
     invitation: toOrganizationInvitation({
       ...invitation,
@@ -713,6 +724,7 @@ export async function acceptOrganizationInvitation(
       expiresAt: organizationInvitations.expiresAt,
       acceptedAt: organizationInvitations.acceptedAt,
       revokedAt: organizationInvitations.revokedAt,
+      invitedBy: organizationInvitations.invitedBy,
       organizationStatus: organizations.status,
       organizationName: organizations.name,
       organizationSlug: organizations.slug,
@@ -804,6 +816,16 @@ export async function acceptOrganizationInvitation(
       }),
     );
   });
+
+  if (invitation.invitedBy && invitation.invitedBy !== actor.id) {
+    await createNotification({
+      userId: invitation.invitedBy,
+      type: 'organization.invitation.accepted',
+      title: 'Undangan diterima',
+      message: `${actor.name} menerima undangan bergabung dengan ${invitation.organizationName}.`,
+      url: `/app/organizations/${invitation.organizationId}`,
+    });
+  }
 
   return getOrganizationDetail(actor.id, invitation.organizationId);
 }

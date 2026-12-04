@@ -2,7 +2,7 @@
 
 Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code, check-in, dan laporan.
 
-**Status saat ini:** Fase 9 — notifikasi email transaksional (undangan organisasi, registrasi publik, tiket, dan keputusan registrasi) sudah tersedia. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
+**Status saat ini:** Fase 10 — notifikasi in-app (bell, unread count, daftar aktivitas, tandai dibaca) sudah tersedia, melengkapi email transaksional pada Fase 9. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
 
 Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/event di topbar, sidebar kontekstual workspace/event, check-in manual langsung dari sidebar, laporan mengikuti event aktif, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
 
@@ -262,6 +262,16 @@ Pencarian global mengembalikan organisasi, event, peserta, dan pengguna (super a
 
 Tenant guard memastikan non-member mendapat 404, dan permission organisasi diperiksa di backend.
 
+### Notifikasi
+
+| Method | Endpoint                                     | Status   |
+| ------ | -------------------------------------------- | -------- |
+| GET    | `/api/v1/notifications`                      | Tersedia |
+| POST   | `/api/v1/notifications/:notificationId/read` | Tersedia |
+| POST   | `/api/v1/notifications/read-all`             | Tersedia |
+
+Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai oleh notification bell.
+
 ### Events, sessions, staff, dan custom fields
 
 | Method | Endpoint                                              | Status   |
@@ -430,10 +440,11 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | F7   | Dashboard, laporan, audit, export              | Selesai               |
 | F8   | Hardening, UAT, deployment                     | Selesai (development) |
 | F9   | Notifikasi email transaksional                 | Selesai               |
+| F10  | Notifikasi in-app dan notification bell        | Selesai               |
 
 ## Belum termasuk MVP
 
-- Notifikasi WhatsApp otomatis dan notifikasi in-app.
+- Notifikasi WhatsApp otomatis dan preferensi notifikasi.
 - External penetration test dan WAF/anti-bot.
 - Sertifikat event dan pembayaran (di luar scope PRD MVP).
 - Multi-instance rate limit store (Redis) dan object storage S3 untuk upload production.

@@ -3,6 +3,7 @@ export * from './admin';
 export * from './auth';
 export * from './constants';
 export * from './events';
+export * from './notifications';
 export * from './organizations';
 export * from './permissions';
 export * from './registrations';

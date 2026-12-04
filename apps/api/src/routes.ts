@@ -8,6 +8,7 @@ import { organizationEventRouter } from './modules/events/organization-event.rou
 import { publicEventRouter } from './modules/events/public-event.routes';
 import { invitationRouter } from './modules/organizations/invitation.routes';
 import { organizationRouter } from './modules/organizations/organization.routes';
+import { notificationRouter } from './modules/notifications/notification.routes';
 import { eventRegistrationRouter } from './modules/registrations/event-registration.routes';
 import { publicTicketRouter } from './modules/registrations/public-ticket.routes';
 import { eventReportRouter } from './modules/reports/event-report.routes';
@@ -30,6 +31,7 @@ apiRouter.get('/', (_req, res) => {
 
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/attendance', attendanceRouter);
+apiRouter.use('/notifications', notificationRouter);
 apiRouter.use('/search', searchRouter);
 apiRouter.use('/public', publicEventRouter);
 apiRouter.use('/public/tickets', publicTicketRouter);
