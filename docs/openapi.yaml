@@ -1,15 +1,14 @@
 openapi: 3.1.0
 info:
   title: Event Management Platform API
-  version: 0.8.1
+  version: 0.9.0
   description: |
-    Kontrak API Fase 7. Sudah mencakup health, autentikasi, moderasi akun,
-    organisasi, anggota, undangan, event, sesi, staff event, custom fields,
-    peserta, registrasi manual, import CSV/XLSX, open registration publik,
-    status lookup, QR tiket, katalog publik, attendance, dashboard analitik,
-    laporan event, audit log, export CSV/XLSX, pencarian global, serta status
-    event otomatis. Hardening dan deployment lanjutan akan ditambahkan pada
-    fase berikutnya.
+    Kontrak API final MVP (Fase 0–8). Mencakup health, autentikasi, reset
+    password, moderasi akun/organisasi, organisasi, anggota, undangan, event,
+    sesi, staff, custom fields, peserta, registrasi manual, import CSV/XLSX,
+    open registration, status lookup, QR tiket, katalog publik, attendance,
+    dashboard analitik, laporan event, audit log, export CSV/XLSX, pencarian
+    global, admin monitoring, system settings, dan status event otomatis.
 
     Semua respons menggunakan envelope `success/data` atau `success/error`.
     Autentikasi memakai cookie session `emp_session` (HttpOnly).
@@ -188,6 +187,73 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeEnvelope'
+  /api/v1/auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Meminta tautan reset password
+      operationId: forgotPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Respons generik (tidak membocorkan keberadaan akun)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Reset password dengan token
+      operationId: resetPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  minLength: 10
+      responses:
+        '200':
+          description: Password diperbarui dan sesi lama dicabut
+        '400':
+          description: Token tidak valid/kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/search:
     get:
       tags: [Search]
@@ -1900,6 +1966,145 @@ paths:
               schema:
                 type: string
                 format: binary
+  /api/v1/admin/organizations:
+    get:
+      tags: [Admin]
+      summary: Daftar organisasi platform
+      operationId: listAdminOrganizations
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [active, suspended, archived]
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Daftar organisasi dengan metrik
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            status:
+                              type: string
+                            memberCount:
+                              type: integer
+                            eventCount:
+                              type: integer
+                            registrationCount:
+                              type: integer
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+  /api/v1/admin/organizations/{id}/suspend:
+    post:
+      tags: [Admin]
+      summary: Tangguhkan organisasi
+      operationId: suspendAdminOrganization
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationReasonRequest'
+      responses:
+        '200':
+          description: Organisasi ditangguhkan
+        '422':
+          description: Alasan tidak valid
+  /api/v1/admin/organizations/{id}/reactivate:
+    post:
+      tags: [Admin]
+      summary: Aktifkan kembali organisasi
+      operationId: reactivateAdminOrganization
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Organisasi aktif kembali
+  /api/v1/admin/events:
+    get:
+      tags: [Admin]
+      summary: Daftar event platform
+      operationId: listAdminEvents
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [draft, published, ongoing, completed, cancelled, archived]
+        - in: query
+          name: organizationId
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Daftar event dengan metrik registrasi/kehadiran
+  /api/v1/admin/settings:
+    get:
+      tags: [Admin]
+      summary: Pengaturan platform
+      operationId: getPlatformSettings
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Pengaturan platform saat ini
+    patch:
+      tags: [Admin]
+      summary: Mengubah pengaturan platform
+      operationId: updatePlatformSettings
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformSettings'
+      responses:
+        '200':
+          description: Pengaturan tersimpan dan audit dicatat
   /api/v1/admin/users:
     get:
       tags: [Admin]
@@ -4331,6 +4536,19 @@ components:
                 $ref: '#/components/schemas/AuthUser'
         meta:
           $ref: '#/components/schemas/PaginationMeta'
+    PlatformSettings:
+      type: object
+      required: [platformName, supportEmail, defaultEventTimezone, registrationEnabled]
+      properties:
+        platformName:
+          type: string
+        supportEmail:
+          type: string
+          format: email
+        defaultEventTimezone:
+          type: string
+        registrationEnabled:
+          type: boolean
     AdminDashboard:
       type: object
       required:

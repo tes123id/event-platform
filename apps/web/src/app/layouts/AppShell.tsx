@@ -159,11 +159,12 @@ export function AppShell({ navItems, variant, children }: AppShellProps) {
         <div className="border-t border-slate-100 p-4">
           <div className="rounded-xl bg-slate-900 p-4 text-white">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-300">
-              Fase 7
+              Fase 8
             </p>
-            <p className="mt-1 text-sm font-medium">Dashboard dan laporan</p>
+            <p className="mt-1 text-sm font-medium">MVP siap UAT</p>
             <p className="mt-1 text-xs leading-5 text-slate-400">
-              Dashboard analitik, laporan event, audit log, dan export CSV/XLSX sudah aktif.
+              Hardening, dokumentasi, deployment artifacts, admin monitoring, dan reset password
+              sudah tersedia.
             </p>
           </div>
           <button

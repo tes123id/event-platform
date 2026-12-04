@@ -84,7 +84,7 @@ export function HomePage() {
         <div className="relative mx-auto grid max-w-7xl gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:pb-24">
           <div>
             <Badge variant="brand" dot>
-              Fondasi MVP · Fase 7
+              Fondasi MVP · Fase 8
             </Badge>
             <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
               Kelola event dan kehadiran dalam{' '}
@@ -291,11 +291,11 @@ export function HomePage() {
             <div className="max-w-2xl">
               <Badge variant="brand">Roadmap 10 minggu</Badge>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-                Laporan event sudah tersedia.
+                MVP siap untuk UAT.
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Fase 7 — dashboard analitik, laporan kehadiran, audit log, dan export CSV/XLSX sudah
-                aktif. Berikutnya hardening dan deployment.
+                Fase 8 — hardening, dokumentasi operasional, deployment, admin monitoring, dan reset
+                password sudah tersedia. Deployment production memerlukan konfigurasi infrastruktur.
               </p>
             </div>
             <Link to="/app" className={buttonClasses({ size: 'lg' })}>

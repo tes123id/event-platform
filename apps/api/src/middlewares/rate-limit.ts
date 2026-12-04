@@ -30,6 +30,12 @@ export const registerLimiter = rateLimit({
   ...jsonRateLimit('Terlalu banyak pendaftaran. Silakan coba lagi nanti.'),
 });
 
+export const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 5,
+  ...jsonRateLimit('Terlalu banyak permintaan reset password. Silakan coba lagi nanti.'),
+});
+
 export const publicRegistrationLimiter = rateLimit({
   windowMs: 60 * 60_000,
   limit: 20,

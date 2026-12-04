@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+**/node_modules
+**/dist
+**/build
+**/.dart_tool
+apps/mobile
+coverage
+uploads
+tmp
+*.log
+.env
+.env.*
+!.env.example

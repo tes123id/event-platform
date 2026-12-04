@@ -30,6 +30,19 @@ export const loginRequestSchema = z.object({
 
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
+export const forgotPasswordRequestSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+});
+
+export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
+
+export const resetPasswordRequestSchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  password: z.string().min(10, 'Password minimal 10 karakter.').max(128),
+});
+
+export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
+
 export const authResponseSchema = z.object({
   user: authUserSchema,
 });

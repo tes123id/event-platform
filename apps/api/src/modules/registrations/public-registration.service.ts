@@ -23,6 +23,7 @@ import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
 import { generateQrPayload, getActiveTicketUrl } from './qr.service';
 import { validateAnswers } from './registration.service';
 import { eventAuditValues } from '../events/event.service';
+import { getPlatformSettings } from '../admin/platform-settings.service';
 
 type EventRow = typeof events.$inferSelect;
 
@@ -39,12 +40,16 @@ function registrationState(
   organizationStatus: typeof organizations.$inferSelect.status,
   registeredCount: number,
   now = new Date(),
+  publicRegistrationEnabled = true,
 ): PublicRegistrationState {
   let open = false;
   let state = 'closed';
   let message = 'Registrasi belum dibuka.';
 
-  if (organizationStatus !== 'active') {
+  if (!publicRegistrationEnabled) {
+    state = 'closed';
+    message = 'Registrasi publik sedang ditutup sementara oleh platform.';
+  } else if (organizationStatus !== 'active') {
     state = 'closed';
     message = 'Penyelenggara sedang tidak aktif.';
   } else if (event.visibility === 'private') {
@@ -125,7 +130,10 @@ export async function getPublicRegistrationForm(slug: string): Promise<PublicReg
     .where(and(eq(eventCustomFields.eventId, row.event.id), eq(eventCustomFields.isActive, true)))
     .orderBy(eventCustomFields.sortOrder);
 
-  const registeredCount = await countEventRegistrations(row.event.id);
+  const [registeredCount, platformSettings] = await Promise.all([
+    countEventRegistrations(row.event.id),
+    getPlatformSettings(),
+  ]);
 
   return {
     event: {
@@ -137,7 +145,13 @@ export async function getPublicRegistrationForm(slug: string): Promise<PublicReg
       endsAt: row.event.endsAt.toISOString(),
       locationName: row.event.locationName,
     },
-    registration: registrationState(row.event, row.organization.status, registeredCount),
+    registration: registrationState(
+      row.event,
+      row.organization.status,
+      registeredCount,
+      undefined,
+      platformSettings.registrationEnabled,
+    ),
     fields: fields.map((field) => ({
       id: field.id,
       eventId: field.eventId,
@@ -175,6 +189,7 @@ export async function registerPublicParticipant(
   }
 
   const answers = await validateAnswers(eventRef.id, input.answers);
+  const platformSettings = await getPlatformSettings();
   const normalizedEmail = input.email.toLowerCase();
   const normalizedPhone = normalizePhone(input.phone);
 
@@ -212,7 +227,13 @@ export async function registerPublicParticipant(
         ),
       );
     const currentCount = Number(currentCountRows[0]?.count ?? 0);
-    const state = registrationState(event, organization.status, currentCount, now);
+    const state = registrationState(
+      event,
+      organization.status,
+      currentCount,
+      now,
+      platformSettings.registrationEnabled,
+    );
 
     if (!state.open) {
       const code =

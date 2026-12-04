@@ -8,7 +8,7 @@
 **Basis:** PRD Event Management Platform v1.0  
 **Target:** MVP siap UAT dalam 10 minggu kerja + 2 minggu buffer
 
-> **Status implementasi (4 Desember 2026):** Fase 0 (fondasi), Fase 1 (auth dan moderasi), Fase 2 (organisasi dan tenant guard), Fase 3 (event, sesi, staff, public page, status otomatis), Fase 4 (peserta, registrasi manual, import, QR tiket), Fase 5 (open registration publik, status lookup), Fase 6 (attendance, scanner Flutter, verifikasi manual, koreksi), dan Fase 7 (dashboard analitik, laporan event, audit log, export CSV/XLSX) selesai. Fase berikutnya: hardening, UAT, dan deployment (F8).
+> **Status implementasi (4 Desember 2026):** Fase 0–7 selesai. Fase 8 (hardening, dokumentasi operasional, deployment artifacts, admin monitoring, system settings, reset password) selesai pada level development. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
 ---
 
@@ -1781,20 +1781,18 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 
 #### F8 — Hardening, UAT, deploy (Minggu 10)
 
-- Security review (OWASP checklist, auth, tenant, upload, headers).
-- Load test registrasi dan check-in.
-- Accessibility audit.
-- Full E2E.
-- Backup/restore drill.
-- Staging UAT dengan skenario PRD.
-- Bug fixing.
-- Production deployment.
-- Monitoring/alerting.
-- Dokumentasi: README, OpenAPI, ERD, runbook, user guide.
-- Training admin/operator.
-- Go/no-go review.
+**Status: development selesai; siap UAT staging.** Artefak deployment, runbook, security checklist, UAT checklist, backup/restore script, smoke test, dan load test tersedia. Deployment production dan sign-off eksternal belum dijalankan pada environment nyata.
 
-**Exit:** semua AC lulus, tidak ada critical/high security issue, backup restore terbukti, sign-off.
+- Security review checklist: `docs/SECURITY-CHECKLIST.md`.
+- Runbook, backup/restore, monitoring: `docs/RUNBOOK.md`.
+- Panduan pengguna: `docs/USER-GUIDE.md`.
+- UAT dan go/no-go: `docs/UAT.md`.
+- Dockerfile API/web, Nginx config, `docker-compose.prod.yml`.
+- Script backup, restore, smoke test, dan k6 load test.
+- Admin monitoring organisasi/event, system settings, reset password via SMTP.
+- Residual risk dan enhancement pasca-MVP didokumentasikan.
+
+**Exit:** semua AC lulus otomatis; UAT staging dan production go/no-go memerlukan sign-off manusia.
 
 ### 9.4 Contoh kalender
 

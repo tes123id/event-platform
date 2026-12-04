@@ -1,4 +1,4 @@
-import { ArrowRight, Info } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
@@ -18,7 +18,6 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const from = (location.state as LocationState | null)?.from ?? '/app';
@@ -42,7 +41,6 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setInfo(null);
     setIsSubmitting(true);
 
     try {
@@ -114,9 +112,7 @@ export function LoginPage() {
           <button
             type="button"
             className="font-medium text-brand-600 hover:text-brand-700"
-            onClick={() =>
-              setInfo('Reset password akan tersedia setelah integrasi email transaksional selesai.')
-            }
+            onClick={() => navigate('/forgot-password')}
           >
             Lupa password?
           </button>
@@ -133,13 +129,6 @@ export function LoginPage() {
             role="alert"
           >
             {error}
-          </div>
-        ) : null}
-
-        {info ? (
-          <div className="flex gap-2.5 rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-sm leading-6 text-sky-800">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <p>{info}</p>
           </div>
         ) : null}
       </form>

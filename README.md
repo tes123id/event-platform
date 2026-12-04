@@ -2,13 +2,17 @@
 
 Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code, check-in, dan laporan.
 
-**Status saat ini:** Fase 7 — dashboard analitik, laporan event (peserta, kehadiran, no-show), export CSV/XLSX, dashboard admin, dan audit log sudah aktif. Hardening, UAT, dan deployment menyusul pada fase berikutnya.
+**Status saat ini:** Fase 8 — hardening, dokumentasi operasional, deployment artifacts, admin monitoring, system settings, dan reset password sudah tersedia. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
 
 Peningkatan UX terbaru: pencarian global (`/`), menu akun, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
 
 - [Rencana pengembangan](docs/RENCANA-PENGEMBANGAN.md)
 - [ERD](docs/ERD.md)
 - [OpenAPI](docs/openapi.yaml)
+- [Runbook](docs/RUNBOOK.md)
+- [Panduan pengguna](docs/USER-GUIDE.md)
+- [Security checklist](docs/SECURITY-CHECKLIST.md)
+- [UAT](docs/UAT.md)
 - [PRD](PRD-Event-Management-Platform.md)
 
 ## Stack
@@ -71,6 +75,14 @@ Jika memakai Docker Compose, gunakan:
 
 ```env
 DATABASE_URL=postgresql://event_platform:event_platform@localhost:5432/event_platform
+```
+
+Untuk reset password melalui Mailpit lokal:
+
+```env
+SMTP_HOST=localhost
+SMTP_PORT=1025
+SMTP_FROM=EventPlatform <no-reply@eventplatform.id>
 ```
 
 ### 3. Database
@@ -156,6 +168,29 @@ flutter test
 | `pnpm db:seed`     | Seed permission, role, kategori, super admin |
 | `pnpm db:studio`   | Drizzle Studio                               |
 
+## Deployment production
+
+```bash
+cp .env.production.example .env.production
+# isi secret, domain, dan SMTP
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+```
+
+API menjalankan migration saat start. Seed pertama:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml exec api node dist/db/seed.js
+```
+
+Smoke test dan backup:
+
+```bash
+BASE_URL=https://domain-anda ./scripts/smoke-test.sh
+DATABASE_URL=postgresql://... ./scripts/backup-db.sh
+```
+
+Detail operasional ada di [RUNBOOK](docs/RUNBOOK.md). Load test katalog menggunakan [scripts/load-test.js](scripts/load-test.js) dengan k6.
+
 ## Database
 
 Schema awal mencakup 28 tabel:
@@ -189,12 +224,14 @@ Lihat [ERD](docs/ERD.md) untuk detail relasi.
 
 ### Auth
 
-| Method | Endpoint                | Status   |
-| ------ | ----------------------- | -------- |
-| POST   | `/api/v1/auth/register` | Tersedia |
-| POST   | `/api/v1/auth/login`    | Tersedia |
-| POST   | `/api/v1/auth/logout`   | Tersedia |
-| GET    | `/api/v1/auth/me`       | Tersedia |
+| Method | Endpoint                       | Status   |
+| ------ | ------------------------------ | -------- |
+| POST   | `/api/v1/auth/register`        | Tersedia |
+| POST   | `/api/v1/auth/login`           | Tersedia |
+| POST   | `/api/v1/auth/logout`          | Tersedia |
+| GET    | `/api/v1/auth/me`              | Tersedia |
+| POST   | `/api/v1/auth/forgot-password` | Tersedia |
+| POST   | `/api/v1/auth/reset-password`  | Tersedia |
 
 Cookie session: `emp_session` (`HttpOnly`, `SameSite=Lax`, `Secure` di produksi). Akun baru berstatus `pending` dan hanya bisa melihat status sampai disetujui admin.
 
@@ -324,15 +361,21 @@ Event public dan unlisted dapat diakses lewat slug; private tidak memiliki halam
 
 ### Admin
 
-| Method | Endpoint                             | Status   |
-| ------ | ------------------------------------ | -------- |
-| GET    | `/api/v1/admin/dashboard`            | Tersedia |
-| GET    | `/api/v1/admin/users`                | Tersedia |
-| GET    | `/api/v1/admin/users/:id`            | Tersedia |
-| POST   | `/api/v1/admin/users/:id/approve`    | Tersedia |
-| POST   | `/api/v1/admin/users/:id/reject`     | Tersedia |
-| POST   | `/api/v1/admin/users/:id/suspend`    | Tersedia |
-| POST   | `/api/v1/admin/users/:id/reactivate` | Tersedia |
+| Method | Endpoint                                     | Status   |
+| ------ | -------------------------------------------- | -------- |
+| GET    | `/api/v1/admin/dashboard`                    | Tersedia |
+| GET    | `/api/v1/admin/users`                        | Tersedia |
+| GET    | `/api/v1/admin/users/:id`                    | Tersedia |
+| POST   | `/api/v1/admin/users/:id/approve`            | Tersedia |
+| POST   | `/api/v1/admin/users/:id/reject`             | Tersedia |
+| POST   | `/api/v1/admin/users/:id/suspend`            | Tersedia |
+| POST   | `/api/v1/admin/users/:id/reactivate`         | Tersedia |
+| GET    | `/api/v1/admin/organizations`                | Tersedia |
+| POST   | `/api/v1/admin/organizations/:id/suspend`    | Tersedia |
+| POST   | `/api/v1/admin/organizations/:id/reactivate` | Tersedia |
+| GET    | `/api/v1/admin/events`                       | Tersedia |
+| GET    | `/api/v1/admin/settings`                     | Tersedia |
+| PATCH  | `/api/v1/admin/settings`                     | Tersedia |
 
 Semua respons memakai envelope:
 
@@ -374,24 +417,24 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 
 ## Roadmap
 
-| Fase | Fokus                                          | Status     |
-| ---- | ---------------------------------------------- | ---------- |
-| F0   | Fondasi, schema, RBAC seed, UI shell           | Selesai    |
-| F1   | Auth, sesi, moderasi akun, audit dasar         | Selesai    |
-| F2   | Organisasi, member, invitation, tenant guard   | Selesai    |
-| F3   | Event, sesi, public page                       | Selesai    |
-| F4   | Peserta, registrasi, import, QR                | Selesai    |
-| F5   | Open registration                              | Selesai    |
-| F6   | Attendance, scanner Flutter, verifikasi manual | Selesai    |
-| F7   | Dashboard, laporan, audit, export              | Selesai    |
-| F8   | Hardening, UAT, deployment                     | Berikutnya |
+| Fase | Fokus                                          | Status                |
+| ---- | ---------------------------------------------- | --------------------- |
+| F0   | Fondasi, schema, RBAC seed, UI shell           | Selesai               |
+| F1   | Auth, sesi, moderasi akun, audit dasar         | Selesai               |
+| F2   | Organisasi, member, invitation, tenant guard   | Selesai               |
+| F3   | Event, sesi, public page                       | Selesai               |
+| F4   | Peserta, registrasi, import, QR                | Selesai               |
+| F5   | Open registration                              | Selesai               |
+| F6   | Attendance, scanner Flutter, verifikasi manual | Selesai               |
+| F7   | Dashboard, laporan, audit, export              | Selesai               |
+| F8   | Hardening, UAT, deployment                     | Selesai (development) |
 
-## Belum termasuk F7
+## Belum termasuk MVP
 
-- Hardening keamanan, load test, E2E, backup/restore, dan deployment (F8).
-- Monitoring organisasi/event tingkat platform dan system settings admin.
-- Reset password melalui email (menunggu integrasi SMTP/provider transaksional).
-- Notifikasi email/WhatsApp otomatis.
+- Notifikasi email/WhatsApp otomatis untuk konfirmasi registrasi dan tiket (enhancement pasca-MVP).
+- External penetration test dan WAF/anti-bot.
+- Sertifikat event dan pembayaran (di luar scope PRD MVP).
+- Multi-instance rate limit store (Redis) dan object storage S3 untuk upload production.
 
 ## Catatan keamanan
 

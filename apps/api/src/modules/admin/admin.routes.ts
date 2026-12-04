@@ -2,13 +2,22 @@ import { Router } from 'express';
 import {
   adminAuditLogQuerySchema,
   adminDashboardQuerySchema,
+  adminEventsQuerySchema,
+  adminOrganizationsQuerySchema,
   adminReportExportQuerySchema,
+  platformSettingsSchema,
 } from '@event-platform/shared';
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireSuperAdmin } from '../../middlewares/auth';
 import { adminUsersQuerySchema, moderationReasonSchema } from './admin.schemas';
 import { listAdminAuditLogs } from './audit.service';
+import {
+  listAdminEvents,
+  listAdminOrganizations,
+  moderateOrganization,
+} from './organization-admin.service';
+import { getPlatformSettings, updatePlatformSettings } from './platform-settings.service';
 import { buildAdminReportExport } from './report.service';
 import { getAdminDashboard, getAdminUser, listAdminUsers, moderateUser } from './admin.service';
 
@@ -23,6 +32,82 @@ adminRouter.get(
     res.json({
       success: true,
       data: await getAdminDashboard(query),
+    });
+  }),
+);
+
+adminRouter.get(
+  '/organizations',
+  asyncHandler(async (req, res) => {
+    const query = adminOrganizationsQuerySchema.parse(req.query);
+    const result = await listAdminOrganizations(query);
+    res.json({
+      success: true,
+      data: { items: result.items },
+      meta: result.meta,
+    });
+  }),
+);
+
+adminRouter.post(
+  '/organizations/:id/suspend',
+  asyncHandler(async (req, res) => {
+    const { reason } = moderationReasonSchema.parse(req.body);
+    const organization = await moderateOrganization(
+      req.user!.id,
+      getRouteParam(req, 'id'),
+      'suspend',
+      reason,
+      req,
+    );
+    res.json({ success: true, data: { organization } });
+  }),
+);
+
+adminRouter.post(
+  '/organizations/:id/reactivate',
+  asyncHandler(async (req, res) => {
+    const organization = await moderateOrganization(
+      req.user!.id,
+      getRouteParam(req, 'id'),
+      'reactivate',
+      undefined,
+      req,
+    );
+    res.json({ success: true, data: { organization } });
+  }),
+);
+
+adminRouter.get(
+  '/events',
+  asyncHandler(async (req, res) => {
+    const query = adminEventsQuerySchema.parse(req.query);
+    const result = await listAdminEvents(query);
+    res.json({
+      success: true,
+      data: { items: result.items },
+      meta: result.meta,
+    });
+  }),
+);
+
+adminRouter.get(
+  '/settings',
+  asyncHandler(async (_req, res) => {
+    res.json({
+      success: true,
+      data: { settings: await getPlatformSettings() },
+    });
+  }),
+);
+
+adminRouter.patch(
+  '/settings',
+  asyncHandler(async (req, res) => {
+    const input = platformSettingsSchema.parse(req.body);
+    res.json({
+      success: true,
+      data: { settings: await updatePlatformSettings(req.user!.id, input, req) },
     });
   }),
 );

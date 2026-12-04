@@ -1,0 +1,74 @@
+# Panduan Pengguna
+
+## 1. Peran
+
+| Peran             | Akses utama                                                                |
+| ----------------- | -------------------------------------------------------------------------- |
+| Super Admin       | Moderasi pengguna, monitoring organisasi/event, audit log, system settings |
+| Org Owner         | Semua fitur organisasi, event, laporan, koreksi attendance                 |
+| Org Manager       | Event, peserta, staff, laporan, koreksi attendance                         |
+| Event Staff       | Event yang ditugaskan, peserta, laporan, check-in                          |
+| Check-in Operator | Scan QR dan verifikasi manual pada sesi yang ditugaskan                    |
+
+## 2. Alur penyelenggara
+
+1. Daftar akun penyelenggara.
+2. Tunggu persetujuan Super Admin.
+3. Buat organisasi.
+4. Buat event dan sesi.
+5. Atur registrasi: open/closed, auto-confirm/manual approval, kuota, visibilitas.
+6. Tambah peserta manual, import CSV/XLSX, atau bagikan halaman registrasi publik.
+7. Publish event.
+8. Bagikan tiket QR kepada peserta.
+9. Lakukan check-in melalui aplikasi Flutter atau verifikasi manual di web.
+10. Pantau dashboard dan unduh laporan.
+
+## 3. Registrasi publik
+
+- Peserta membuka halaman event lalu memilih **Daftar Sekarang**.
+- Jika mode auto-confirm, QR langsung diterbitkan.
+- Jika manual approval, peserta menunggu persetujuan organizer.
+- Peserta dapat mengecek status dengan nomor registrasi + email/telepon.
+
+## 4. Check-in
+
+### Aplikasi Flutter
+
+1. Login dengan akun operator.
+2. Pilih event dan sesi.
+3. Scan QR tiket.
+4. Periksa hasil: berhasil, duplikat, QR dicabut, atau di luar window.
+5. Gunakan input token manual jika kamera bermasalah.
+
+### Web
+
+1. Buka detail event → tab **Kehadiran**.
+2. Pilih sesi.
+3. Cari peserta atau gunakan daftar peserta confirmed.
+4. Klik **Check-in** lalu konfirmasi.
+5. Untuk koreksi, klik **Cabut** dan isi alasan.
+
+## 5. Laporan
+
+- Buka **Laporan** di sidebar atau tab **Laporan** pada event.
+- Filter tanggal, sesi, status, atau cari peserta.
+- Unduh CSV/XLSX untuk peserta dan kehadiran.
+- Filter dan tab tersimpan di URL sehingga aman untuk reload/bookmark.
+
+## 6. Akun dan keamanan
+
+- Lupa password: gunakan tautan **Lupa password?** di halaman login.
+- Tautan reset berlaku 60 menit dan mencabut semua sesi lama.
+- Super Admin dapat membuka moderasi pengguna dari menu akun.
+- Logout tersedia di sidebar dan menu akun.
+
+## 7. Troubleshooting
+
+| Masalah                          | Tindakan                                                       |
+| -------------------------------- | -------------------------------------------------------------- |
+| Tidak bisa login                 | Pastikan akun approved; cek email/password                     |
+| Registrasi publik tertutup       | Cek periode, kuota, status event, dan flag registrasi platform |
+| Peserta tidak muncul di check-in | Pastikan status registrasi confirmed                           |
+| QR invalid                       | Pastikan QR terbaru; minta reissue jika perlu                  |
+| Check-in ditolak                 | Cek window sesi dan penugasan operator                         |
+| Export gagal                     | Pastikan memiliki izin report.export                           |

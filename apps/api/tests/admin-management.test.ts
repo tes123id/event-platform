@@ -1,0 +1,186 @@
+import type { PlatformSettings } from '@event-platform/shared';
+import { and, eq, gte } from 'drizzle-orm';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { app } from '../src/app';
+import { db, pool } from '../src/db/client';
+import { auditLogs, organizations, users } from '../src/db/schema';
+import { hashPassword } from '../src/lib/crypto';
+
+const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const password = 'password-12345';
+const ownerEmail = `admin-org-owner-${suffix}@example.com`;
+const adminEmail = `admin-org-super-${suffix}@example.com`;
+const ownerAgent = request.agent(app);
+const adminAgent = request.agent(app);
+const testStartedAt = new Date();
+
+let organizationId: string | undefined;
+let ownerId: string | undefined;
+let adminId: string | undefined;
+let settingsBefore: PlatformSettings | undefined;
+
+async function login(agent: typeof ownerAgent, email: string) {
+  const response = await agent.post('/api/v1/auth/login').send({ email, password });
+  expect(response.status).toBe(200);
+}
+
+beforeAll(async () => {
+  const passwordHash = await hashPassword(password);
+  const created = await db
+    .insert(users)
+    .values([
+      {
+        name: `Admin Org Owner ${suffix}`,
+        email: ownerEmail,
+        passwordHash,
+        status: 'approved',
+        approvedAt: new Date(),
+      },
+      {
+        name: `Admin Org Super ${suffix}`,
+        email: adminEmail,
+        passwordHash,
+        status: 'approved',
+        approvedAt: new Date(),
+        isSuperAdmin: true,
+      },
+    ])
+    .returning({ id: users.id, email: users.email });
+
+  ownerId = created.find((row) => row.email === ownerEmail)?.id;
+  adminId = created.find((row) => row.email === adminEmail)?.id;
+
+  await login(ownerAgent, ownerEmail);
+  await login(adminAgent, adminEmail);
+
+  const organization = await ownerAgent.post('/api/v1/organizations').send({
+    name: `Admin Managed Org ${suffix}`,
+  });
+  expect(organization.status).toBe(201);
+  organizationId = organization.body.data.organization.id;
+
+  const event = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
+    name: `Admin Managed Event ${suffix}`,
+    locationType: 'online',
+    timezone: 'Asia/Jakarta',
+    startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+    endsAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+    registrationType: 'closed',
+    registrationApprovalMode: 'auto_confirm',
+    visibility: 'private',
+  });
+  expect(event.status).toBe(201);
+
+  const settings = await adminAgent.get('/api/v1/admin/settings');
+  expect(settings.status).toBe(200);
+  settingsBefore = settings.body.data.settings as PlatformSettings;
+});
+
+afterAll(async () => {
+  if (settingsBefore) {
+    await adminAgent.patch('/api/v1/admin/settings').send({
+      ...settingsBefore,
+      platformName: `${settingsBefore.platformName}`.slice(0, 100),
+    });
+  }
+
+  if (organizationId) {
+    await db.delete(auditLogs).where(eq(auditLogs.organizationId, organizationId));
+    await db.delete(organizations).where(eq(organizations.id, organizationId));
+  }
+
+  await db
+    .delete(auditLogs)
+    .where(
+      and(eq(auditLogs.entityType, 'platform_settings'), gte(auditLogs.createdAt, testStartedAt)),
+    );
+
+  for (const id of [ownerId, adminId]) {
+    if (id) {
+      await db.delete(users).where(eq(users.id, id));
+    }
+  }
+
+  await pool.end();
+});
+
+describe('admin organization and event monitoring', () => {
+  it('lists organizations and events with platform metrics', async () => {
+    const organizationResponse = await adminAgent.get(
+      `/api/v1/admin/organizations?search=${encodeURIComponent(`Admin Managed Org ${suffix}`)}`,
+    );
+    expect(organizationResponse.status).toBe(200);
+    expect(organizationResponse.body.data.items).toEqual([
+      expect.objectContaining({
+        id: organizationId,
+        status: 'active',
+        memberCount: 1,
+        eventCount: 1,
+      }),
+    ]);
+
+    const eventResponse = await adminAgent.get(
+      `/api/v1/admin/events?search=${encodeURIComponent(`Admin Managed Event ${suffix}`)}`,
+    );
+    expect(eventResponse.status).toBe(200);
+    expect(eventResponse.body.data.items).toEqual([
+      expect.objectContaining({
+        name: `Admin Managed Event ${suffix}`,
+        organization: expect.objectContaining({
+          id: organizationId,
+          name: `Admin Managed Org ${suffix}`,
+        }),
+        registrations: 0,
+        confirmed: 0,
+      }),
+    ]);
+  });
+
+  it('suspends and reactivates an organization', async () => {
+    const suspend = await adminAgent
+      .post(`/api/v1/admin/organizations/${organizationId}/suspend`)
+      .send({ reason: 'Verifikasi administratif' });
+    expect(suspend.status).toBe(200);
+    expect(suspend.body.data.organization.status).toBe('suspended');
+
+    const blocked = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
+      name: 'Tidak boleh dibuat',
+      locationType: 'online',
+      timezone: 'Asia/Jakarta',
+      startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+      endsAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+      registrationType: 'closed',
+      registrationApprovalMode: 'auto_confirm',
+      visibility: 'private',
+    });
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('ORGANIZATION_SUSPENDED');
+
+    const reactivate = await adminAgent.post(
+      `/api/v1/admin/organizations/${organizationId}/reactivate`,
+    );
+    expect(reactivate.status).toBe(200);
+    expect(reactivate.body.data.organization.status).toBe('active');
+  });
+
+  it('updates platform settings and records audit log', async () => {
+    const updated = await adminAgent.patch('/api/v1/admin/settings').send({
+      platformName: 'EventPlatform Test',
+      supportEmail: 'support-test@example.com',
+      defaultEventTimezone: 'Asia/Makassar',
+      registrationEnabled: true,
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.data.settings).toMatchObject({
+      platformName: 'EventPlatform Test',
+      supportEmail: 'support-test@example.com',
+      defaultEventTimezone: 'Asia/Makassar',
+      registrationEnabled: true,
+    });
+
+    const audit = await adminAgent.get('/api/v1/admin/audit-logs?action=platform.settings.update');
+    expect(audit.status).toBe(200);
+    expect(audit.body.data.items.length).toBeGreaterThan(0);
+  });
+});

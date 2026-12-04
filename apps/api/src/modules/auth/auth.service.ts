@@ -1,10 +1,20 @@
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import type { AuthUser, LoginRequest, RegisterRequest } from '@event-platform/shared';
+import type {
+  AuthUser,
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+} from '@event-platform/shared';
+import type { Request } from 'express';
+import { env } from '../../config/env';
 import { db } from '../../db/client';
-import { authSessions, users } from '../../db/schema';
-import { ConflictError, UnauthorizedError } from '../../lib/app-error';
+import { auditLogs, authSessions, passwordResetTokens, users } from '../../db/schema';
+import { AppError, ConflictError, UnauthorizedError } from '../../lib/app-error';
 import { SESSION_TTL_MS } from '../../lib/cookies';
 import { generateOpaqueToken, hashPassword, sha256Hex, verifyPassword } from '../../lib/crypto';
+import { sendPasswordResetEmail } from '../../lib/mailer';
+import { logger } from '../../lib/logger';
 
 interface SessionMeta {
   ip?: string;
@@ -137,6 +147,109 @@ export async function getSessionUser(token: string | undefined): Promise<AuthUse
     ...user,
     createdAt: user.createdAt.toISOString(),
   };
+}
+
+export async function requestPasswordReset(
+  input: ForgotPasswordRequest,
+  request: Request,
+): Promise<void> {
+  const rows = await db
+    .select({ id: users.id, name: users.name, email: users.email })
+    .from(users)
+    .where(eq(users.email, input.email))
+    .limit(1);
+  const user = rows[0];
+
+  if (!user) {
+    return;
+  }
+
+  const token = generateOpaqueToken();
+  const tokenHash = sha256Hex(token);
+  const expiresAt = new Date(Date.now() + 60 * 60_000);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(passwordResetTokens)
+      .where(and(eq(passwordResetTokens.userId, user.id), isNull(passwordResetTokens.usedAt)));
+    await tx.insert(passwordResetTokens).values({
+      userId: user.id,
+      tokenHash,
+      expiresAt,
+    });
+    await tx.insert(auditLogs).values({
+      actorId: null,
+      organizationId: null,
+      entityType: 'user',
+      entityId: user.id,
+      action: 'user.password_reset_request',
+      afterData: { expiresAt: expiresAt.toISOString() },
+      ip: request.ip ?? null,
+      userAgent: request.get('user-agent') ?? null,
+    });
+  });
+
+  try {
+    await sendPasswordResetEmail({
+      to: user.email,
+      name: user.name,
+      resetUrl: `${env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`,
+    });
+  } catch (error) {
+    // Jangan bocorkan keberadaan akun atau kegagalan email ke response.
+    // Token tetap tersimpan agar admin dapat membantu lewat kanal support.
+    logger.error({ err: error, email: user.email }, 'password_reset_email_failed');
+  }
+}
+
+export async function resetPassword(input: ResetPasswordRequest, request: Request): Promise<void> {
+  const tokenHash = sha256Hex(input.token);
+  const rows = await db
+    .select({ token: passwordResetTokens, user: users })
+    .from(passwordResetTokens)
+    .innerJoin(users, eq(passwordResetTokens.userId, users.id))
+    .where(
+      and(
+        eq(passwordResetTokens.tokenHash, tokenHash),
+        isNull(passwordResetTokens.usedAt),
+        gt(passwordResetTokens.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  const row = rows[0];
+
+  if (!row) {
+    throw new AppError(
+      400,
+      'INVALID_RESET_TOKEN',
+      'Token reset password tidak valid atau sudah kedaluwarsa.',
+    );
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const now = new Date();
+
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ passwordHash, updatedAt: now }).where(eq(users.id, row.user.id));
+    await tx
+      .update(passwordResetTokens)
+      .set({ usedAt: now })
+      .where(eq(passwordResetTokens.id, row.token.id));
+    await tx
+      .update(authSessions)
+      .set({ revokedAt: now })
+      .where(and(eq(authSessions.userId, row.user.id), isNull(authSessions.revokedAt)));
+    await tx.insert(auditLogs).values({
+      actorId: row.user.id,
+      organizationId: null,
+      entityType: 'user',
+      entityId: row.user.id,
+      action: 'user.password_reset',
+      afterData: { sessionsRevoked: true },
+      ip: request.ip ?? null,
+      userAgent: request.get('user-agent') ?? null,
+    });
+  });
 }
 
 export async function revokeSession(token: string | undefined): Promise<void> {

@@ -107,15 +107,6 @@ function assertCheckinWindow(access: EventAccess, session: SessionRow): void {
   }
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === '23505'
-  );
-}
-
 async function findActiveAttendance(sessionId: string, registrationId: string) {
   const rows = await db
     .select({
@@ -158,74 +149,73 @@ async function insertAttendance(
     );
   }
 
-  try {
-    const checkedInAt = await db.transaction(async (tx) => {
-      const rows = await tx
-        .insert(attendances)
-        .values({
-          sessionId: session.id,
-          registrationId: registration.id,
-          checkedInAt: new Date(),
-          checkedInBy: actor.id,
-          method,
-          notes: notes ?? null,
-        })
-        .returning({ id: attendances.id, checkedInAt: attendances.checkedInAt });
-      const attendance = rows[0];
+  const checkedInAt = await db.transaction(async (tx) => {
+    const rows = await tx
+      .insert(attendances)
+      .values({
+        sessionId: session.id,
+        registrationId: registration.id,
+        checkedInAt: new Date(),
+        checkedInBy: actor.id,
+        method,
+        notes: notes ?? null,
+      })
+      .onConflictDoNothing()
+      .returning({ id: attendances.id, checkedInAt: attendances.checkedInAt });
+    const attendance = rows[0];
 
-      if (!attendance) {
-        throw new Error('Gagal mencatat attendance.');
-      }
+    // Partial unique index menangani race dua request check-in bersamaan.
+    if (!attendance) {
+      return null;
+    }
 
-      await tx.insert(attendanceLogs).values({
-        attendanceId: attendance.id,
-        action: 'created',
-        actorId: actor.id,
-        metadata: { method, registrationId: registration.id, sessionId: session.id },
-      });
-
-      await tx.insert(auditLogs).values(
-        eventAuditValues({
-          actorId: actor.id,
-          organizationId: access.event.organizationId,
-          entityType: 'attendance',
-          entityId: attendance.id,
-          action: 'attendance.check_in',
-          afterData: {
-            registrationId: registration.id,
-            sessionId: session.id,
-            method,
-          },
-          request,
-        }),
-      );
-
-      return attendance.checkedInAt;
+    await tx.insert(attendanceLogs).values({
+      attendanceId: attendance.id,
+      action: 'created',
+      actorId: actor.id,
+      metadata: { method, registrationId: registration.id, sessionId: session.id },
     });
 
-    return {
-      status: 'checked_in',
-      participant: {
-        name: registration.participantName,
-        registrationNumber: registration.registrationNumber,
-      },
-      session: {
-        id: session.id,
-        name: session.name,
-      },
-      checkedInAt: checkedInAt.toISOString(),
-    };
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      const duplicate = await findActiveAttendance(session.id, registration.id);
-      throw new ConflictError(
-        'ALREADY_CHECKED_IN',
-        'Peserta sudah melakukan check-in pada sesi ini.',
-        duplicate ? { checkedInAt: duplicate.checkedInAt.toISOString() } : undefined,
-      );
-    }
-    throw error;
+    await tx.insert(auditLogs).values(
+      eventAuditValues({
+        actorId: actor.id,
+        organizationId: access.event.organizationId,
+        entityType: 'attendance',
+        entityId: attendance.id,
+        action: 'attendance.check_in',
+        afterData: {
+          registrationId: registration.id,
+          sessionId: session.id,
+          method,
+        },
+        request,
+      }),
+    );
+
+    return attendance.checkedInAt;
+  });
+
+  if (!checkedInAt) {
+    const duplicate = await findActiveAttendance(session.id, registration.id);
+    throw new ConflictError(
+      'ALREADY_CHECKED_IN',
+      'Peserta sudah melakukan check-in pada sesi ini.',
+      duplicate ? { checkedInAt: duplicate.checkedInAt.toISOString() } : undefined,
+    );
   }
+
+  return {
+    status: 'checked_in',
+    participant: {
+      name: registration.participantName,
+      registrationNumber: registration.registrationNumber,
+    },
+    session: {
+      id: session.id,
+      name: session.name,
+    },
+    checkedInAt: checkedInAt.toISOString(),
+  };
 }
 
 export async function verifyQrAttendance(

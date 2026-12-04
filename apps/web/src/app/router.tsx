@@ -1,20 +1,25 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { AdminDashboardPage } from '../features/admin/pages/AdminDashboardPage';
 import { AdminAuditLogsPage } from '../features/admin/pages/AdminAuditLogsPage';
+import { AdminEventsPage } from '../features/admin/pages/AdminEventsPage';
+import { AdminOrganizationsPage } from '../features/admin/pages/AdminOrganizationsPage';
 import { AdminReportsPage } from '../features/admin/pages/AdminReportsPage';
+import { AdminSettingsPage } from '../features/admin/pages/AdminSettingsPage';
 import { AdminUsersPage } from '../features/admin/pages/AdminUsersPage';
 import { RequireAuth, RequireSuperAdmin } from '../features/auth/RequireAuth';
 import { AccountStatusPage } from '../features/auth/pages/AccountStatusPage';
+import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { ProfilePage } from '../features/auth/pages/ProfilePage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
+import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage';
 import { CheckinPage } from '../features/dashboard/pages/CheckinPage';
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
+import { WorkspaceSettingsPage } from '../features/dashboard/pages/WorkspaceSettingsPage';
 import { EventCreatePage } from '../features/events/pages/EventCreatePage';
 import { EventDetailPage } from '../features/events/pages/EventDetailPage';
 import { EventEditPage } from '../features/events/pages/EventEditPage';
 import { EventsPage } from '../features/events/pages/EventsPage';
-import { ComingSoonPage } from '../features/misc/ComingSoonPage';
 import { NotFoundPage } from '../features/misc/NotFoundPage';
 import { InvitationAcceptPage } from '../features/organizations/pages/InvitationAcceptPage';
 import { OrganizationDetailPage } from '../features/organizations/pages/OrganizationDetailPage';
@@ -51,6 +56,8 @@ const router = createBrowserRouter([
   },
   { path: '/login', element: <LoginPage /> },
   { path: '/register', element: <RegisterPage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/account-status', element: <AccountStatusPage /> },
   { path: '/invitations/:token', element: <InvitationAcceptPage /> },
   {
@@ -72,18 +79,7 @@ const router = createBrowserRouter([
       { path: 'events/:eventId/reports', element: <EventDetailPage initialTab="reports" /> },
       { path: 'check-in', element: <CheckinPage /> },
       { path: 'reports', element: <WorkspaceReportsPage /> },
-      {
-        path: 'settings',
-        element: (
-          <ComingSoonPage
-            title="Pengaturan workspace"
-            description="Preferensi workspace tingkat lanjut seperti branding dan default event akan tersedia pada fase berikutnya. Profil organisasi dapat dikelola dari halaman organisasi."
-            phase="Mendatang"
-            backTo="/app"
-            backLabel="Kembali ke dashboard"
-          />
-        ),
-      },
+      { path: 'settings', element: <WorkspaceSettingsPage /> },
       { path: 'profile', element: <ProfilePage /> },
     ],
   },
@@ -98,44 +94,11 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <AdminDashboardPage /> },
       { path: 'users', element: <AdminUsersPage /> },
-      {
-        path: 'organizations',
-        element: (
-          <ComingSoonPage
-            title="Monitoring organisasi"
-            description="Daftar organisasi, status, dan aksi suspend/reactivate admin akan tersedia pada fase administrasi lanjutan."
-            phase="Mendatang"
-            backTo="/admin"
-            backLabel="Kembali ke dashboard admin"
-          />
-        ),
-      },
-      {
-        path: 'events',
-        element: (
-          <ComingSoonPage
-            title="Monitoring event"
-            description="Admin dapat memantau event seluruh platform pada fase administrasi lanjutan."
-            phase="Mendatang"
-            backTo="/admin"
-            backLabel="Kembali ke dashboard admin"
-          />
-        ),
-      },
+      { path: 'organizations', element: <AdminOrganizationsPage /> },
+      { path: 'events', element: <AdminEventsPage /> },
       { path: 'reports', element: <AdminReportsPage /> },
       { path: 'audit-logs', element: <AdminAuditLogsPage /> },
-      {
-        path: 'settings',
-        element: (
-          <ComingSoonPage
-            title="System settings"
-            description="Konfigurasi platform akan tersedia pada fase administrasi lanjutan."
-            phase="Mendatang"
-            backTo="/admin"
-            backLabel="Kembali ke dashboard admin"
-          />
-        ),
-      },
+      { path: 'settings', element: <AdminSettingsPage /> },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

@@ -1,9 +1,20 @@
 import { Router } from 'express';
-import { loginRequestSchema, registerRequestSchema } from '@event-platform/shared';
+import {
+  forgotPasswordRequestSchema,
+  loginRequestSchema,
+  registerRequestSchema,
+  resetPasswordRequestSchema,
+} from '@event-platform/shared';
 import { asyncHandler } from '../../middlewares/async-handler';
-import { loginLimiter, registerLimiter } from '../../middlewares/rate-limit';
+import { forgotPasswordLimiter, loginLimiter, registerLimiter } from '../../middlewares/rate-limit';
 import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from '../../lib/cookies';
-import { loginUser, registerUser, revokeSession } from './auth.service';
+import {
+  loginUser,
+  registerUser,
+  requestPasswordReset,
+  resetPassword,
+  revokeSession,
+} from './auth.service';
 
 export const authRouter = Router();
 
@@ -49,6 +60,39 @@ authRouter.post(
     res.json({
       success: true,
       data: { user },
+    });
+  }),
+);
+
+authRouter.post(
+  '/forgot-password',
+  forgotPasswordLimiter,
+  asyncHandler(async (req, res) => {
+    const input = forgotPasswordRequestSchema.parse(req.body);
+    await requestPasswordReset(input, req);
+
+    res.json({
+      success: true,
+      data: {
+        message:
+          'Jika email terdaftar, tautan reset password telah dikirim. Periksa inbox dan folder spam.',
+      },
+    });
+  }),
+);
+
+authRouter.post(
+  '/reset-password',
+  forgotPasswordLimiter,
+  asyncHandler(async (req, res) => {
+    const input = resetPasswordRequestSchema.parse(req.body);
+    await resetPassword(input, req);
+
+    res.json({
+      success: true,
+      data: {
+        message: 'Password berhasil diperbarui. Silakan login dengan password baru.',
+      },
     });
   }),
 );

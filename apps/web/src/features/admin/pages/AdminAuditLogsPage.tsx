@@ -108,7 +108,7 @@ export function AdminAuditLogsPage() {
         description="Jejak aktivitas kritis: moderasi akun, organisasi, event, registrasi, QR, dan attendance."
         actions={
           <Badge variant="brand" dot>
-            Fase 7 aktif
+            Audit aktif
           </Badge>
         }
       />
