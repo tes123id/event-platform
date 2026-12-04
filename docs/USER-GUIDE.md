@@ -102,7 +102,7 @@ Sidebar berubah mengikuti konteks:
 - Ubah password: buka **Profil dan keamanan → Ubah password**, masukkan password saat ini dan password baru. Sesi di perangkat lain akan dicabut otomatis.
 - Super Admin dapat membuka moderasi pengguna dari menu akun.
 - Super Admin dapat memberi atau mencabut izin **Buat organisasi** melalui halaman **Moderasi Pengguna**.
-- Logout tersedia di sidebar dan menu akun.
+- Logout tersedia di menu akun dan halaman **Profil dan keamanan**; keduanya meminta konfirmasi sebelum sesi dicabut. Sidebar tidak memiliki tombol logout.
 
 ## 7. Troubleshooting
 

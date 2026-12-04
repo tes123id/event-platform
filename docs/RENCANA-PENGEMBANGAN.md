@@ -1945,6 +1945,7 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 - Validasi konfirmasi password dan panjang minimum.
 - Pesan sukses dan error.
 - Menu **Pengaturan** dihapus dari dropdown akun.
+- Tombol logout di sidebar dihapus; logout dari menu akun dan halaman profil memakai dialog konfirmasi.
 
 **Test**
 

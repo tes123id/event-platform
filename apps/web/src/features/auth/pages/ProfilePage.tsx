@@ -1,6 +1,7 @@
 import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { useAuth } from '../../auth/AuthProvider';
@@ -41,6 +42,8 @@ export function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const changePasswordMutation = useMutation({
     mutationFn: async () => {
@@ -82,6 +85,16 @@ export function ProfilePage() {
     }
 
     changePasswordMutation.mutate();
+  }
+
+  async function confirmLogout() {
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/login', { replace: true });
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   const passwordMutationError =
@@ -207,19 +220,24 @@ export function ProfilePage() {
             <p className="mt-1 text-xs leading-5 text-slate-500">
               Sesi memakai cookie HttpOnly. Logout akan mencabut sesi aktif pada perangkat ini.
             </p>
-            <Button
-              variant="secondary"
-              className="mt-3"
-              onClick={() => {
-                void logout().then(() => navigate('/login', { replace: true }));
-              }}
-            >
+            <Button variant="secondary" className="mt-3" onClick={() => setLogoutDialogOpen(true)}>
               <LogOut className="size-4" aria-hidden="true" />
               Keluar dari sesi
             </Button>
           </div>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={logoutDialogOpen}
+        title="Keluar dari sesi?"
+        description="Sesi pada perangkat ini akan dicabut. Anda perlu login kembali untuk mengakses akun."
+        confirmLabel="Keluar dari sesi"
+        variant="danger"
+        busy={loggingOut}
+        onClose={() => setLogoutDialogOpen(false)}
+        onConfirm={() => void confirmLogout()}
+      />
     </div>
   );
 }

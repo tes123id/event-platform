@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Logo } from '../../components/ui/Logo';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { DashboardContextSwitcher } from '../../features/dashboard/components/DashboardContextSwitcher';
 import { NotificationBell } from '../../features/notifications/components/NotificationBell';
@@ -52,6 +53,8 @@ export function AppShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const accountRef = useRef<HTMLDivElement>(null);
 
@@ -105,6 +108,16 @@ export function AppShell({
   const currentNav = navItems
     .flatMap((item) => [item, ...(item.children ?? [])])
     .find((item) => isNavActive(item));
+
+  async function confirmLogout() {
+    setLoggingOut(true);
+    try {
+      await logout();
+      setLogoutDialogOpen(false);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   function toggleGroup(label: string) {
     setCollapsedGroups((current) => ({ ...current, [label]: !current[label] }));
@@ -284,14 +297,6 @@ export function AppShell({
 
         <div className="border-t border-slate-100 p-4">
           <p className="px-3 text-[11px] text-slate-400">EventPlatform MVP · Fase 8</p>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-          >
-            <LogOut className="size-4" aria-hidden="true" />
-            Keluar
-          </button>
         </div>
       </aside>
 
@@ -407,7 +412,7 @@ export function AppShell({
                       type="button"
                       onClick={() => {
                         setAccountOpen(false);
-                        void logout();
+                        setLogoutDialogOpen(true);
                       }}
                       className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                     >
@@ -423,6 +428,17 @@ export function AppShell({
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>
+
+      <ConfirmDialog
+        open={logoutDialogOpen}
+        title="Keluar dari akun?"
+        description="Sesi pada perangkat ini akan dicabut. Anda perlu login kembali untuk mengakses workspace."
+        confirmLabel="Keluar"
+        variant="danger"
+        busy={loggingOut}
+        onClose={() => setLogoutDialogOpen(false)}
+        onConfirm={() => void confirmLogout()}
+      />
 
       <GlobalSearchDialog
         open={searchOpen}
