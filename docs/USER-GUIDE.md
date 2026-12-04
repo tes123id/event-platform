@@ -14,8 +14,8 @@
 
 Sidebar berubah mengikuti konteks:
 
-- **Workspace** (belum ada event dipilih): Dashboard, Organisasi, Event, Pengaturan.
-- **Event** (event dipilih dari topbar): sidebar menampilkan nama dan tanggal event, lalu **Semua Event**, Overview Event, Peserta, Kehadiran, Laporan, serta Pengaturan event (Edit event, Sesi, Staff, Custom field).
+- **Workspace** (belum ada event dipilih): Dashboard, Organisasi, Event.
+- **Event** (event dipilih dari topbar): sidebar menampilkan nama dan tanggal event, lalu **Semua Event**, Overview Event, Peserta, Kehadiran, Laporan, serta menu **Pengaturan** dengan submenu Edit event, Sesi, Staff, Custom field.
 - **Event staff/checkin operator**: Dashboard dan Event; setelah event dipilih hanya Overview Event dan Kehadiran.
 
 1. Daftar akun penyelenggara.

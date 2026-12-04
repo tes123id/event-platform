@@ -174,7 +174,6 @@ export function DashboardLayout() {
               to: `/app/events?org=${activeOrganization.id}`,
               icon: CalendarDays,
             },
-            { label: 'Pengaturan', to: '/app/settings', icon: Settings },
           ]
         : []),
     ];

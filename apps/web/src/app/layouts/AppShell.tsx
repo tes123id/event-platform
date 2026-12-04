@@ -53,6 +53,7 @@ export function AppShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const accountRef = useRef<HTMLDivElement>(null);
 
   const variantLabel = variant === 'admin' ? 'Admin Platform' : 'Workspace Organisasi';
@@ -104,6 +105,10 @@ export function AppShell({
   const currentNav = navItems
     .flatMap((item) => [item, ...(item.children ?? [])])
     .find((item) => isNavActive(item));
+
+  function toggleGroup(label: string) {
+    setCollapsedGroups((current) => ({ ...current, [label]: !current[label] }));
+  }
 
   useEffect(() => {
     if (!accountOpen) {
@@ -194,38 +199,68 @@ export function AppShell({
         ) : null}
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Navigasi utama">
-          {navItems.map((item) =>
-            item.children ? (
-              <div key={item.label} className="pt-3">
-                <div className="flex items-center gap-2.5 px-3 pb-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  {item.icon ? <item.icon className="size-3.5" aria-hidden="true" /> : null}
-                  {item.label}
-                </div>
-                <div className="ml-4 space-y-0.5 border-l border-slate-200 pl-2">
-                  {item.children.map((child) => (
-                    <Link
-                      key={child.to ?? child.label}
-                      to={child.to ?? '#'}
-                      onClick={() => setSidebarOpen(false)}
-                      aria-current={isNavActive(child) ? 'page' : undefined}
+          {navItems.map((item) => {
+            const children = item.children;
+
+            if (children) {
+              const groupActive = children.some((child) => isNavActive(child));
+              const groupOpen = !collapsedGroups[item.label];
+
+              return (
+                <div key={item.label}>
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(item.label)}
+                    aria-expanded={groupOpen}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                      groupActive
+                        ? 'text-brand-700'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                    )}
+                  >
+                    {item.icon ? (
+                      <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
+                    ) : null}
+                    <span className="flex-1 text-left">{item.label}</span>
+                    <ChevronDown
                       className={cn(
-                        'flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors',
-                        isNavActive(child)
-                          ? 'bg-brand-50 text-brand-700'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                        'size-4 shrink-0 transition-transform',
+                        groupOpen && 'rotate-180',
                       )}
-                    >
-                      {child.icon ? (
-                        <child.icon className="size-4 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <span className="size-1.5 shrink-0 rounded-full bg-current opacity-40" />
-                      )}
-                      {child.label}
-                    </Link>
-                  ))}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {groupOpen ? (
+                    <div className="ml-4 mt-0.5 space-y-0.5 border-l border-slate-200 pl-2">
+                      {children.map((child) => (
+                        <Link
+                          key={child.to ?? child.label}
+                          to={child.to ?? '#'}
+                          onClick={() => setSidebarOpen(false)}
+                          aria-current={isNavActive(child) ? 'page' : undefined}
+                          className={cn(
+                            'flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors',
+                            isNavActive(child)
+                              ? 'bg-brand-50 text-brand-700'
+                              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                          )}
+                        >
+                          {child.icon ? (
+                            <child.icon className="size-4 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <span className="size-1.5 shrink-0 rounded-full bg-current opacity-40" />
+                          )}
+                          {child.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            ) : (
+              );
+            }
+
+            return (
               <Link
                 key={item.to ?? item.label}
                 to={item.to ?? '/app'}
@@ -243,8 +278,8 @@ export function AppShell({
                 ) : null}
                 {item.label}
               </Link>
-            ),
-          )}
+            );
+          })}
         </nav>
 
         <div className="border-t border-slate-100 p-4">
