@@ -24,6 +24,7 @@ import {
   unpublishEvent,
   updateEvent,
 } from './event.service';
+import { duplicateEvent } from './duplicate.service';
 import {
   archiveEventSession,
   createEventSession,
@@ -63,6 +64,19 @@ eventRouter.get(
       data: {
         event: await getEventDetailForUser(req.user!.id, req.eventAccess!.event.id),
       },
+    });
+  }),
+);
+
+eventRouter.post(
+  '/:eventId/duplicate',
+  requireEventAccess(PERMISSION_KEYS.EVENT_CREATE),
+  asyncHandler(async (req, res) => {
+    const event = await duplicateEvent(req.user!, req.eventAccess!, req);
+
+    res.status(201).json({
+      success: true,
+      data: { event },
     });
   }),
 );

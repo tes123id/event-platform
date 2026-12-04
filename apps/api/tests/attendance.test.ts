@@ -473,4 +473,67 @@ describe('attendance scanner and manual check-in', () => {
     expect(recheck.status).toBe(200);
     expect(recheck.body.data.participant.registrationNumber).toContain('F6');
   });
+
+  it('issues and verifies an event certificate', async () => {
+    const settings = await ownerAgent
+      .patch(`/api/v1/events/${eventId}/certificates/settings`)
+      .send({
+        enabled: true,
+        title: 'Sertifikat Partisipasi F6',
+        signatoryName: 'Ketua F6',
+        signatoryRole: 'Ketua Penyelenggara',
+        requirement: 'any_attendance',
+      });
+    expect(settings.status).toBe(200);
+
+    const dashboard = await ownerAgent.get(`/api/v1/events/${eventId}/certificates`);
+    expect(dashboard.status).toBe(200);
+    expect(dashboard.body.data.dashboard.summary.eligible).toBeGreaterThan(0);
+
+    const candidate = dashboard.body.data.dashboard.candidates.find(
+      (item: { registrationId: string }) => item.registrationId === firstRegistrationId,
+    );
+    expect(candidate).toMatchObject({
+      eligible: true,
+      certificate: null,
+    });
+
+    const issue = await ownerAgent
+      .post(`/api/v1/events/${eventId}/certificates/issue`)
+      .send({ registrationIds: [firstRegistrationId] });
+    expect(issue.status).toBe(200);
+    expect(issue.body.data.result).toMatchObject({
+      requested: 1,
+      issued: 1,
+      skipped: 0,
+      failed: 0,
+    });
+
+    const afterIssue = await ownerAgent.get(`/api/v1/events/${eventId}/certificates`);
+    const issued = afterIssue.body.data.dashboard.candidates.find(
+      (item: { registrationId: string }) => item.registrationId === firstRegistrationId,
+    ).certificate;
+    expect(issued).toMatchObject({
+      participantName: 'Peserta Scan',
+      title: 'Sertifikat Partisipasi F6',
+      revokedAt: null,
+    });
+
+    const publicCertificate = await request(app).get(`/api/v1/public/certificates/${issued.code}`);
+    expect(publicCertificate.status).toBe(200);
+    expect(publicCertificate.body.data.certificate).toMatchObject({
+      participantName: 'Peserta Scan',
+      eventName: 'F6 Attendance Event',
+      status: 'valid',
+    });
+
+    const revoke = await ownerAgent
+      .post(`/api/v1/events/${eventId}/certificates/${issued.id}/revoke`)
+      .send({ reason: 'Kesalahan data peserta' });
+    expect(revoke.status).toBe(200);
+
+    const revoked = await request(app).get(`/api/v1/public/certificates/${issued.code}`);
+    expect(revoked.body.data.certificate.status).toBe('revoked');
+    expect(revoked.body.data.certificate.revocationReason).toBe('Kesalahan data peserta');
+  });
 });

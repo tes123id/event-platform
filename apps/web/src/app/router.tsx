@@ -7,6 +7,7 @@ import { AdminReportsPage } from '../features/admin/pages/AdminReportsPage';
 import { AdminSettingsPage } from '../features/admin/pages/AdminSettingsPage';
 import { AdminUsersPage } from '../features/admin/pages/AdminUsersPage';
 import { RequireAuth, RequireSuperAdmin } from '../features/auth/RequireAuth';
+import { PublicCertificatePage } from '../features/certificates/pages/PublicCertificatePage';
 import { AccountStatusPage } from '../features/auth/pages/AccountStatusPage';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
@@ -50,6 +51,7 @@ const router = createBrowserRouter([
       { path: 'registration/success', element: <RegistrationSuccessPage /> },
       { path: 'registration/status', element: <RegistrationStatusPage /> },
       { path: 'q/:token', element: <TicketPage /> },
+      { path: 'certificates/:code', element: <PublicCertificatePage /> },
       { path: 'terms', element: <LegalPage kind="terms" /> },
       { path: 'privacy', element: <LegalPage kind="privacy" /> },
     ],

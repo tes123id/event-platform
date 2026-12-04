@@ -2,7 +2,7 @@
 
 Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code, check-in, dan laporan.
 
-**Status saat ini:** Fase 11 — bulk approve/reject registrasi sudah tersedia, melengkapi email transaksional (F9) dan notifikasi in-app (F10). Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
+**Status saat ini:** Fase 13 — duplikasi event dan sertifikat event sudah tersedia, melengkapi bulk registration actions (F11). Sertifikat dapat diterbitkan berdasarkan kehadiran, diverifikasi publik, dicetak, dan dicabut. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
 
 Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/event di topbar, sidebar kontekstual workspace/event, check-in manual langsung dari sidebar, laporan mengikuti event aktif, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
 
@@ -110,9 +110,9 @@ pnpm db:seed
 
 Seed membuat:
 
-- 23 permission.
+- 24 permission.
 - 5 role sistem: `super_admin`, `org_owner`, `org_manager`, `event_staff`, `checkin_operator`.
-- 49 role-permission mapping.
+- 51 role-permission mapping.
 - 6 kategori event.
 - Super admin dari `SUPER_ADMIN_EMAIL` dan `SUPER_ADMIN_PASSWORD`.
 
@@ -284,6 +284,7 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 | POST   | `/api/v1/events/:eventId/unpublish`                   | Tersedia |
 | POST   | `/api/v1/events/:eventId/cancel`                      | Tersedia |
 | POST   | `/api/v1/events/:eventId/archive`                     | Tersedia |
+| POST   | `/api/v1/events/:eventId/duplicate`                   | Tersedia |
 | GET    | `/api/v1/events/:eventId/sessions`                    | Tersedia |
 | POST   | `/api/v1/events/:eventId/sessions`                    | Tersedia |
 | PATCH  | `/api/v1/events/:eventId/sessions/:sessionId`         | Tersedia |
@@ -298,6 +299,18 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 | POST   | `/api/v1/events/:eventId/custom-fields`               | Tersedia |
 | PATCH  | `/api/v1/events/:eventId/custom-fields/:fieldId`      | Tersedia |
 | DELETE | `/api/v1/events/:eventId/custom-fields/:fieldId`      | Tersedia |
+
+### Sertifikat event
+
+| Method | Endpoint                                                     | Status   |
+| ------ | ------------------------------------------------------------ | -------- |
+| GET    | `/api/v1/events/:eventId/certificates`                       | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/certificates/settings`              | Tersedia |
+| POST   | `/api/v1/events/:eventId/certificates/issue`                 | Tersedia |
+| POST   | `/api/v1/events/:eventId/certificates/:certificateId/revoke` | Tersedia |
+| GET    | `/api/v1/public/certificates/:code`                          | Tersedia |
+
+Sertifikat menyimpan snapshot nama peserta, event, organisasi, dan penanda tangan saat diterbitkan. Kode verifikasi dapat dibuka publik dan sertifikat dapat dicetak atau disimpan sebagai PDF melalui browser.
 
 ### Participants, registrations, import, dan QR
 
@@ -446,12 +459,13 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | F9   | Notifikasi email transaksional                 | Selesai               |
 | F10  | Notifikasi in-app dan notification bell        | Selesai               |
 | F11  | Bulk approve/reject registrasi                 | Selesai               |
+| F12  | Duplikasi event                                | Selesai               |
+| F13  | Sertifikat event dan verifikasi publik         | Selesai               |
 
 ## Belum termasuk MVP
 
 - Notifikasi WhatsApp otomatis dan preferensi notifikasi.
-- Duplikasi event.
-- Sertifikat event dan pembayaran (di luar scope PRD MVP).
+- Pembayaran dan ticketing berbayar (di luar scope PRD MVP).
 - External penetration test dan WAF/anti-bot.
 - Multi-instance rate limit store (Redis) dan object storage S3 untuk upload production.
 

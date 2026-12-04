@@ -8,7 +8,7 @@
 **Basis:** PRD Event Management Platform v1.0  
 **Target:** MVP siap UAT dalam 10 minggu kerja + 2 minggu buffer
 
-> **Status implementasi (4 Desember 2026):** Fase 0–11 selesai. Fase 9 mencakup email transaksional; Fase 10 mencakup notifikasi in-app; Fase 11 mencakup bulk approve/reject registrasi. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
+> **Status implementasi (4 Desember 2026):** Fase 0–13 selesai. Fase 9–11 mencakup email transaksional, notifikasi in-app, dan bulk registration actions; Fase 12 mencakup duplikasi event; Fase 13 mencakup sertifikat event dengan verifikasi publik dan cetak PDF. UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
 ---
 
@@ -51,7 +51,7 @@ Arsitektur yang direkomendasikan adalah **modular monolith**: satu API Express, 
 |---|---|
 | Modul MVP | 14 |
 | Acceptance criteria | 24 (AC-01 s.d. AC-24) |
-| Fase pengembangan | 12 fase (F0–F11), termasuk hardening, email transaksional, notifikasi in-app, dan bulk registration actions |
+| Fase pengembangan | 14 fase (F0–F13), termasuk hardening, notifikasi, bulk actions, duplikasi event, dan sertifikat |
 | Estimasi | 10 minggu kerja, 2 minggu buffer |
 | Asumsi tim | 1 backend, 1 frontend, 1 fullstack/QA, desain & PM part-time |
 | Estimasi effort | ±115–130 person-days |
@@ -1501,6 +1501,8 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 | F9 | Pasca-MVP | Notifikasi email transaksional | Undangan, registrasi, tiket, dan keputusan registrasi via SMTP | Enhancement |
 | F10 | Pasca-MVP | Notifikasi in-app | Bell, unread count, daftar notifikasi, tandai dibaca | Enhancement |
 | F11 | Pasca-MVP | Bulk registration actions | Approve/reject beberapa registrasi pending sekaligus | Enhancement |
+| F12 | Pasca-MVP | Duplikasi event | Salin event, sesi, custom field, dan pengaturan sebagai draft | Enhancement |
+| F13 | Pasca-MVP | Sertifikat event | Penerbitan berbasis kehadiran, verifikasi publik, cetak PDF, revoke | Enhancement |
 | Buffer | 11–12 | UAT & bug fixing | Sign-off dan production launch | — |
 
 ### 9.3 Detail per fase
@@ -1871,6 +1873,57 @@ Jika tim hanya 2 orang, tambahkan 2–4 minggu. Jika solo, 18–24 minggu.
 - Bulk approve dengan item pending dan item yang sudah confirmed.
 - Bulk reject dengan alasan.
 - Status dan rejection reason diverifikasi lewat detail registrasi.
+
+#### F12 — Duplikasi event (pasca-MVP)
+
+**Status: selesai.** Event dapat diduplikasi sebagai draft baru.
+
+**Backend**
+
+- Endpoint `POST /events/:eventId/duplicate` dengan permission `event.create`.
+- Menyalin informasi event, sesi aktif, custom field, dan event settings.
+- Tidak menyalin peserta, registrasi, attendance, dan staff.
+- Status event baru selalu draft; slug dan event code baru dibuat.
+- Audit log `event.duplicate` dengan referensi event sumber.
+
+**Frontend**
+
+- Tombol **Duplikasi** pada detail event.
+- Dialog konfirmasi dan navigasi otomatis ke event hasil duplikasi.
+
+**Test**
+
+- Event baru berstatus draft.
+- Sesi ikut tersalin.
+- Staff tidak ikut tersalin.
+
+#### F13 — Sertifikat event (pasca-MVP)
+
+**Status: selesai.** Sertifikat diterbitkan berdasarkan kehadiran, dapat diverifikasi publik, dicetak, dan dicabut.
+
+**Backend**
+
+- Permission baru `certificate.manage` untuk owner/manager.
+- Pengaturan sertifikat per event: aktif, judul, penanda tangan, jabatan, dan syarat kehadiran.
+- Eligibility: minimal satu sesi atau semua sesi wajib.
+- Snapshot peserta, event, organisasi, dan penanda tangan saat penerbitan.
+- Endpoint issue dan revoke dengan audit.
+- Halaman publik `/certificates/:code` untuk verifikasi.
+- Email tautan sertifikat ke peserta jika email tersedia.
+
+**Frontend**
+
+- Submenu **Sertifikat** pada pengaturan event.
+- Form pengaturan, ringkasan eligible/issued/revoked, dan daftar peserta.
+- Terbitkan per peserta atau semua eligible.
+- Salin tautan, lihat, dan cabut sertifikat.
+- Halaman publik cetak-ready dengan tombol **Cetak / Simpan PDF**.
+
+**Test**
+
+- Issuance hanya untuk peserta eligible.
+- Verifikasi publik dan status revoked.
+- Revoke dengan alasan tercatat.
 
 ### 9.4 Contoh kalender
 

@@ -203,6 +203,27 @@ describe('events, sessions, staff, public pages, and status job', () => {
     expect(list.body.data.items).toHaveLength(1);
   });
 
+  it('duplicates an event as a draft with sessions but without staff', async () => {
+    const response = await ownerAgent.post(`/api/v1/events/${eventId}/duplicate`);
+
+    expect(response.status).toBe(201);
+    const duplicated = response.body.data.event;
+    expect(duplicated).toMatchObject({
+      name: 'F3 Conference (Copy)',
+      status: 'draft',
+      timezone: 'Asia/Jakarta',
+    });
+    expect(duplicated.id).not.toBe(eventId);
+    expect(duplicated.slug).not.toBe(
+      (await ownerAgent.get(`/api/v1/events/${eventId}`)).body.data.event.slug,
+    );
+    expect(duplicated.sessions).toHaveLength(1);
+
+    const staff = await ownerAgent.get(`/api/v1/events/${duplicated.id}/staff`);
+    expect(staff.status).toBe(200);
+    expect(staff.body.data.items).toHaveLength(0);
+  });
+
   it('updates visibility to unlisted and hides it from the catalog', async () => {
     const update = await ownerAgent
       .patch(`/api/v1/events/${eventId}`)

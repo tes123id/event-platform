@@ -3,8 +3,10 @@ import type { EventDetail } from '@event-platform/shared';
 import { PERMISSION_KEYS } from '@event-platform/shared';
 import {
   ArrowLeft,
+  Award,
   CalendarDays,
   Clock3,
+  Copy,
   ExternalLink,
   Eye,
   ListChecks,
@@ -16,7 +18,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
@@ -24,6 +26,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { AttendancePanel } from '../components/AttendancePanel';
+import { CertificateManager } from '../components/CertificateManager';
 import { CustomFieldManager } from '../components/CustomFieldManager';
 import { ParticipantManager } from '../components/ParticipantManager';
 import { SessionManager } from '../components/SessionManager';
@@ -36,7 +39,8 @@ import {
   formatEventDateTime,
 } from '../event-utils';
 
-type EventTab = 'overview' | 'sessions' | 'participants' | 'attendance' | 'staff' | 'fields';
+type EventTab =
+  'overview' | 'sessions' | 'participants' | 'attendance' | 'staff' | 'fields' | 'certificates';
 
 const tabLabels: Record<EventTab, string> = {
   overview: 'Overview Event',
@@ -45,10 +49,12 @@ const tabLabels: Record<EventTab, string> = {
   attendance: 'Kehadiran',
   staff: 'Staff',
   fields: 'Custom field',
+  certificates: 'Sertifikat',
 };
 
 export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const paramTab = searchParams.get('tab');
@@ -58,12 +64,14 @@ export function EventDetailPage() {
     paramTab === 'attendance' ||
     paramTab === 'staff' ||
     paramTab === 'fields' ||
+    paramTab === 'certificates' ||
     paramTab === 'overview'
       ? paramTab
       : 'overview';
   const [actionError, setActionError] = useState<string | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
 
   const eventQuery = useQuery({
     queryKey: ['event', eventId],
@@ -137,6 +145,20 @@ export function EventDetailPage() {
     },
   });
 
+  const duplicateMutation = useMutation({
+    mutationFn: async (): Promise<EventDetail> => {
+      const response = await apiFetch<{ event: EventDetail }>(`/events/${eventId}/duplicate`, {
+        method: 'POST',
+      });
+      return response.data.event;
+    },
+    onSuccess: (event) => {
+      setDuplicateDialogOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ['events'] });
+      navigate(`/app/events/${event.id}`);
+    },
+  });
+
   if (eventQuery.isPending) {
     return (
       <Card className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500">
@@ -176,11 +198,14 @@ export function EventDetailPage() {
   const canManageAttendance = event.permissions.includes(PERMISSION_KEYS.ATTENDANCE_MANUAL);
   const canManageStaff = event.permissions.includes(PERMISSION_KEYS.STAFF_MANAGE);
   const canManageFields = event.permissions.includes(PERMISSION_KEYS.CUSTOM_FIELD_MANAGE);
+  const canManageCertificates = event.permissions.includes(PERMISSION_KEYS.CERTIFICATE_MANAGE);
+  const canDuplicate = event.permissions.includes(PERMISSION_KEYS.EVENT_CREATE);
   const busy =
     publishMutation.isPending ||
     unpublishMutation.isPending ||
     cancelMutation.isPending ||
-    archiveMutation.isPending;
+    archiveMutation.isPending ||
+    duplicateMutation.isPending;
 
   const tabs: Array<{ id: EventTab; label: string; icon: typeof Settings2 }> = [
     { id: 'overview', label: 'Overview', icon: Settings2 },
@@ -194,6 +219,9 @@ export function EventDetailPage() {
     ...(canManageStaff ? [{ id: 'staff' as const, label: 'Staff', icon: Users }] : []),
     ...(canManageFields
       ? [{ id: 'fields' as const, label: 'Custom Fields', icon: ListChecks }]
+      : []),
+    ...(canManageCertificates
+      ? [{ id: 'certificates' as const, label: 'Sertifikat', icon: Award }]
       : []),
   ];
   const activeTab = tabs.some((item) => item.id === tab) ? tab : 'overview';
@@ -222,6 +250,17 @@ export function EventDetailPage() {
                 <ExternalLink className="size-4" aria-hidden="true" />
                 Public page
               </Link>
+            ) : null}
+            {canDuplicate ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setDuplicateDialogOpen(true)}
+                disabled={busy}
+              >
+                <Copy className="size-4" aria-hidden="true" />
+                Duplikasi
+              </Button>
             ) : null}
             {canEdit && !['cancelled', 'archived'].includes(event.status) ? (
               <Link
@@ -432,6 +471,10 @@ export function EventDetailPage() {
         <CustomFieldManager event={event} canManage={canManageFields} />
       ) : null}
 
+      {activeTab === 'certificates' && canManageCertificates ? (
+        <CertificateManager event={event} />
+      ) : null}
+
       <ConfirmDialog
         open={cancelDialogOpen}
         title="Batalkan event?"
@@ -459,6 +502,17 @@ export function EventDetailPage() {
         error={archiveMutation.error instanceof ApiError ? archiveMutation.error.message : null}
         onClose={() => setArchiveDialogOpen(false)}
         onConfirm={() => archiveMutation.mutate()}
+      />
+
+      <ConfirmDialog
+        open={duplicateDialogOpen}
+        title="Duplikasi event?"
+        description="Event akan diduplikasi sebagai draft baru, termasuk sesi, custom field, dan pengaturan registrasi. Peserta, staff, dan riwayat attendance tidak disalin."
+        confirmLabel="Duplikasi"
+        busy={duplicateMutation.isPending}
+        error={duplicateMutation.error instanceof ApiError ? duplicateMutation.error.message : null}
+        onClose={() => setDuplicateDialogOpen(false)}
+        onConfirm={() => duplicateMutation.mutate()}
       />
     </div>
   );

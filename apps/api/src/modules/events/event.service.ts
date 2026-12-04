@@ -135,7 +135,7 @@ function slugify(value: string): string {
     .slice(0, 70);
 }
 
-async function findAvailableEventSlug(name: string): Promise<string> {
+export async function findAvailableEventSlug(name: string): Promise<string> {
   const base = slugify(name) || 'event';
   let candidate = base;
 
@@ -156,7 +156,7 @@ async function findAvailableEventSlug(name: string): Promise<string> {
   return `${base}-${Date.now().toString(36)}`;
 }
 
-async function findAvailableEventCode(slug: string): Promise<string> {
+export async function findAvailableEventCode(slug: string): Promise<string> {
   const base = slug.replace(/-/g, '').slice(0, 12).toUpperCase() || 'EVENT';
   let candidate = base;
 
@@ -193,7 +193,7 @@ async function assertCategoryExists(categoryId: string | null | undefined): Prom
   }
 }
 
-function ensureOrganizationActive(status: OrganizationRow['status']): void {
+export function ensureOrganizationActive(status: OrganizationRow['status']): void {
   if (status === 'active') {
     return;
   }

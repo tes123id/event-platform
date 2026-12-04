@@ -1,6 +1,7 @@
 export * from './attendance';
 export * from './admin';
 export * from './auth';
+export * from './certificates';
 export * from './constants';
 export * from './events';
 export * from './notifications';

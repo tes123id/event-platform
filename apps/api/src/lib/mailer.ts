@@ -245,6 +245,41 @@ export async function sendRegistrationStatusEmail(input: {
   });
 }
 
+export async function sendCertificateIssuedEmail(input: {
+  to: string;
+  participantName: string;
+  eventName: string;
+  certificateTitle: string;
+  certificateUrl: string;
+}): Promise<boolean> {
+  return sendMail({
+    to: input.to,
+    subject: `${input.certificateTitle} — ${input.eventName}`,
+    text: [
+      `Halo ${input.participantName},`,
+      '',
+      `${input.certificateTitle} untuk event ${input.eventName} sudah tersedia.`,
+      `Buka sertifikat: ${input.certificateUrl}`,
+      '',
+      'Simpan tautan ini untuk mengunduh atau mencetak sertifikat Anda.',
+    ].join('\n'),
+    html: emailLayout({
+      title: input.certificateTitle,
+      body: `
+        <p style="margin:0 0 14px;line-height:1.7;">Halo ${escapeHtml(input.participantName)},</p>
+        <p style="margin:0 0 18px;line-height:1.7;">
+          ${escapeHtml(input.certificateTitle)} untuk event
+          <strong>${escapeHtml(input.eventName)}</strong> sudah tersedia.
+        </p>
+        <p style="margin:0 0 20px;">
+          <a href="${escapeHtml(input.certificateUrl)}" style="display:inline-block;border-radius:10px;background:#2563eb;padding:12px 18px;color:#ffffff;text-decoration:none;font-weight:600;">Buka sertifikat</a>
+        </p>
+        <p style="margin:0;line-height:1.7;color:#475569;">Simpan tautan ini untuk mengunduh atau mencetak sertifikat Anda.</p>
+      `,
+    }),
+  });
+}
+
 function registrationEmailContent(status: RegistrationStatus): {
   subject: string;
   title: string;

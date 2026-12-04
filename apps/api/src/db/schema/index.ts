@@ -1,5 +1,6 @@
 export * from './attendance';
 export * from './audit';
+export * from './certificates';
 export * from './events';
 export * from './identity';
 export * from './organizations';

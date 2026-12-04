@@ -3,6 +3,7 @@ import { ROLE_KEYS } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  Award,
   BarChart3,
   Building2,
   CalendarDays,
@@ -135,6 +136,13 @@ export function DashboardLayout() {
               icon: ListChecks,
               end: true,
               activeTab: 'fields',
+            },
+            {
+              label: 'Sertifikat',
+              to: eventTabLink('certificates'),
+              icon: Award,
+              end: true,
+              activeTab: 'certificates',
             },
           ],
         },
