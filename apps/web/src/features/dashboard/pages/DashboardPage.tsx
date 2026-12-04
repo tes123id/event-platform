@@ -7,6 +7,7 @@ import {
   LoaderCircle,
   RefreshCw,
   ScanLine,
+  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -150,6 +151,12 @@ export function DashboardPage() {
         description="Ringkasan event, registrasi, dan kehadiran organisasi. Filter berlaku pada tanggal mulai event."
         actions={
           <>
+            {user?.isSuperAdmin ? (
+              <Link to="/admin" className={buttonClasses({ variant: 'secondary', size: 'md' })}>
+                <ShieldCheck className="size-4" aria-hidden="true" />
+                Admin Platform
+              </Link>
+            ) : null}
             <Link to="/app/events" className={buttonClasses({ variant: 'secondary', size: 'md' })}>
               Lihat Event
             </Link>

@@ -104,6 +104,10 @@ export function AdminDashboardPage() {
         description="Statistik platform, pertumbuhan, antrean moderasi, dan aktivitas audit terbaru."
         actions={
           <>
+            <Link to="/app" className={buttonClasses({ variant: 'secondary', size: 'md' })}>
+              <Building2 className="size-4" aria-hidden="true" />
+              Workspace Organisasi
+            </Link>
             <Link
               to="/admin/audit-logs"
               className={buttonClasses({ variant: 'secondary', size: 'md' })}

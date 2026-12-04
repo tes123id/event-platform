@@ -1,5 +1,7 @@
 import {
   Bell,
+  Building2,
+  Check,
   ChevronDown,
   LayoutDashboard,
   LogOut,
@@ -12,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Logo } from '../../components/ui/Logo';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { GlobalSearchDialog } from '../../features/search/components/GlobalSearchDialog';
@@ -28,16 +30,71 @@ export interface NavItem {
 interface AppShellProps {
   navItems: NavItem[];
   variant: 'user' | 'admin';
+  workspaceRole?: string;
   children: ReactNode;
 }
 
-export function AppShell({ navItems, variant, children }: AppShellProps) {
+export function AppShell({ navItems, variant, workspaceRole, children }: AppShellProps) {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
+  const workspaceOptions = user?.isSuperAdmin
+    ? [
+        {
+          label: 'Admin Platform',
+          description: 'Moderasi, monitoring, dan audit',
+          to: '/admin',
+          icon: ShieldCheck,
+          active: variant === 'admin',
+        },
+        {
+          label: 'Workspace Organisasi',
+          description: 'Event, peserta, dan operasional',
+          to: '/app',
+          icon: Building2,
+          active: variant === 'user',
+        },
+      ]
+    : [];
+
+  const currentWorkspace = workspaceOptions.find((option) => option.active);
+  const variantLabel =
+    currentWorkspace?.label ?? (variant === 'admin' ? 'Admin Platform' : 'Workspace Organisasi');
+  const currentNav = navItems.find((item) =>
+    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
+  );
+
+  useEffect(() => {
+    if (!workspaceOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!workspaceRef.current?.contains(event.target as Node)) {
+        setWorkspaceOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setWorkspaceOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [workspaceOpen]);
 
   useEffect(() => {
     if (!accountOpen) {
@@ -80,12 +137,9 @@ export function AppShell({ navItems, variant, children }: AppShellProps) {
     return () => document.removeEventListener('keydown', handleShortcut);
   }, []);
 
-  const variantLabel = variant === 'admin' ? 'Admin Platform' : 'Workspace Organisasi';
-  const variantBadge = user?.isSuperAdmin
-    ? 'Super Admin'
-    : variant === 'admin'
-      ? 'Admin'
-      : 'Organizer';
+  const variantBadge =
+    workspaceRole ??
+    (user?.isSuperAdmin ? 'Super Admin' : variant === 'admin' ? 'Admin' : 'Organizer');
   const displayName = user?.name ?? 'Tim Fondasi';
 
   return (
@@ -118,19 +172,94 @@ export function AppShell({ navItems, variant, children }: AppShellProps) {
         </div>
 
         <div className="px-5 pt-5">
-          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200/70">
-            {variant === 'admin' ? (
-              <ShieldCheck className="size-4 text-brand-600" aria-hidden="true" />
+          <div ref={workspaceRef} className="relative">
+            {workspaceOptions.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceOpen((current) => !current)}
+                  aria-haspopup="menu"
+                  aria-expanded={workspaceOpen}
+                  className="flex w-full items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-left ring-1 ring-slate-200/70 transition-colors hover:bg-slate-100"
+                >
+                  {variant === 'admin' ? (
+                    <ShieldCheck className="size-4 shrink-0 text-brand-600" aria-hidden="true" />
+                  ) : (
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-xs font-semibold text-white">
+                      OR
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold text-slate-900">
+                      {variantLabel}
+                    </span>
+                    <span className="block truncate text-[11px] text-slate-500">
+                      {variant === 'admin' ? 'Super Admin' : 'Ganti workspace'}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'size-4 shrink-0 text-slate-400 transition-transform',
+                      workspaceOpen && 'rotate-180',
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {workspaceOpen ? (
+                  <div
+                    role="menu"
+                    className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+                  >
+                    <p className="border-b border-slate-100 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                      Pindah workspace
+                    </p>
+                    <div className="p-1.5">
+                      {workspaceOptions.map((option) => (
+                        <Link
+                          key={option.to}
+                          to={option.to}
+                          role="menuitem"
+                          onClick={() => {
+                            setWorkspaceOpen(false);
+                            setSidebarOpen(false);
+                          }}
+                          className={cn(
+                            'flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors',
+                            option.active
+                              ? 'bg-brand-50 text-brand-700'
+                              : 'text-slate-600 hover:bg-slate-50',
+                          )}
+                        >
+                          <option.icon className="size-4 shrink-0" aria-hidden="true" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">
+                              {option.label}
+                            </span>
+                            <span className="block truncate text-[11px] text-slate-400">
+                              {option.description}
+                            </span>
+                          </span>
+                          {option.active ? (
+                            <Check className="size-4 shrink-0" aria-hidden="true" />
+                          ) : null}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </>
             ) : (
-              <span className="flex size-7 items-center justify-center rounded-lg bg-brand-600 text-xs font-semibold text-white">
-                OR
-              </span>
+              <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200/70">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-xs font-semibold text-white">
+                  OR
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-slate-900">{variantLabel}</p>
+                  <p className="truncate text-[11px] text-slate-500">{variantBadge}</p>
+                </div>
+              </div>
             )}
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-slate-900">{variantLabel}</p>
-              <p className="truncate text-[11px] text-slate-500">{variantBadge}</p>
-            </div>
-            <ChevronDown className="ml-auto size-4 shrink-0 text-slate-400" aria-hidden="true" />
           </div>
         </div>
 
@@ -157,20 +286,11 @@ export function AppShell({ navItems, variant, children }: AppShellProps) {
         </nav>
 
         <div className="border-t border-slate-100 p-4">
-          <div className="rounded-xl bg-slate-900 p-4 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-300">
-              Fase 8
-            </p>
-            <p className="mt-1 text-sm font-medium">MVP siap UAT</p>
-            <p className="mt-1 text-xs leading-5 text-slate-400">
-              Hardening, dokumentasi, deployment artifacts, admin monitoring, dan reset password
-              sudah tersedia.
-            </p>
-          </div>
+          <p className="px-3 text-[11px] text-slate-400">EventPlatform MVP · Fase 8</p>
           <button
             type="button"
             onClick={() => void logout()}
-            className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <LogOut className="size-4" aria-hidden="true" />
             Keluar
@@ -190,13 +310,9 @@ export function AppShell({ navItems, variant, children }: AppShellProps) {
           </button>
 
           <div className="hidden items-center gap-2 text-sm text-slate-400 sm:flex">
-            <span className="font-medium text-slate-500">
-              {variant === 'admin' ? 'Platform' : 'Organisasi'}
-            </span>
+            <span className="font-medium text-slate-500">{variantLabel}</span>
             <span>/</span>
-            <span className="font-medium text-slate-900">
-              {variant === 'admin' ? 'Admin' : 'Dashboard'}
-            </span>
+            <span className="font-medium text-slate-900">{currentNav?.label ?? 'Dashboard'}</span>
           </div>
 
           <div className="ml-auto flex items-center gap-2">
@@ -274,18 +390,24 @@ export function AppShell({ navItems, variant, children }: AppShellProps) {
                       label="Pengaturan"
                       onClick={() => setAccountOpen(false)}
                     />
-                    {user?.isSuperAdmin && variant === 'user' ? (
+                    {user?.isSuperAdmin ? (
                       <>
+                        {variant === 'user' ? (
+                          <AccountLink
+                            to="/admin/users?status=pending"
+                            icon={Users}
+                            label="Moderasi pengguna"
+                            onClick={() => setAccountOpen(false)}
+                          />
+                        ) : null}
                         <AccountLink
-                          to="/admin/users?status=pending"
-                          icon={Users}
-                          label="Moderasi pengguna"
-                          onClick={() => setAccountOpen(false)}
-                        />
-                        <AccountLink
-                          to="/admin"
-                          icon={ShieldCheck}
-                          label="Admin platform"
+                          to={variant === 'admin' ? '/app' : '/admin'}
+                          icon={variant === 'admin' ? Building2 : ShieldCheck}
+                          label={
+                            variant === 'admin'
+                              ? 'Pindah ke Workspace Organisasi'
+                              : 'Pindah ke Admin Platform'
+                          }
                           onClick={() => setAccountOpen(false)}
                         />
                       </>
