@@ -69,7 +69,14 @@ jobs:
         run: pnpm typecheck
 
       - name: Test
-        run: pnpm test
+        run: pnpm test 2>&1 | tee test-output.log
+
+      - name: Report test failure
+        if: failure()
+        run: |
+          grep -E "FAIL |AssertionError|Error:|×" test-output.log | head -30 || true
+          FAILED=$(grep -E "^ FAIL |×" test-output.log | head -10 | tr '\n' ';')
+          echo "::error title=Test failure::${FAILED:-Lihat log Test step}"
 
   mobile:
     runs-on: ubuntu-latest
