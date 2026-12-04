@@ -16,6 +16,7 @@ const adminAgent = request.agent(app);
 const testStartedAt = new Date();
 
 let organizationId: string | undefined;
+let secondOrganizationId: string | undefined;
 let ownerId: string | undefined;
 let adminId: string | undefined;
 let settingsBefore: PlatformSettings | undefined;
@@ -36,6 +37,7 @@ beforeAll(async () => {
         passwordHash,
         status: 'approved',
         approvedAt: new Date(),
+        canCreateOrganization: true,
       },
       {
         name: `Admin Org Super ${suffix}`,
@@ -90,6 +92,15 @@ afterAll(async () => {
     await db.delete(organizations).where(eq(organizations.id, organizationId));
   }
 
+  if (secondOrganizationId) {
+    await db.delete(auditLogs).where(eq(auditLogs.organizationId, secondOrganizationId));
+    await db.delete(organizations).where(eq(organizations.id, secondOrganizationId));
+  }
+
+  if (ownerId) {
+    await db.delete(auditLogs).where(eq(auditLogs.entityId, ownerId));
+  }
+
   await db
     .delete(auditLogs)
     .where(
@@ -135,6 +146,38 @@ describe('admin organization and event monitoring', () => {
         confirmed: 0,
       }),
     ]);
+  });
+
+  it('grants and revokes organization creation permission', async () => {
+    const revoked = await adminAgent
+      .post(`/api/v1/admin/users/${ownerId}/organization-permission`)
+      .send({ canCreateOrganization: false });
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.data.user.canCreateOrganization).toBe(false);
+
+    const blocked = await ownerAgent.post('/api/v1/organizations').send({
+      name: `Blocked Org ${suffix}`,
+    });
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('ORGANIZATION_CREATE_FORBIDDEN');
+
+    const granted = await adminAgent
+      .post(`/api/v1/admin/users/${ownerId}/organization-permission`)
+      .send({ canCreateOrganization: true });
+    expect(granted.status).toBe(200);
+    expect(granted.body.data.user.canCreateOrganization).toBe(true);
+
+    const allowed = await ownerAgent.post('/api/v1/organizations').send({
+      name: `Allowed Org ${suffix}`,
+    });
+    expect(allowed.status).toBe(201);
+    secondOrganizationId = allowed.body.data.organization.id;
+
+    const protectedAdmin = await adminAgent
+      .post(`/api/v1/admin/users/${adminId}/organization-permission`)
+      .send({ canCreateOrganization: true });
+    expect(protectedAdmin.status).toBe(409);
+    expect(protectedAdmin.body.error.code).toBe('SUPER_ADMIN_PROTECTED');
   });
 
   it('suspends and reactivates an organization', async () => {

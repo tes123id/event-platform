@@ -191,6 +191,61 @@ export async function moderateUser(
   return toAdminUser(updatedUser);
 }
 
+export async function updateUserOrganizationPermission(
+  actorId: string,
+  targetId: string,
+  canCreateOrganization: boolean,
+  request: Request,
+): Promise<AuthUser> {
+  const targetRows = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
+  const target = targetRows[0];
+
+  if (!target) {
+    throw new NotFoundError('Pengguna tidak ditemukan.');
+  }
+
+  if (target.isSuperAdmin) {
+    throw new ConflictError(
+      'SUPER_ADMIN_PROTECTED',
+      'Super admin selalu memiliki izin membuat organisasi.',
+    );
+  }
+
+  if (target.canCreateOrganization === canCreateOrganization) {
+    return toAdminUser(target);
+  }
+
+  let updatedUser: UserRow | undefined;
+
+  await db.transaction(async (tx) => {
+    const updatedRows = await tx
+      .update(users)
+      .set({ canCreateOrganization, updatedAt: new Date() })
+      .where(eq(users.id, target.id))
+      .returning();
+
+    updatedUser = updatedRows[0];
+
+    await tx.insert(auditLogs).values({
+      actorId,
+      organizationId: null,
+      entityType: 'user',
+      entityId: target.id,
+      action: 'user.organization_permission.update',
+      beforeData: { canCreateOrganization: target.canCreateOrganization },
+      afterData: { canCreateOrganization },
+      ip: request.ip ?? null,
+      userAgent: request.get('user-agent') ?? null,
+    });
+  });
+
+  if (!updatedUser) {
+    throw new NotFoundError('Pengguna tidak ditemukan.');
+  }
+
+  return toAdminUser(updatedUser);
+}
+
 function utcDate(value: Date): string {
   return value.toISOString().slice(0, 10);
 }

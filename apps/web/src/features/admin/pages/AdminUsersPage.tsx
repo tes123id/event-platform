@@ -15,6 +15,7 @@ import { useState, type FormEvent } from 'react';
 import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
@@ -72,6 +73,10 @@ export function AdminUsersPage() {
     : '';
   const [searchInput, setSearchInput] = useState(searchParam);
   const [dialog, setDialog] = useState<{ user: AuthUser; action: ModerationAction } | null>(null);
+  const [permissionDialog, setPermissionDialog] = useState<{
+    user: AuthUser;
+    canCreateOrganization: boolean;
+  } | null>(null);
   const [reason, setReason] = useState('');
   const queryClient = useQueryClient();
 
@@ -139,6 +144,27 @@ export function AdminUsersPage() {
     setDialog({ user, action });
   }
 
+  const permissionMutation = useMutation({
+    mutationFn: async (input: {
+      user: AuthUser;
+      canCreateOrganization: boolean;
+    }): Promise<AuthUser> => {
+      const response = await apiFetch<{ user: AuthUser }>(
+        `/admin/users/${input.user.id}/organization-permission`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ canCreateOrganization: input.canCreateOrganization }),
+        },
+      );
+
+      return response.data.user;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      setPermissionDialog(null);
+    },
+  });
+
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     updateFilters({ search: searchInput.trim(), page: null });
@@ -172,13 +198,19 @@ export function AdminUsersPage() {
       : moderationMutation.error
         ? 'Aksi moderasi gagal.'
         : null;
+  const permissionError =
+    permissionMutation.error instanceof ApiError
+      ? permissionMutation.error.message
+      : permissionMutation.error
+        ? 'Gagal mengubah izin pembuatan organisasi.'
+        : null;
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Admin Platform"
         title="Moderasi Pengguna"
-        description="Moderasi akun penyelenggara: approve, reject, suspend, dan reactivate dengan alasan yang tercatat."
+        description="Moderasi akun penyelenggara: approve, reject, suspend, reactivate, dan atur izin pembuatan organisasi."
         actions={<Badge variant="brand">Moderasi aktif</Badge>}
       />
 
@@ -333,6 +365,11 @@ export function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={statusBadge[user.status]}>{statusLabels[user.status]}</Badge>
+                      {user.canCreateOrganization && !user.isSuperAdmin ? (
+                        <Badge variant="brand" className="mt-1">
+                          Buat organisasi
+                        </Badge>
+                      ) : null}
                       {user.suspensionReason ? (
                         <p className="mt-1 max-w-48 truncate text-[11px] text-slate-400">
                           {user.suspensionReason}
@@ -368,6 +405,27 @@ export function AdminUsersPage() {
                             className="text-xs font-semibold text-rose-600 hover:text-rose-700"
                           >
                             Reject
+                          </button>
+                        ) : null}
+                        {!user.isSuperAdmin && user.status === 'approved' ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              permissionMutation.reset();
+                              setPermissionDialog({
+                                user,
+                                canCreateOrganization: !user.canCreateOrganization,
+                              });
+                            }}
+                            className={`text-xs font-semibold ${
+                              user.canCreateOrganization
+                                ? 'text-rose-600 hover:text-rose-700'
+                                : 'text-brand-600 hover:text-brand-700'
+                            }`}
+                          >
+                            {user.canCreateOrganization
+                              ? 'Cabut izin organisasi'
+                              : 'Beri izin organisasi'}
                           </button>
                         ) : null}
                         {!user.isSuperAdmin && user.status === 'approved' ? (
@@ -519,6 +577,37 @@ export function AdminUsersPage() {
           </Card>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(permissionDialog)}
+        title={
+          permissionDialog?.canCreateOrganization
+            ? 'Beri izin membuat organisasi?'
+            : 'Cabut izin membuat organisasi?'
+        }
+        description={
+          permissionDialog ? (
+            <>
+              <strong>{permissionDialog.user.name}</strong> · {permissionDialog.user.email}
+              <span className="mt-2 block">
+                {permissionDialog.canCreateOrganization
+                  ? 'Pengguna ini akan dapat membuat organisasi baru dan menjadi owner organisasi tersebut.'
+                  : 'Pengguna ini tidak akan dapat membuat organisasi baru. Organisasi yang sudah ada tetap dapat dikelola.'}
+              </span>
+            </>
+          ) : null
+        }
+        confirmLabel={permissionDialog?.canCreateOrganization ? 'Beri izin' : 'Cabut izin'}
+        variant={permissionDialog?.canCreateOrganization ? 'primary' : 'danger'}
+        busy={permissionMutation.isPending}
+        error={permissionError}
+        onClose={() => setPermissionDialog(null)}
+        onConfirm={() => {
+          if (permissionDialog) {
+            permissionMutation.mutate(permissionDialog);
+          }
+        }}
+      />
     </div>
   );
 }

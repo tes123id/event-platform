@@ -36,6 +36,7 @@ beforeAll(async () => {
       passwordHash,
       status: 'approved',
       approvedAt: new Date(),
+      canCreateOrganization: true,
     })
     .returning();
   userId = created[0]?.id;

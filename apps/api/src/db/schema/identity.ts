@@ -29,6 +29,7 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     status: userStatusEnum('status').notNull().default('pending'),
     isSuperAdmin: boolean('is_super_admin').notNull().default(false),
+    canCreateOrganization: boolean('can_create_organization').notNull().default(false),
     approvedAt: timestamp('approved_at', { withTimezone: true }),
     approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, {
       onDelete: 'set null',

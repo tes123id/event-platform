@@ -12,5 +12,9 @@ export const moderationReasonSchema = z.object({
   reason: z.string().trim().min(3, 'Alasan minimal 3 karakter.').max(500),
 });
 
+export const organizationPermissionSchema = z.object({
+  canCreateOrganization: z.boolean(),
+});
+
 export type AdminUsersQuery = z.infer<typeof adminUsersQuerySchema>;
 export type ModerationReason = z.infer<typeof moderationReasonSchema>;

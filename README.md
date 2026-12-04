@@ -245,20 +245,20 @@ Pencarian global mengembalikan organisasi, event, peserta, dan pengguna (super a
 
 ### Organizations
 
-| Method | Endpoint                                                 | Status           |
-| ------ | -------------------------------------------------------- | ---------------- |
-| GET    | `/api/v1/organizations`                                  | Tersedia         |
-| POST   | `/api/v1/organizations`                                  | Tersedia         |
-| GET    | `/api/v1/organizations/:orgId`                           | Tersedia         |
-| PATCH  | `/api/v1/organizations/:orgId`                           | Tersedia         |
-| GET    | `/api/v1/organizations/:orgId/members`                   | Tersedia (owner) |
-| PATCH  | `/api/v1/organizations/:orgId/members/:memberId`         | Tersedia (owner) |
-| DELETE | `/api/v1/organizations/:orgId/members/:memberId`         | Tersedia (owner) |
-| POST   | `/api/v1/organizations/:orgId/transfer-owner`            | Tersedia (owner) |
-| GET    | `/api/v1/organizations/:orgId/invitations`               | Tersedia (owner) |
-| POST   | `/api/v1/organizations/:orgId/invitations`               | Tersedia (owner) |
-| DELETE | `/api/v1/organizations/:orgId/invitations/:invitationId` | Tersedia (owner) |
-| POST   | `/api/v1/invitations/:token/accept`                      | Tersedia         |
+| Method | Endpoint                                                 | Status                   |
+| ------ | -------------------------------------------------------- | ------------------------ |
+| GET    | `/api/v1/organizations`                                  | Tersedia                 |
+| POST   | `/api/v1/organizations`                                  | Tersedia (izin platform) |
+| GET    | `/api/v1/organizations/:orgId`                           | Tersedia                 |
+| PATCH  | `/api/v1/organizations/:orgId`                           | Tersedia                 |
+| GET    | `/api/v1/organizations/:orgId/members`                   | Tersedia (owner)         |
+| PATCH  | `/api/v1/organizations/:orgId/members/:memberId`         | Tersedia (owner)         |
+| DELETE | `/api/v1/organizations/:orgId/members/:memberId`         | Tersedia (owner)         |
+| POST   | `/api/v1/organizations/:orgId/transfer-owner`            | Tersedia (owner)         |
+| GET    | `/api/v1/organizations/:orgId/invitations`               | Tersedia (owner)         |
+| POST   | `/api/v1/organizations/:orgId/invitations`               | Tersedia (owner)         |
+| DELETE | `/api/v1/organizations/:orgId/invitations/:invitationId` | Tersedia (owner)         |
+| POST   | `/api/v1/invitations/:token/accept`                      | Tersedia                 |
 
 Tenant guard memastikan non-member mendapat 404, dan permission organisasi diperiksa di backend.
 
@@ -361,21 +361,22 @@ Event public dan unlisted dapat diakses lewat slug; private tidak memiliki halam
 
 ### Admin
 
-| Method | Endpoint                                     | Status   |
-| ------ | -------------------------------------------- | -------- |
-| GET    | `/api/v1/admin/dashboard`                    | Tersedia |
-| GET    | `/api/v1/admin/users`                        | Tersedia |
-| GET    | `/api/v1/admin/users/:id`                    | Tersedia |
-| POST   | `/api/v1/admin/users/:id/approve`            | Tersedia |
-| POST   | `/api/v1/admin/users/:id/reject`             | Tersedia |
-| POST   | `/api/v1/admin/users/:id/suspend`            | Tersedia |
-| POST   | `/api/v1/admin/users/:id/reactivate`         | Tersedia |
-| GET    | `/api/v1/admin/organizations`                | Tersedia |
-| POST   | `/api/v1/admin/organizations/:id/suspend`    | Tersedia |
-| POST   | `/api/v1/admin/organizations/:id/reactivate` | Tersedia |
-| GET    | `/api/v1/admin/events`                       | Tersedia |
-| GET    | `/api/v1/admin/settings`                     | Tersedia |
-| PATCH  | `/api/v1/admin/settings`                     | Tersedia |
+| Method | Endpoint                                          | Status   |
+| ------ | ------------------------------------------------- | -------- |
+| GET    | `/api/v1/admin/dashboard`                         | Tersedia |
+| GET    | `/api/v1/admin/users`                             | Tersedia |
+| GET    | `/api/v1/admin/users/:id`                         | Tersedia |
+| POST   | `/api/v1/admin/users/:id/approve`                 | Tersedia |
+| POST   | `/api/v1/admin/users/:id/reject`                  | Tersedia |
+| POST   | `/api/v1/admin/users/:id/suspend`                 | Tersedia |
+| POST   | `/api/v1/admin/users/:id/reactivate`              | Tersedia |
+| POST   | `/api/v1/admin/users/:id/organization-permission` | Tersedia |
+| GET    | `/api/v1/admin/organizations`                     | Tersedia |
+| POST   | `/api/v1/admin/organizations/:id/suspend`         | Tersedia |
+| POST   | `/api/v1/admin/organizations/:id/reactivate`      | Tersedia |
+| GET    | `/api/v1/admin/events`                            | Tersedia |
+| GET    | `/api/v1/admin/settings`                          | Tersedia |
+| PATCH  | `/api/v1/admin/settings`                          | Tersedia |
 
 Semua respons memakai envelope:
 

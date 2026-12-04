@@ -37,6 +37,7 @@ beforeAll(async () => {
         passwordHash,
         status: 'approved',
         approvedAt: new Date(),
+        canCreateOrganization: true,
       },
       {
         name: `Search Outsider ${suffix}`,

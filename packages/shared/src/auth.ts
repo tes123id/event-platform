@@ -7,6 +7,7 @@ export const authUserSchema = z.object({
   email: z.string(),
   status: z.enum(USER_STATUSES),
   isSuperAdmin: z.boolean(),
+  canCreateOrganization: z.boolean(),
   rejectionReason: z.string().nullable().optional(),
   suspensionReason: z.string().nullable().optional(),
   createdAt: z.string(),

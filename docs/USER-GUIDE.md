@@ -20,14 +20,15 @@ Sidebar berubah mengikuti konteks:
 
 1. Daftar akun penyelenggara.
 2. Tunggu persetujuan Super Admin.
-3. Buat organisasi.
-4. Buat event dan sesi.
-5. Atur registrasi: open/closed, auto-confirm/manual approval, kuota, visibilitas.
-6. Tambah peserta manual, import CSV/XLSX, atau bagikan halaman registrasi publik.
-7. Publish event.
-8. Bagikan tiket QR kepada peserta.
-9. Lakukan check-in melalui aplikasi Flutter atau verifikasi manual di web.
-10. Pantau dashboard dan unduh laporan.
+3. Minta Super Admin memberikan izin platform **Buat organisasi** jika belum aktif.
+4. Buat organisasi.
+5. Buat event dan sesi.
+6. Atur registrasi: open/closed, auto-confirm/manual approval, kuota, visibilitas.
+7. Tambah peserta manual, import CSV/XLSX, atau bagikan halaman registrasi publik.
+8. Publish event.
+9. Bagikan tiket QR kepada peserta.
+10. Lakukan check-in melalui aplikasi Flutter atau verifikasi manual di web.
+11. Pantau dashboard dan unduh laporan.
 
 ## 3. Registrasi publik
 
@@ -69,6 +70,7 @@ Sidebar berubah mengikuti konteks:
 - Lupa password: gunakan tautan **Lupa password?** di halaman login.
 - Tautan reset berlaku 60 menit dan mencabut semua sesi lama.
 - Super Admin dapat membuka moderasi pengguna dari menu akun.
+- Super Admin dapat memberi atau mencabut izin **Buat organisasi** melalui halaman **Moderasi Pengguna**.
 - Logout tersedia di sidebar dan menu akun.
 
 ## 7. Troubleshooting

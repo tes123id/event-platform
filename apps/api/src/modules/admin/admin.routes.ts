@@ -10,7 +10,11 @@ import {
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireSuperAdmin } from '../../middlewares/auth';
-import { adminUsersQuerySchema, moderationReasonSchema } from './admin.schemas';
+import {
+  adminUsersQuerySchema,
+  moderationReasonSchema,
+  organizationPermissionSchema,
+} from './admin.schemas';
 import { listAdminAuditLogs } from './audit.service';
 import {
   listAdminEvents,
@@ -19,7 +23,13 @@ import {
 } from './organization-admin.service';
 import { getPlatformSettings, updatePlatformSettings } from './platform-settings.service';
 import { buildAdminReportExport } from './report.service';
-import { getAdminDashboard, getAdminUser, listAdminUsers, moderateUser } from './admin.service';
+import {
+  getAdminDashboard,
+  getAdminUser,
+  listAdminUsers,
+  moderateUser,
+  updateUserOrganizationPermission,
+} from './admin.service';
 
 export const adminRouter = Router();
 
@@ -210,6 +220,20 @@ adminRouter.post(
       getRouteParam(req, 'id'),
       'reactivate',
       undefined,
+      req,
+    );
+    res.json({ success: true, data: { user } });
+  }),
+);
+
+adminRouter.post(
+  '/users/:id/organization-permission',
+  asyncHandler(async (req, res) => {
+    const { canCreateOrganization } = organizationPermissionSchema.parse(req.body);
+    const user = await updateUserOrganizationPermission(
+      req.user!.id,
+      getRouteParam(req, 'id'),
+      canCreateOrganization,
       req,
     );
     res.json({ success: true, data: { user } });

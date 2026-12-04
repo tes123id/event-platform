@@ -59,6 +59,7 @@ beforeAll(async () => {
         passwordHash,
         status: 'approved',
         approvedAt: new Date(),
+        canCreateOrganization: true,
       },
       {
         name: 'F2 Manager',
@@ -98,6 +99,15 @@ afterAll(async () => {
 });
 
 describe('organizations, members, invitations, and tenant isolation', () => {
+  it('blocks organization creation without platform permission', async () => {
+    const response = await outsiderAgent.post('/api/v1/organizations').send({
+      name: 'Organisasi Tanpa Izin',
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('ORGANIZATION_CREATE_FORBIDDEN');
+  });
+
   it('creates an organization and makes the creator its owner', async () => {
     const response = await ownerAgent.post('/api/v1/organizations').send({
       name: 'Komunitas F2 Test',

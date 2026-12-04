@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { OrganizationSummary } from '@event-platform/shared';
-import { ArrowRight, Building2, LoaderCircle, Plus, ShieldCheck, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  LoaderCircle,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
@@ -11,10 +19,13 @@ import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Textarea } from '../../../components/ui/Textarea';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { useAuth } from '../../auth/AuthProvider';
 import { organizationStatusLabel, organizationStatusVariant, roleLabel } from '../labels';
 
 export function OrganizationsPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canCreateOrganization = Boolean(user?.isSuperAdmin || user?.canCreateOrganization);
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
@@ -54,6 +65,10 @@ export function OrganizationsPage() {
   });
 
   function openCreateForm() {
+    if (!canCreateOrganization) {
+      return;
+    }
+
     createMutation.reset();
     setFormError(null);
     setShowCreate(true);
@@ -72,14 +87,26 @@ export function OrganizationsPage() {
         title="Organisasi"
         description="Buat organisasi, kelola profil, anggota, undangan, dan role akses."
         actions={
-          <Button onClick={openCreateForm}>
-            <Plus className="size-4" aria-hidden="true" />
-            Buat Organisasi
-          </Button>
+          canCreateOrganization ? (
+            <Button onClick={openCreateForm}>
+              <Plus className="size-4" aria-hidden="true" />
+              Buat Organisasi
+            </Button>
+          ) : undefined
         }
       />
 
-      {showCreate ? (
+      {!canCreateOrganization ? (
+        <Card className="flex gap-3 border-amber-200 bg-amber-50 p-4">
+          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="text-sm leading-6 text-amber-800">
+            Akun Anda belum memiliki izin platform untuk membuat organisasi. Hubungi Super Admin
+            jika Anda ingin membuat organisasi baru.
+          </p>
+        </Card>
+      ) : null}
+
+      {showCreate && canCreateOrganization ? (
         <Card className="p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -201,12 +228,18 @@ export function OrganizationsPage() {
         <EmptyState
           icon={Building2}
           title="Belum ada organisasi"
-          description="Buat organisasi pertama untuk mulai mengelola event, anggota tim, dan akses operator."
+          description={
+            canCreateOrganization
+              ? 'Buat organisasi pertama untuk mulai mengelola event, anggota tim, dan akses operator.'
+              : 'Anda belum menjadi anggota organisasi mana pun. Hubungi Super Admin untuk mendapatkan akses membuat organisasi.'
+          }
           action={
-            <Button onClick={openCreateForm}>
-              <Plus className="size-4" aria-hidden="true" />
-              Buat Organisasi
-            </Button>
+            canCreateOrganization ? (
+              <Button onClick={openCreateForm}>
+                <Plus className="size-4" aria-hidden="true" />
+                Buat Organisasi
+              </Button>
+            ) : undefined
           }
         />
       )}

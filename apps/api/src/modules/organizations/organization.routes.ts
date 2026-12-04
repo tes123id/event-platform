@@ -11,6 +11,7 @@ import { Router } from 'express';
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireApproved } from '../../middlewares/auth';
+import { AppError } from '../../lib/app-error';
 import {
   requireOrganizationAccess,
   requireOrganizationOwner,
@@ -50,6 +51,14 @@ organizationRouter.get(
 organizationRouter.post(
   '/',
   asyncHandler(async (req, res) => {
+    if (!req.user!.isSuperAdmin && !req.user!.canCreateOrganization) {
+      throw new AppError(
+        403,
+        'ORGANIZATION_CREATE_FORBIDDEN',
+        'Akun Anda belum memiliki izin untuk membuat organisasi. Hubungi admin platform.',
+      );
+    }
+
     const input = createOrganizationRequestSchema.parse(req.body);
     const organization = await createOrganization(req.user!, input, req);
 
