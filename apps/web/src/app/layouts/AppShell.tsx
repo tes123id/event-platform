@@ -25,6 +25,7 @@ export interface NavItem {
   icon?: ComponentType<{ className?: string }>;
   end?: boolean;
   activeTab?: string;
+  activeMatch?: Array<{ path: string; tab?: string }>;
   children?: NavItem[];
 }
 
@@ -55,7 +56,16 @@ export function AppShell({
   const accountRef = useRef<HTMLDivElement>(null);
 
   const variantLabel = variant === 'admin' ? 'Admin Platform' : 'Workspace Organisasi';
-  const currentTab = new URLSearchParams(location.search).get('tab') ?? 'overview';
+  const knownTabs = new Set([
+    'overview',
+    'sessions',
+    'participants',
+    'attendance',
+    'staff',
+    'fields',
+  ]);
+  const tabParam = new URLSearchParams(location.search).get('tab') ?? 'overview';
+  const currentTab = knownTabs.has(tabParam) ? tabParam : 'overview';
 
   function isNavActive(item: NavItem): boolean {
     if (!item.to) {
@@ -71,16 +81,24 @@ export function AppShell({
       ? location.pathname === path
       : location.pathname === path || location.pathname.startsWith(`${path}/`);
 
-    if (!pathMatches) {
-      return false;
+    if (pathMatches) {
+      if (item.activeTab) {
+        if (item.activeTab === currentTab) {
+          return true;
+        }
+      } else {
+        const queryTab = new URLSearchParams(query).get('tab');
+        if (queryTab ? queryTab === currentTab : true) {
+          return true;
+        }
+      }
     }
 
-    if (item.activeTab) {
-      return item.activeTab === currentTab;
-    }
-
-    const queryTab = new URLSearchParams(query).get('tab');
-    return queryTab ? queryTab === currentTab : true;
+    return Boolean(
+      item.activeMatch?.some(
+        (match) => match.path === location.pathname && (!match.tab || match.tab === currentTab),
+      ),
+    );
   }
 
   const currentNav = navItems

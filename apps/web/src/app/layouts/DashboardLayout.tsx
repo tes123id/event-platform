@@ -98,6 +98,7 @@ export function DashboardLayout() {
           label: 'Kehadiran',
           to: `/app/check-in?event=${event.id}&org=${eventCompanyId}`,
           icon: ScanLine,
+          activeMatch: [{ path: eventBase, tab: 'attendance' }],
         },
         {
           label: 'Laporan',
@@ -151,6 +152,7 @@ export function DashboardLayout() {
           label: 'Kehadiran',
           to: `/app/check-in?event=${event.id}&org=${eventCompanyId}`,
           icon: ScanLine,
+          activeMatch: [{ path: eventBase, tab: 'attendance' }],
         },
       ];
     }
@@ -159,6 +161,7 @@ export function DashboardLayout() {
       label: 'Semua Event',
       to: `/app/events?org=${eventCompanyId}`,
       icon: ArrowLeft,
+      end: true,
     });
   } else if (isManager) {
     navItems = [

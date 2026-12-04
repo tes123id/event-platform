@@ -31,7 +31,7 @@ import { formatEventDateTime } from '../../events/event-utils';
 
 export function CheckinPage() {
   const queryClient = useQueryClient();
-  const [eventParam, setEventParam] = useQueryState('event');
+  const [eventParam] = useQueryState('event');
   const [sessionParam, setSessionParam] = useQueryState('session');
   const [orgParam] = useQueryState('org');
   const [qParam, setQParam] = useQueryState('q');
@@ -52,19 +52,15 @@ export function CheckinPage() {
     contextQuery.data?.events.filter((event) => !orgParam || event.organizationId === orgParam) ??
     [];
   const availableEvents = organizationEvents.filter((event) => event.sessions.length > 0);
-  const event =
-    availableEvents.find((item) => item.id === eventParam) ?? availableEvents[0] ?? null;
+  const event = availableEvents.find((item) => item.id === eventParam) ?? null;
   const session =
     event?.sessions.find((item) => item.id === sessionParam) ?? event?.sessions[0] ?? null;
 
   useEffect(() => {
-    if (event && eventParam !== event.id) {
-      setEventParam(event.id);
-    }
     if (session && sessionParam !== session.id) {
       setSessionParam(session.id);
     }
-  }, [event, eventParam, session, sessionParam, setEventParam, setSessionParam]);
+  }, [session, sessionParam, setSessionParam]);
 
   const searchQuery = useQuery({
     queryKey: ['manual-checkin-participants', event?.id, session?.id, qParam],
@@ -119,15 +115,6 @@ export function CheckinPage() {
     },
   });
 
-  function changeEvent(value: string) {
-    setEventParam(value);
-    setSessionParam('');
-    setQParam('');
-    setSearchInput('');
-    setNotice(null);
-    setError(null);
-  }
-
   function changeSession(value: string) {
     setSessionParam(value);
     setQParam('');
@@ -150,8 +137,8 @@ export function CheckinPage() {
     <div className="space-y-5">
       <PageHeader
         eyebrow="Operasional"
-        title="Check-in Manual"
-        description="Pilih event dan sesi, lalu check-in peserta langsung dari halaman ini tanpa membuka detail event."
+        title={event ? `Kehadiran — ${event.name}` : 'Kehadiran'}
+        description="Pilih sesi, lalu check-in peserta langsung dari halaman ini tanpa membuka detail event."
         actions={
           <Badge variant="brand">
             <ScanLine className="size-3.5" aria-hidden="true" />
@@ -184,25 +171,17 @@ export function CheckinPage() {
           }
           className="bg-white py-16"
         />
+      ) : !event ? (
+        <EmptyState
+          icon={CalendarDays}
+          title="Pilih event terlebih dahulu"
+          description="Gunakan switcher Event di topbar, atau buka daftar event untuk memilih event yang akan di-check-in."
+          className="bg-white py-16"
+        />
       ) : event && session ? (
         <>
           <Card className="p-5">
-            <div className="grid gap-3 lg:grid-cols-[1fr_1fr_1.2fr_auto] lg:items-end">
-              <div>
-                <p className="text-xs font-medium text-slate-500">Event</p>
-                <SearchableSelect
-                  value={event.id}
-                  onChange={changeEvent}
-                  options={availableEvents.map((item) => ({
-                    value: item.id,
-                    label: item.name,
-                    description: formatEventDateTime(item.sessions[0]!.startsAt, item.timezone),
-                  }))}
-                  searchPlaceholder="Cari event..."
-                  ariaLabel="Pilih event check-in"
-                  className="mt-1"
-                />
-              </div>
+            <div className="grid gap-3 lg:grid-cols-[280px_1fr_auto] lg:items-end">
               <div>
                 <p className="text-xs font-medium text-slate-500">Sesi</p>
                 <SearchableSelect

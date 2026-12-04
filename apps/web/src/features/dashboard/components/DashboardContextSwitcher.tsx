@@ -47,11 +47,8 @@ export function DashboardContextSwitcher() {
   const events = eventsQuery.data ?? [];
   const eventIdFromPath = location.pathname.match(/^\/app\/events\/([^/]+)/)?.[1];
   const eventIdFromQuery = searchParams.get('event');
-  const fallbackCheckinEventId = location.pathname.startsWith('/app/check-in')
-    ? events[0]?.id
-    : undefined;
   const activeEventId =
-    [eventIdFromPath, eventIdFromQuery, fallbackCheckinEventId].find(
+    [eventIdFromPath, eventIdFromQuery].find(
       (id) => id && events.some((event) => event.id === id),
     ) ?? '';
 

@@ -48,11 +48,11 @@ Sidebar berubah mengikuti konteks:
 
 ### Web
 
-1. Buka menu **Check-in** di sidebar.
-2. Pilih event dan sesi langsung dari halaman check-in manual.
+1. Buka menu **Kehadiran** di sidebar. Event mengikuti pilihan pada switcher **Event** di topbar.
+2. Pilih sesi pada halaman check-in manual.
 3. Cari peserta atau gunakan daftar peserta confirmed.
 4. Klik **Check-in** lalu konfirmasi.
-5. Untuk koreksi, buka detail event → tab **Kehadiran**, lalu cabut attendance dengan alasan.
+5. Untuk koreksi, buka detail event → **Kelola event dan sesi**, lalu cabut attendance dengan alasan.
 
 ## 5. Laporan
 

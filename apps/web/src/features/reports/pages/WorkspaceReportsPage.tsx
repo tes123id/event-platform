@@ -128,7 +128,7 @@ export function WorkspaceReportsPage() {
       <div className="space-y-6">
         <PageHeader
           eyebrow="Laporan event"
-          title={event.name}
+          title={`Laporan — ${event.name}`}
           description={`${formatEventDateTime(event.startsAt, event.timezone)} · ${event.organization.name}`}
           actions={
             <>

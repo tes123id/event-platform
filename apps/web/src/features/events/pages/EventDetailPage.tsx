@@ -38,6 +38,15 @@ import {
 
 type EventTab = 'overview' | 'sessions' | 'participants' | 'attendance' | 'staff' | 'fields';
 
+const tabLabels: Record<EventTab, string> = {
+  overview: 'Overview Event',
+  sessions: 'Sesi',
+  participants: 'Peserta',
+  attendance: 'Kehadiran',
+  staff: 'Staff',
+  fields: 'Custom field',
+};
+
 export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [searchParams] = useSearchParams();
@@ -198,17 +207,9 @@ export function EventDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/app/events"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Semua event
-      </Link>
-
       <PageHeader
         eyebrow={event.categoryName ?? 'Event'}
-        title={event.name}
+        title={`${tabLabels[activeTab]} — ${event.name}`}
         description={event.description || 'Belum ada deskripsi event.'}
         actions={
           <div className="flex flex-wrap items-center gap-2">
