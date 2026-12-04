@@ -50,7 +50,10 @@
 
 ## 5. Laporan
 
-- Buka **Laporan** di sidebar atau tab **Laporan** pada event.
+- Pilih event dari switcher **Event** di topbar.
+- Buka **Laporan** di sidebar; laporan event aktif langsung ditampilkan.
+- Jika belum ada event aktif, halaman laporan akan meminta Anda memilih event.
+- Memilih event di halaman laporan juga mengubah konteks event di topbar.
 - Filter tanggal, sesi, status, atau cari peserta.
 - Unduh CSV/XLSX untuk peserta dan kehadiran.
 - Filter dan tab tersimpan di URL sehingga aman untuk reload/bookmark.

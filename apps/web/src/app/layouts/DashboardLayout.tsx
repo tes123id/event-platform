@@ -9,13 +9,15 @@ import {
   ScanLine,
   Settings,
 } from 'lucide-react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../lib/api';
 import { AppShell, type NavItem } from './AppShell';
 import type { OrganizationRoleKey } from '@event-platform/shared';
 import { roleLabel } from '../../features/organizations/labels';
 
 export function DashboardLayout() {
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const organizationsQuery = useQuery({
     queryKey: ['organizations'],
     queryFn: async () => {
@@ -45,6 +47,22 @@ export function DashboardLayout() {
     ] as OrganizationRoleKey[]
   ).find((role) => roles.has(role));
   const workspaceRole = primaryRole ? roleLabel[primaryRole] : undefined;
+  const contextEventId =
+    location.pathname.match(
+      /^\/app\/events\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/,
+    )?.[1] ??
+    searchParams.get('event') ??
+    '';
+  const reportsParams = new URLSearchParams();
+  if (contextEventId) {
+    reportsParams.set('event', contextEventId);
+  }
+  const organizationParam = searchParams.get('org');
+  if (organizationParam) {
+    reportsParams.set('org', organizationParam);
+  }
+  const reportsQuery = reportsParams.toString();
+  const reportsTo = `/app/reports${reportsQuery ? `?${reportsQuery}` : ''}`;
 
   const navItems: NavItem[] = [
     { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
@@ -55,7 +73,7 @@ export function DashboardLayout() {
           { label: 'Check-in', to: '/app/check-in', icon: ScanLine },
         ]
       : []),
-    ...(canViewReports ? [{ label: 'Laporan', to: '/app/reports', icon: BarChart3 }] : []),
+    ...(canViewReports ? [{ label: 'Laporan', to: reportsTo, icon: BarChart3 }] : []),
     { label: 'Pengaturan', to: '/app/settings', icon: Settings },
   ];
 

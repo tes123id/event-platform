@@ -4,7 +4,7 @@ Platform multi-tenant untuk mengelola event, sesi, peserta, registrasi, QR Code,
 
 **Status saat ini:** Fase 8 — hardening, dokumentasi operasional, deployment artifacts, admin monitoring, system settings, dan reset password sudah tersedia. Platform siap untuk UAT staging dan go-live; sign-off bisnis serta deployment production tetap memerlukan konfigurasi infrastruktur nyata.
 
-Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/event di topbar, check-in manual langsung dari sidebar, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
+Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/event di topbar, check-in manual langsung dari sidebar, laporan mengikuti event aktif, dialog konfirmasi non-native, combobox searchable, serta filter dan tab yang tersimpan di URL.
 
 - [Rencana pengembangan](docs/RENCANA-PENGEMBANGAN.md)
 - [ERD](docs/ERD.md)

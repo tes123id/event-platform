@@ -83,6 +83,26 @@ export function DashboardContextSwitcher() {
       return;
     }
 
+    if (location.pathname.startsWith('/app/reports')) {
+      const params = new URLSearchParams(location.search);
+      params.set('event', nextEventId);
+      for (const key of [
+        'reportTab',
+        'dateFrom',
+        'dateTo',
+        'session',
+        'attendanceSearch',
+        'attendancePage',
+        'reportStatus',
+        'reportSearch',
+        'reportPage',
+      ]) {
+        params.delete(key);
+      }
+      navigate({ pathname: '/app/reports', search: params.toString() });
+      return;
+    }
+
     navigate(`/app/events/${nextEventId}`);
   }
 
