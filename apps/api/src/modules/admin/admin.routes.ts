@@ -6,6 +6,7 @@ import {
   adminEventsQuerySchema,
   adminOrganizationsQuerySchema,
   adminReportExportQuerySchema,
+  exportJobRequestSchema,
   platformSettingsSchema,
 } from '@event-platform/shared';
 import { getRouteParam } from '../../lib/params';
@@ -18,6 +19,12 @@ import {
 } from './admin.schemas';
 import { listAdminAuditLogs } from './audit.service';
 import { buildAdminAuditLogExport } from './audit-export.service';
+import {
+  createExportJob,
+  downloadExportJob,
+  getExportJob,
+  listExportJobs,
+} from '../exports/export.service';
 import {
   listAdminEvents,
   listAdminOrganizations,
@@ -145,6 +152,47 @@ adminRouter.get(
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
     res.send(file.buffer);
+  }),
+);
+
+adminRouter.post(
+  '/exports',
+  asyncHandler(async (req, res) => {
+    const input = exportJobRequestSchema.parse(req.body);
+    const job = await createExportJob(req.user!.id, input);
+    res.status(202).json({ success: true, data: { job } });
+  }),
+);
+
+adminRouter.get(
+  '/exports',
+  asyncHandler(async (req, res) => {
+    res.json({
+      success: true,
+      data: { items: await listExportJobs(req.user!.id) },
+    });
+  }),
+);
+
+adminRouter.get(
+  '/exports/:exportId/download',
+  asyncHandler(async (req, res) => {
+    const file = await downloadExportJob(req.user!.id, getRouteParam(req, 'exportId'));
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
+    res.send(file.buffer);
+  }),
+);
+
+adminRouter.get(
+  '/exports/:exportId',
+  asyncHandler(async (req, res) => {
+    res.json({
+      success: true,
+      data: {
+        job: await getExportJob(req.user!.id, getRouteParam(req, 'exportId')),
+      },
+    });
   }),
 );
 

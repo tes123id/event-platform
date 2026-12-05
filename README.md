@@ -85,6 +85,17 @@ SMTP_PORT=1025
 SMTP_FROM=EventPlatform <no-reply@eventplatform.id>
 ```
 
+Captcha Cloudflare Turnstile bersifat opsional:
+
+```env
+# API
+TURNSTILE_SECRET_KEY=
+# Web
+VITE_TURNSTILE_SITE_KEY=
+```
+
+Jika kedua nilai kosong, captcha tidak ditampilkan dan registrasi tetap berjalan normal.
+
 ### 3. Database
 
 Dengan PostgreSQL lokal:
@@ -375,6 +386,10 @@ Bulk approve/reject memproses maksimal 50 registrasi per permintaan. Hanya regis
 | GET    | `/api/v1/events/:eventId/reports/participants/export?format=csv\|xlsx` | Tersedia |
 | GET    | `/api/v1/admin/audit-logs`                                             | Tersedia |
 | GET    | `/api/v1/admin/audit-logs/export?format=csv\|xlsx`                     | Tersedia |
+| POST   | `/api/v1/admin/exports`                                                | Tersedia |
+| GET    | `/api/v1/admin/exports`                                                | Tersedia |
+| GET    | `/api/v1/admin/exports/:exportId`                                      | Tersedia |
+| GET    | `/api/v1/admin/exports/:exportId/download`                             | Tersedia |
 | GET    | `/api/v1/admin/reports/overview`                                       | Tersedia |
 | GET    | `/api/v1/admin/reports/export?format=csv\|xlsx`                        | Tersedia |
 
@@ -476,6 +491,8 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Export audit log CSV/XLSX                      | Selesai             |
 | Waitlist otomatis saat kuota penuh             | Selesai             |
 | Cetak / simpan laporan sebagai PDF             | Selesai             |
+| Background export center                       | Selesai             |
+| Captcha Turnstile opsional                     | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP

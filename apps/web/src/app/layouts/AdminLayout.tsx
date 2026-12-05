@@ -2,6 +2,7 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
+  FolderDown,
   LayoutDashboard,
   ScrollText,
   Settings,
@@ -17,6 +18,7 @@ const navItems: NavItem[] = [
   { label: 'Event', to: '/admin/events', icon: CalendarDays },
   { label: 'Laporan', to: '/admin/reports', icon: BarChart3 },
   { label: 'Audit Log', to: '/admin/audit-logs', icon: ScrollText },
+  { label: 'Export', to: '/admin/exports', icon: FolderDown },
   { label: 'Pengaturan', to: '/admin/settings', icon: Settings },
 ];
 

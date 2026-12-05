@@ -4,6 +4,8 @@ import {
 } from '@event-platform/shared';
 import { Router } from 'express';
 import { z } from 'zod';
+import { AppError } from '../../lib/app-error';
+import { verifyTurnstileToken } from '../../lib/captcha';
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { publicRegistrationLimiter, registrationLookupLimiter } from '../../middlewares/rate-limit';
@@ -66,6 +68,16 @@ publicEventRouter.post(
   publicRegistrationLimiter,
   asyncHandler(async (req, res) => {
     const input = publicRegistrationRequestSchema.parse(req.body);
+    const captchaValid = await verifyTurnstileToken(input.captchaToken, req.ip);
+
+    if (!captchaValid) {
+      throw new AppError(
+        400,
+        'CAPTCHA_INVALID',
+        'Verifikasi keamanan gagal. Silakan selesaikan captcha dan coba lagi.',
+      );
+    }
+
     const registration = await registerPublicParticipant(getRouteParam(req, 'slug'), input, req);
 
     res.status(201).json({

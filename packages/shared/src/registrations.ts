@@ -226,6 +226,7 @@ export const publicRegistrationRequestSchema = z.object({
     .optional(),
   consentAccepted: z.literal(true),
   website: z.string().max(200).optional(),
+  captchaToken: z.string().max(4096).optional(),
 });
 
 export type PublicRegistrationRequest = z.infer<typeof publicRegistrationRequestSchema>;

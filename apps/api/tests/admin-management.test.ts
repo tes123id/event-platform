@@ -237,4 +237,33 @@ describe('admin organization and event monitoring', () => {
     expect(response.text).toContain('Waktu');
     expect(response.text).toContain('platform.settings.update');
   });
+
+  it('runs a background audit log export job', async () => {
+    const created = await adminAgent.post('/api/v1/admin/exports').send({
+      type: 'audit_log',
+      format: 'csv',
+      filters: { action: 'platform.settings.update' },
+    });
+
+    expect(created.status).toBe(202);
+    const jobId = created.body.data.job.id as string;
+    expect(jobId).toBeTruthy();
+
+    let job = created.body.data.job as { status: string };
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const status = await adminAgent.get(`/api/v1/admin/exports/${jobId}`);
+      job = status.body.data.job;
+      if (job.status === 'completed' || job.status === 'failed') {
+        break;
+      }
+    }
+
+    expect(job.status).toBe('completed');
+
+    const download = await adminAgent.get(`/api/v1/admin/exports/${jobId}/download`);
+    expect(download.status).toBe(200);
+    expect(download.headers['content-type']).toContain('text/csv');
+    expect(download.text).toContain('platform.settings.update');
+  });
 });

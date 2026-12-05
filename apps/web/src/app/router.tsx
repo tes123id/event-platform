@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { AdminDashboardPage } from '../features/admin/pages/AdminDashboardPage';
 import { AdminAuditLogsPage } from '../features/admin/pages/AdminAuditLogsPage';
+import { AdminExportsPage } from '../features/admin/pages/AdminExportsPage';
 import { AdminEventsPage } from '../features/admin/pages/AdminEventsPage';
 import { AdminOrganizationsPage } from '../features/admin/pages/AdminOrganizationsPage';
 import { AdminReportsPage } from '../features/admin/pages/AdminReportsPage';
@@ -99,6 +100,7 @@ const router = createBrowserRouter([
       { path: 'events', element: <AdminEventsPage /> },
       { path: 'reports', element: <AdminReportsPage /> },
       { path: 'audit-logs', element: <AdminAuditLogsPage /> },
+      { path: 'exports', element: <AdminExportsPage /> },
       { path: 'settings', element: <AdminSettingsPage /> },
     ],
   },

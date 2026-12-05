@@ -21,7 +21,9 @@ import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { Textarea } from '../../../components/ui/Textarea';
+import { TurnstileWidget } from '../../../components/ui/TurnstileWidget';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { turnstileConfigured } from '../../../lib/turnstile';
 import { formatEventDateTime, registrationStatusVariant } from '../../events/event-utils';
 
 type AnswerValue = string | boolean;
@@ -149,7 +151,10 @@ export function PublicRegistrationPage() {
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const captchaEnabled = turnstileConfigured();
 
   const formQuery = useQuery({
     queryKey: ['public-registration-form', slug],
@@ -173,6 +178,9 @@ export function PublicRegistrationPage() {
       }
       if (!consent) {
         throw new Error('Anda harus menyetujui ketentuan dan kebijakan privasi.');
+      }
+      if (captchaEnabled && !captchaToken) {
+        throw new Error('Selesaikan verifikasi keamanan terlebih dahulu.');
       }
 
       const form = formQuery.data;
@@ -205,6 +213,7 @@ export function PublicRegistrationPage() {
             answers: answerPayload,
             consentAccepted: true,
             website: website.trim() || undefined,
+            captchaToken: captchaToken ?? undefined,
           }),
         },
       );
@@ -215,6 +224,8 @@ export function PublicRegistrationPage() {
       navigate('/registration/success', { state: { result } });
     },
     onError: (mutationError) => {
+      setCaptchaToken(null);
+      setCaptchaKey((current) => current + 1);
       setError(
         mutationError instanceof ApiError
           ? mutationError.message
@@ -407,6 +418,8 @@ export function PublicRegistrationPage() {
             </span>
           </label>
 
+          <TurnstileWidget key={captchaKey} onToken={setCaptchaToken} />
+
           {error ? (
             <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm leading-6 text-rose-800">
               {error}
@@ -417,7 +430,11 @@ export function PublicRegistrationPage() {
             type="submit"
             size="lg"
             className="mt-6 w-full"
-            disabled={registrationMutation.isPending || !form.registration.open}
+            disabled={
+              registrationMutation.isPending ||
+              !form.registration.open ||
+              (captchaEnabled && !captchaToken)
+            }
           >
             {registrationMutation.isPending ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />

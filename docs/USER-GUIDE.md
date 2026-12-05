@@ -72,6 +72,7 @@ Sidebar berubah mengikuti konteks:
 ## 3. Registrasi publik
 
 - Peserta membuka halaman event lalu memilih **Daftar Sekarang**.
+- Jika captcha diaktifkan operator platform, peserta menyelesaikan verifikasi keamanan sebelum mengirim registrasi.
 - Jika mode auto-confirm, QR langsung diterbitkan dan tautan tiket dikirim ke email.
 - Jika manual approval, peserta menunggu persetujuan organizer dan menerima email saat status berubah.
 - Jika kuota penuh, peserta masuk daftar tunggu. Saat slot tersedia, registrasi waitlist paling awal dipromosikan otomatis dan peserta menerima email.
@@ -104,6 +105,7 @@ Sidebar berubah mengikuti konteks:
 - Filter tanggal, sesi, status, atau cari peserta.
 - Unduh CSV/XLSX untuk peserta dan kehadiran.
 - Gunakan **Cetak / PDF** untuk mencetak laporan atau menyimpannya sebagai PDF melalui browser.
+- Super Admin dapat menjalankan export laporan besar melalui **Admin → Export**; job berjalan di background dan file dapat diunduh setelah selesai.
 - Filter dan tab tersimpan di URL sehingga aman untuk reload/bookmark.
 
 ## 6. Akun dan keamanan

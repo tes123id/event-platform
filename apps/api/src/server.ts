@@ -2,6 +2,7 @@ import { app } from './app';
 import { env } from './config/env';
 import { pool } from './db/client';
 import { startEventStatusJob } from './jobs/event-status.job';
+import { recoverExportJobs } from './modules/exports/export.service';
 import { logger } from './lib/logger';
 
 const server = app.listen(env.PORT, () => {
@@ -15,6 +16,9 @@ const server = app.listen(env.PORT, () => {
   );
 
   startEventStatusJob();
+  void recoverExportJobs().catch((error) => {
+    logger.error({ err: error }, 'export_job_recovery_failed');
+  });
 });
 
 let shuttingDown = false;
