@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useAuth } from '../AuthProvider';
 
@@ -15,13 +16,13 @@ interface SetupData {
 
 export function TwoFactorSettings() {
   const { user, refresh } = useAuth();
+  const toast = useToast();
   const [setup, setSetup] = useState<SetupData | null>(null);
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [disableMode, setDisableMode] = useState(false);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const setupMutation = useMutation({
     mutationFn: async (): Promise<SetupData> => {
@@ -31,7 +32,6 @@ export function TwoFactorSettings() {
     onSuccess: (data) => {
       setSetup(data);
       setError(null);
-      setNotice(null);
     },
     onError: (mutationError) => {
       setError(
@@ -53,7 +53,7 @@ export function TwoFactorSettings() {
       setSetup(null);
       setCode('');
       setError(null);
-      setNotice('2FA berhasil diaktifkan. Simpan recovery codes di tempat aman.');
+      toast.success('2FA berhasil diaktifkan. Simpan recovery codes di tempat aman.');
       await refresh();
     },
     onError: (mutationError) => {
@@ -74,7 +74,7 @@ export function TwoFactorSettings() {
       setCode('');
       setRecoveryCodes(null);
       setError(null);
-      setNotice('2FA dinonaktifkan.');
+      toast.success('2FA dinonaktifkan.');
       await refresh();
     },
     onError: (mutationError) => {
@@ -119,11 +119,6 @@ export function TwoFactorSettings() {
         </Badge>
       </div>
 
-      {notice ? (
-        <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-          {notice}
-        </p>
-      ) : null}
       {error ? (
         <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           {error}
@@ -191,7 +186,6 @@ export function TwoFactorSettings() {
             onClick={() => {
               setDisableMode(true);
               setError(null);
-              setNotice(null);
             }}
           >
             <KeyRound className="size-4" aria-hidden="true" />
@@ -252,7 +246,6 @@ export function TwoFactorSettings() {
           className="mt-5"
           onClick={() => {
             setError(null);
-            setNotice(null);
             setupMutation.mutate();
           }}
           disabled={setupMutation.isPending}

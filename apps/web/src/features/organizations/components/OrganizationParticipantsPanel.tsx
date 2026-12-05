@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 interface OrganizationParticipantsPanelProps {
@@ -19,6 +20,7 @@ export function OrganizationParticipantsPanel({
   organizationId,
 }: OrganizationParticipantsPanelProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [page, setPage] = useState(1);
@@ -26,7 +28,6 @@ export function OrganizationParticipantsPanel({
   const [confirmMergeOpen, setConfirmMergeOpen] = useState(false);
   const [sourceId, setSourceId] = useState('');
   const [targetId, setTargetId] = useState('');
-  const [notice, setNotice] = useState<string | null>(null);
 
   const participantsQuery = useQuery({
     queryKey: ['organization', organizationId, 'participants', { search, page }],
@@ -74,7 +75,7 @@ export function OrganizationParticipantsPanel({
       setMergeFormOpen(false);
       setSourceId('');
       setTargetId('');
-      setNotice(
+      toast.success(
         `Peserta berhasil digabungkan. ${result.movedRegistrations} registrasi dipindahkan.`,
       );
       void queryClient.invalidateQueries({
@@ -99,12 +100,6 @@ export function OrganizationParticipantsPanel({
 
   return (
     <div className="space-y-5">
-      {notice ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-          {notice}
-        </div>
-      ) : null}
-
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -117,7 +112,6 @@ export function OrganizationParticipantsPanel({
           <Button
             variant="secondary"
             onClick={() => {
-              setNotice(null);
               mergeMutation.reset();
               setMergeFormOpen((open) => !open);
             }}

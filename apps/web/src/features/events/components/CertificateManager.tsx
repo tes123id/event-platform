@@ -25,6 +25,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 interface CertificateManagerProps {
@@ -37,9 +38,9 @@ function certificateUrl(code: string): string {
 
 export function CertificateManager({ event }: CertificateManagerProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [issueTargets, setIssueTargets] = useState<string[] | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<EventCertificate | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const dashboardQuery = useQuery({
@@ -64,7 +65,7 @@ export function CertificateManager({ event }: CertificateManagerProps) {
       });
     },
     onSuccess: () => {
-      setNotice('Pengaturan sertifikat disimpan.');
+      toast.success('Pengaturan sertifikat disimpan.');
       refresh();
     },
   });
@@ -82,7 +83,7 @@ export function CertificateManager({ event }: CertificateManagerProps) {
     },
     onSuccess: (result) => {
       setIssueTargets(null);
-      setNotice(
+      toast.success(
         `${result.issued} sertifikat diterbitkan${result.skipped ? `, ${result.skipped} dilewati` : ''}${result.failed ? `, ${result.failed} gagal` : ''}.`,
       );
       refresh();
@@ -98,7 +99,7 @@ export function CertificateManager({ event }: CertificateManagerProps) {
     },
     onSuccess: () => {
       setRevokeTarget(null);
-      setNotice('Sertifikat dicabut.');
+      toast.success('Sertifikat dicabut.');
       refresh();
     },
   });
@@ -150,12 +151,6 @@ export function CertificateManager({ event }: CertificateManagerProps) {
 
   return (
     <div className="space-y-5">
-      {notice ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-          {notice}
-        </div>
-      ) : null}
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: 'Registrasi confirmed', value: dashboard.summary.confirmed, icon: Users },
@@ -181,7 +176,6 @@ export function CertificateManager({ event }: CertificateManagerProps) {
         busy={saveMutation.isPending}
         error={saveMutation.error instanceof ApiError ? saveMutation.error.message : null}
         onSave={(next) => {
-          setNotice(null);
           saveMutation.mutate(next);
         }}
       />

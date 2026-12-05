@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { OrganizationDetail, OrganizationSummary } from '@event-platform/shared';
-import { CheckCircle2, LoaderCircle, Save } from 'lucide-react';
+import { LoaderCircle, Save } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { Textarea } from '../../../components/ui/Textarea';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 interface OrganizationProfilePanelProps {
@@ -15,12 +16,12 @@ interface OrganizationProfilePanelProps {
 
 export function OrganizationProfilePanel({ organization, canEdit }: OrganizationProfilePanelProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [name, setName] = useState(organization.name);
   const [description, setDescription] = useState(organization.description ?? '');
   const [contactEmail, setContactEmail] = useState(organization.contactEmail ?? '');
   const [logoUrl, setLogoUrl] = useState(organization.logoUrl ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -40,12 +41,11 @@ export function OrganizationProfilePanel({ organization, canEdit }: Organization
     },
     onSuccess: () => {
       setError(null);
-      setSuccess(true);
+      toast.success('Perubahan berhasil disimpan.');
       void queryClient.invalidateQueries({ queryKey: ['organization', organization.id] });
       void queryClient.invalidateQueries({ queryKey: ['organizations'] });
     },
     onError: (mutationError) => {
-      setSuccess(false);
       setError(
         mutationError instanceof ApiError
           ? mutationError.message
@@ -57,7 +57,6 @@ export function OrganizationProfilePanel({ organization, canEdit }: Organization
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setSuccess(false);
     saveMutation.mutate();
   }
 
@@ -131,12 +130,6 @@ export function OrganizationProfilePanel({ organization, canEdit }: Organization
         {error ? (
           <p className="sm:col-span-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
             {error}
-          </p>
-        ) : null}
-        {success ? (
-          <p className="sm:col-span-2 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            <CheckCircle2 className="size-4" aria-hidden="true" />
-            Perubahan berhasil disimpan.
           </p>
         ) : null}
 

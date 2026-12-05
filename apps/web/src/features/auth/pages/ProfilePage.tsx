@@ -4,6 +4,7 @@ import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { useAuth } from '../../auth/AuthProvider';
 import { TwoFactorSettings } from '../components/TwoFactorSettings';
 import type { UserStatus } from '@event-platform/shared';
@@ -37,12 +38,12 @@ function initials(name: string): string {
 
 export function ProfilePage() {
   const { user, logout } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -59,7 +60,7 @@ export function ProfilePage() {
       setNewPassword('');
       setConfirmPassword('');
       setPasswordError(null);
-      setPasswordSuccess(data.message);
+      toast.success(data.message);
     },
   });
 
@@ -70,7 +71,6 @@ export function ProfilePage() {
   function submitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPasswordError(null);
-    setPasswordSuccess(null);
 
     if (newPassword.length < 10) {
       setPasswordError('Password baru minimal 10 karakter.');
@@ -197,12 +197,6 @@ export function ProfilePage() {
             {passwordError || passwordMutationError ? (
               <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
                 {passwordError ?? passwordMutationError}
-              </p>
-            ) : null}
-
-            {passwordSuccess ? (
-              <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                {passwordSuccess}
               </p>
             ) : null}
 

@@ -25,19 +25,20 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useQueryState } from '../../../lib/use-query-state';
 import { formatEventDateTime } from '../../events/event-utils';
 
 export function CheckinPage() {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [eventParam] = useQueryState('event');
   const [sessionParam, setSessionParam] = useQueryState('session');
   const [orgParam] = useQueryState('org');
   const [qParam, setQParam] = useQueryState('q');
   const [searchInput, setSearchInput] = useState(qParam);
   const [manualTarget, setManualTarget] = useState<AttendanceSearchRow | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const contextQuery = useQuery({
@@ -99,14 +100,13 @@ export function CheckinPage() {
       return response.data;
     },
     onSuccess: (result) => {
-      setNotice(`${result.participant.name} berhasil check-in pada ${result.session.name}.`);
+      toast.success(`${result.participant.name} berhasil check-in pada ${result.session.name}.`);
       setError(null);
       setManualTarget(null);
       void queryClient.invalidateQueries({ queryKey: ['manual-checkin-participants'] });
       void queryClient.invalidateQueries({ queryKey: ['manual-checkin-recent'] });
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError
           ? mutationError.message
@@ -119,7 +119,6 @@ export function CheckinPage() {
     setSessionParam(value);
     setQParam('');
     setSearchInput('');
-    setNotice(null);
     setError(null);
   }
 
@@ -240,11 +239,6 @@ export function CheckinPage() {
             </div>
           </Card>
 
-          {notice ? (
-            <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-              {notice}
-            </p>
-          ) : null}
           {error ? (
             <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
               {error}

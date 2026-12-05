@@ -16,6 +16,8 @@ import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { StickyFormActions } from '../../../components/ui/StickyFormActions';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 const timezones = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura', 'Asia/Singapore', 'UTC'];
@@ -69,6 +71,7 @@ export function AdminSettingsPage() {
 
 function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [platformName, setPlatformName] = useState(settings.platformName);
   const [supportEmail, setSupportEmail] = useState(settings.supportEmail);
   const [timezone, setTimezone] = useState(settings.defaultEventTimezone);
@@ -77,7 +80,6 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const [logoLightUrl, setLogoLightUrl] = useState(settings.logoLightUrl);
   const [logoDarkUrl, setLogoDarkUrl] = useState(settings.logoDarkUrl);
   const [faviconUrl, setFaviconUrl] = useState(settings.faviconUrl);
-  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const mutation = useMutation({
@@ -89,14 +91,13 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
       return response.data.settings;
     },
     onSuccess: () => {
-      setNotice('Pengaturan platform tersimpan.');
+      toast.success('Pengaturan platform tersimpan.');
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
       void queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
       void queryClient.invalidateQueries({ queryKey: ['branding'] });
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal menyimpan pengaturan.',
       );
@@ -105,7 +106,6 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice(null);
     setError(null);
     mutation.mutate({
       platformName: platformName.trim(),
@@ -233,25 +233,22 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         </div>
       </Card>
 
-      {notice ? (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-          {notice}
-        </p>
-      ) : null}
       {error ? (
         <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           {error}
         </p>
       ) : null}
 
-      <Button type="submit" disabled={mutation.isPending}>
-        {mutation.isPending ? (
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-        ) : (
-          <Save className="size-4" aria-hidden="true" />
-        )}
-        {mutation.isPending ? 'Menyimpan...' : 'Simpan pengaturan'}
-      </Button>
+      <StickyFormActions>
+        <Button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Save className="size-4" aria-hidden="true" />
+          )}
+          {mutation.isPending ? 'Menyimpan...' : 'Simpan pengaturan'}
+        </Button>
+      </StickyFormActions>
     </form>
   );
 }

@@ -22,6 +22,7 @@ import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, apiUpload, ApiError } from '../../../lib/api';
 
 interface InvitationCardManagerProps {
@@ -219,9 +220,9 @@ function formatDate(value: string, timezone: string): string {
 
 export function InvitationCardManager({ event }: InvitationCardManagerProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [orientationDraft, setOrientationDraft] = useState<InvitationCardOrientation | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [preview, setPreview] = useState<{ dataUrl: string; registrationNumber: string } | null>(
@@ -265,14 +266,13 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
     },
     onSuccess: (settings) => {
       setOrientationDraft(settings.orientation);
-      setNotice('Template kartu undangan berhasil diunggah.');
+      toast.success('Template kartu undangan berhasil diunggah.');
       setError(null);
       void queryClient.invalidateQueries({
         queryKey: ['event', event.id, 'invitation-card'],
       });
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError
           ? mutationError.message
@@ -294,14 +294,13 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
     },
     onSuccess: (settings) => {
       setOrientationDraft(settings.orientation);
-      setNotice('Orientasi kartu undangan disimpan.');
+      toast.success('Orientasi kartu undangan disimpan.');
       setError(null);
       void queryClient.invalidateQueries({
         queryKey: ['event', event.id, 'invitation-card'],
       });
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError
           ? mutationError.message
@@ -316,14 +315,13 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
     },
     onSuccess: () => {
       setDeleteOpen(false);
-      setNotice('Template kartu undangan dihapus.');
+      toast.success('Template kartu undangan dihapus.');
       setError(null);
       void queryClient.invalidateQueries({
         queryKey: ['event', event.id, 'invitation-card'],
       });
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError
           ? mutationError.message
@@ -352,7 +350,6 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
       return;
     }
 
-    setNotice(null);
     setError(null);
     uploadMutation.mutate(file);
   }
@@ -383,11 +380,6 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
 
   return (
     <div className="space-y-5">
-      {notice ? (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-          {notice}
-        </p>
-      ) : null}
       {error ? (
         <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           {error}

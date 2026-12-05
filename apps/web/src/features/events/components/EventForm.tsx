@@ -12,6 +12,7 @@ import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { StickyFormActions } from '../../../components/ui/StickyFormActions';
 import { Textarea } from '../../../components/ui/Textarea';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { defaultDateTimeLocal, fromDateTimeLocal, toDateTimeLocal } from '../event-utils';
@@ -429,7 +430,7 @@ export function EventForm({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <StickyFormActions>
         <Link
           to={initialEvent ? `/app/events/${initialEvent.id}` : '/app/events'}
           className={buttonClasses({ variant: 'secondary' })}
@@ -444,7 +445,7 @@ export function EventForm({
           )}
           {mode === 'create' ? 'Buat Event' : 'Simpan Perubahan'}
         </Button>
-      </div>
+      </StickyFormActions>
     </form>
   );
 }

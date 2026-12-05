@@ -26,6 +26,7 @@ import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 import { registrationStatusVariant } from '../event-utils';
@@ -61,6 +62,7 @@ function bulkResultMessage(
 
 export function ParticipantManager({ event }: ParticipantManagerProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const updateFilters = useQueryFilters();
   const [statusParam] = useQueryState('status');
   const [searchParam] = useQueryState('search');
@@ -79,7 +81,6 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
   const [reissueTarget, setReissueTarget] = useState<RegistrationRow | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkAction, setBulkAction] = useState<'approve' | 'reject' | null>(null);
-  const [bulkNotice, setBulkNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const canApprove = event.permissions.includes(PERMISSION_KEYS.REGISTRATION_APPROVE);
@@ -118,7 +119,6 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
   function resetSelection() {
     setSelectedIds([]);
     setBulkAction(null);
-    setBulkNotice(null);
   }
 
   const approveMutation = useMutation({
@@ -129,7 +129,6 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     },
     onSuccess: (_data, registrationId) => {
       setSelectedIds((current) => current.filter((id) => id !== registrationId));
-      setBulkNotice(null);
       refresh();
     },
     onError: (mutationError) => {
@@ -149,7 +148,6 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     onSuccess: (_data, input) => {
       setReasonAction(null);
       setSelectedIds((current) => current.filter((id) => id !== input.registrationId));
-      setBulkNotice(null);
       refresh();
     },
     onError: (mutationError) => {
@@ -169,7 +167,6 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     onSuccess: (_data, input) => {
       setReasonAction(null);
       setSelectedIds((current) => current.filter((id) => id !== input.registrationId));
-      setBulkNotice(null);
       refresh();
     },
     onError: (mutationError) => {
@@ -211,7 +208,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     onSuccess: (result) => {
       setBulkAction(null);
       setSelectedIds([]);
-      setBulkNotice(bulkResultMessage('disetujui', result));
+      toast.success(bulkResultMessage('disetujui', result));
       setError(null);
       refresh();
     },
@@ -234,7 +231,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
     onSuccess: (result) => {
       setBulkAction(null);
       setSelectedIds([]);
-      setBulkNotice(bulkResultMessage('ditolak', result));
+      toast.success(bulkResultMessage('ditolak', result));
       setError(null);
       refresh();
     },
@@ -404,12 +401,6 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
       ) : null}
 
       <Card className="overflow-hidden">
-        {bulkNotice ? (
-          <div className="m-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            {bulkNotice}
-          </div>
-        ) : null}
-
         {canApprove && selectedIds.length > 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-brand-50/50 px-4 py-3">
             <p className="text-sm font-medium text-slate-700">

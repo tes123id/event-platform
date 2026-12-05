@@ -221,7 +221,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
               Kehadiran dicatat per sesi. QR peserta berlaku untuk seluruh sesi event.
             </p>
           </div>
-          {writable ? (
+          {writable && !formOpen ? (
             <Button onClick={openCreate}>
               <Plus className="size-4" aria-hidden="true" />
               Tambah Sesi
@@ -332,7 +332,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
               </Button>
               <Button type="submit" disabled={busy}>
                 {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
-                {editing ? 'Simpan Sesi' : 'Tambah Sesi'}
+                Simpan Sesi
               </Button>
             </div>
           </form>

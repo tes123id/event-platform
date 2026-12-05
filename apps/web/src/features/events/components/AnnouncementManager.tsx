@@ -15,6 +15,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { Textarea } from '../../../components/ui/Textarea';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 interface AnnouncementManagerProps {
@@ -44,13 +45,13 @@ function formatDate(value: string): string {
 
 export function AnnouncementManager({ event }: AnnouncementManagerProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [audience, setAudience] = useState<AnnouncementAudience>('confirmed');
   const [sessionId, setSessionId] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [channels, setChannels] = useState<AnnouncementChannel[]>(['email']);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const announcementsQuery = useQuery({
     queryKey: ['event', event.id, 'announcements'],
@@ -83,7 +84,7 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
       setConfirmOpen(false);
       setSubject('');
       setMessage('');
-      setNotice(
+      toast.success(
         `Pengumuman diproses untuk ${announcement.recipientCount} penerima: ${announcement.sentCount} pengiriman berhasil, ${announcement.failedCount} gagal.`,
       );
       void queryClient.invalidateQueries({
@@ -115,19 +116,12 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
     if (!formValid) {
       return;
     }
-    setNotice(null);
     sendMutation.reset();
     setConfirmOpen(true);
   }
 
   return (
     <div className="space-y-5">
-      {notice ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-          {notice}
-        </div>
-      ) : null}
-
       <Card className="p-5">
         <div className="flex items-start gap-3">
           <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">

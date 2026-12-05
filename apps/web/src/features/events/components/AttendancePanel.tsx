@@ -23,6 +23,7 @@ import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useQueryState } from '../../../lib/use-query-state';
 import { formatEventDateTime } from '../event-utils';
@@ -33,6 +34,7 @@ interface AttendancePanelProps {
 
 export function AttendancePanel({ event }: AttendancePanelProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const sessions = event.sessions.filter((session) => session.status === 'scheduled');
   const [sessionParam, setSessionParam] = useQueryState('session');
   const [searchParam, setSearchParam] = useQueryState('search');
@@ -40,7 +42,6 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
     ? sessionParam
     : (sessions[0]?.id ?? '');
   const [searchInput, setSearchInput] = useState(searchParam);
-  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [manualTarget, setManualTarget] = useState<AttendanceSearchRow | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<AttendanceRow | null>(null);
@@ -94,13 +95,12 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
       return response.data;
     },
     onSuccess: (result) => {
-      setNotice(`${result.participant.name} berhasil check-in pada ${result.session.name}.`);
+      toast.success(`${result.participant.name} berhasil check-in pada ${result.session.name}.`);
       setError(null);
       setManualTarget(null);
       refresh();
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError
           ? mutationError.message
@@ -117,13 +117,12 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
       });
     },
     onSuccess: () => {
-      setNotice('Attendance berhasil dicabut.');
+      toast.success('Attendance berhasil dicabut.');
       setError(null);
       setRevokeTarget(null);
       refresh();
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal mencabut attendance.',
       );
@@ -162,7 +161,6 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
               value={sessionId}
               onChange={(value) => {
                 setSessionParam(value);
-                setNotice(null);
                 setError(null);
               }}
               options={sessions.map((session) => ({
@@ -274,11 +272,6 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
           </div>
         </div>
 
-        {notice ? (
-          <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            {notice}
-          </p>
-        ) : null}
         {error ? (
           <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
             {error}

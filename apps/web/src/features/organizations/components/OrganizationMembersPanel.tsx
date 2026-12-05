@@ -26,6 +26,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { formatDate, initials, memberStatusVariant, roleLabel } from '../labels';
 
@@ -35,6 +36,7 @@ interface OrganizationMembersPanelProps {
 
 export function OrganizationMembersPanel({ organization }: OrganizationMembersPanelProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const writable = organization.status === 'active';
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<string>(ROLE_KEYS.ORG_MANAGER);
@@ -46,7 +48,6 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
   const [copied, setCopied] = useState(false);
   const [transferMemberId, setTransferMemberId] = useState('');
   const [transferPassword, setTransferPassword] = useState('');
-  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<OrganizationMember | null>(null);
 
@@ -86,7 +87,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
       setInviteResult(data);
       setInviteEmail('');
       setCopied(false);
-      setNotice(
+      toast.success(
         data.emailSent
           ? 'Undangan dibuat dan email undangan sudah dikirim.'
           : 'Undangan dibuat. Email belum terkirim; bagikan tautan berikut secara manual.',
@@ -97,7 +98,6 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
       });
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal membuat undangan.',
       );
@@ -157,7 +157,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
     onSuccess: () => {
       setTransferMemberId('');
       setTransferPassword('');
-      setNotice('Ownership berhasil dipindahkan. Halaman akan diperbarui.');
+      toast.success('Ownership berhasil dipindahkan. Halaman akan diperbarui.');
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ['organization', organization.id] });
       void queryClient.invalidateQueries({
@@ -166,7 +166,6 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
       void queryClient.invalidateQueries({ queryKey: ['organizations'] });
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal memindahkan ownership.',
       );
@@ -175,7 +174,6 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
 
   function submitInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice(null);
     setError(null);
     inviteMutation.mutate();
   }
@@ -214,7 +212,6 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
     if (!transferMemberId || !transferPassword) {
       return;
     }
-    setNotice(null);
     setError(null);
     transferMutation.mutate();
   }
@@ -286,11 +283,6 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
           </div>
         </form>
 
-        {notice ? (
-          <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            {notice}
-          </p>
-        ) : null}
         {error ? (
           <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
             {error}

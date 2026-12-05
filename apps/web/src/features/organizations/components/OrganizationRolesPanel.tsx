@@ -9,6 +9,7 @@ import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 interface OrganizationRolesPanelProps {
@@ -63,12 +64,12 @@ const allowedPermissions = new Set<string>(CUSTOM_ROLE_PERMISSION_KEYS);
 
 export function OrganizationRolesPanel({ organizationId, writable }: OrganizationRolesPanelProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [showForm, setShowForm] = useState(false);
   const [editingRole, setEditingRole] = useState<CustomRole | null>(null);
   const [name, setName] = useState('');
   const [permissions, setPermissions] = useState<CustomRolePermissionKey[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<CustomRole | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const rolesQuery = useQuery({
@@ -100,7 +101,7 @@ export function OrganizationRolesPanel({ organizationId, writable }: Organizatio
       return response.data.role;
     },
     onSuccess: (role) => {
-      setNotice(
+      toast.success(
         editingRole
           ? `Role ${role.name} berhasil diperbarui.`
           : `Role ${role.name} berhasil dibuat.`,
@@ -114,7 +115,6 @@ export function OrganizationRolesPanel({ organizationId, writable }: Organizatio
       void queryClient.invalidateQueries({ queryKey: ['organizations'] });
     },
     onError: (mutationError) => {
-      setNotice(null);
       setError(mutationError instanceof ApiError ? mutationError.message : 'Gagal menyimpan role.');
     },
   });
@@ -125,14 +125,12 @@ export function OrganizationRolesPanel({ organizationId, writable }: Organizatio
     },
     onSuccess: () => {
       setDeleteTarget(null);
-      setNotice('Role berhasil dihapus.');
+      toast.success('Role berhasil dihapus.');
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ['organization', organizationId] });
       void queryClient.invalidateQueries({ queryKey: ['organizations'] });
     },
-    onError: () => {
-      setNotice(null);
-    },
+    onError: () => {},
   });
 
   const roles = rolesQuery.data ?? [];
@@ -144,7 +142,6 @@ export function OrganizationRolesPanel({ organizationId, writable }: Organizatio
     setName('');
     setPermissions(['organization.view']);
     setError(null);
-    setNotice(null);
   }
 
   function startEdit(role: CustomRole) {
@@ -157,7 +154,6 @@ export function OrganizationRolesPanel({ organizationId, writable }: Organizatio
       ),
     );
     setError(null);
-    setNotice(null);
   }
 
   function closeForm() {
@@ -179,7 +175,6 @@ export function OrganizationRolesPanel({ organizationId, writable }: Organizatio
   function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setNotice(null);
     saveMutation.mutate();
   }
 
@@ -212,11 +207,6 @@ export function OrganizationRolesPanel({ organizationId, writable }: Organizatio
           ) : null}
         </div>
 
-        {notice ? (
-          <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            {notice}
-          </p>
-        ) : null}
         {error ? (
           <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
             {error}
