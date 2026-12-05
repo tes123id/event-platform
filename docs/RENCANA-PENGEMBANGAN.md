@@ -146,7 +146,6 @@ PRD ini sudah di atas rata-rata untuk baseline MVP:
 - Session RSVP/kuota sesi yang ditegakkan.
 - Custom role builder.
 - Multi-bahasa UI (struktur disiapkan, konten awal Bahasa Indonesia).
-- Dark mode (opsional, P2).
 - SSO/2FA admin (disarankan pasca-MVP, tetapi bisa dimajukan jika risiko tinggi).
 
 **Nice-to-have jika ada waktu (P1):**
@@ -1198,7 +1197,7 @@ Sesuai PRD, urutan prioritas:
   - Event: draft (gray), published (blue), ongoing (green), completed (slate), cancelled (red), archived (neutral).
   - Registration: pending (amber), confirmed (green), rejected (red), cancelled (gray).
   - Attendance: checked_in (green), already (amber), invalid (red), revoked (gray).
-- Dark mode ditunda; jika ditambahkan, gunakan token yang sama.
+- Dark mode menggunakan token warna yang sama dan preferensi tersimpan di browser.
 
 ### 6.4 State dan data fetching
 
@@ -1483,6 +1482,8 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - Waitlist otomatis saat kuota penuh dan promosi saat slot tersedia.
 - Background export center untuk laporan berukuran besar.
 - Captcha Turnstile opsional pada registrasi publik.
+- Direktori peserta organisasi dan merge peserta duplikat dengan audit.
+- Dark mode dengan preferensi tersimpan.
 - Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
@@ -1554,14 +1555,11 @@ UAT staging, external security test, dan deployment production memerlukan infras
 
 ### 10.3 P1/P2
 
-**P1:**
-
-- Participant merge manual (dengan audit).
+**P1:** Tidak ada item tersisa.
 
 **P2:**
 
 - Session RSVP/kuota sesi.
-- Dark mode.
 - Custom role builder.
 - 2FA admin.
 - SSR/prerender public page.
@@ -1834,7 +1832,7 @@ Dokumen wajib berisi:
 | D15 | Transfer owner | Endpoint khusus + audit | Owner tidak bisa diganti |
 | D16 | SEO public page | SPA + meta tags; SSR pasca-MVP | Event kurang ditemukan mesin pencari |
 | D17 | Bahasa | Indonesia; struktur i18n | Konten campur bahasa |
-| D18 | Dark mode | P2 | Menambah pekerjaan UI |
+| D18 | Dark mode | Tersedia dengan preferensi tersimpan | — |
 
 Keputusan D1–D14 harus dikonfirmasi sebelum modul terkait diimplementasikan.
 

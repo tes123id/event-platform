@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Logo } from '../../../components/ui/Logo';
+import { ThemeToggle } from '../../../components/ui/ThemeToggle';
 
 interface AuthShellProps {
   eyebrow: string;
@@ -33,6 +34,9 @@ const highlights = [
 export function AuthShell({ eyebrow, title, description, children, footer }: AuthShellProps) {
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.02fr_1fr]">
+      <div className="fixed right-4 top-4 z-20">
+        <ThemeToggle className="bg-white/80 shadow-sm ring-1 ring-slate-200/70 backdrop-blur" />
+      </div>
       <aside className="relative hidden overflow-hidden bg-slate-950 p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
         <div
           className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-brand-500/25 blur-3xl"

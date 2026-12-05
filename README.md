@@ -121,9 +121,9 @@ pnpm db:seed
 
 Seed membuat:
 
-- 25 permission.
+- 26 permission.
 - 5 role sistem: `super_admin`, `org_owner`, `org_manager`, `event_staff`, `checkin_operator`.
-- 53 role-permission mapping.
+- 55 role-permission mapping.
 - 6 kategori event.
 - Super admin dari `SUPER_ADMIN_EMAIL` dan `SUPER_ADMIN_PASSWORD`.
 
@@ -493,6 +493,8 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Cetak / simpan laporan sebagai PDF             | Selesai             |
 | Background export center                       | Selesai             |
 | Captcha Turnstile opsional                     | Selesai             |
+| Gabungkan peserta duplikat                     | Selesai             |
+| Dark mode dengan preferensi tersimpan          | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP

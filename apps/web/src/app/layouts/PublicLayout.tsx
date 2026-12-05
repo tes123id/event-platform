@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { buttonClasses } from '../../components/ui/Button';
 import { Logo } from '../../components/ui/Logo';
+import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { cn } from '../../lib/cn';
 
@@ -42,6 +43,7 @@ export function PublicLayout() {
           </nav>
 
           <div className="hidden items-center gap-2 md:flex">
+            <ThemeToggle />
             {user ? (
               <Link to={dashboardPath} className={buttonClasses({ size: 'sm' })}>
                 Dashboard
@@ -71,6 +73,10 @@ export function PublicLayout() {
 
         {menuOpen ? (
           <div className="border-t border-slate-100 bg-white px-4 py-3 md:hidden">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-medium text-slate-500">Tema</span>
+              <ThemeToggle />
+            </div>
             <div className="space-y-1">
               {navItems.map((item) => (
                 <Link

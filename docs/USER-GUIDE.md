@@ -115,7 +115,9 @@ Sidebar berubah mengikuti konteks:
 - Ubah password: buka **Profil dan keamanan → Ubah password**, masukkan password saat ini dan password baru. Sesi di perangkat lain akan dicabut otomatis.
 - Super Admin dapat membuka moderasi pengguna dari menu akun.
 - Super Admin dapat memberi atau mencabut izin **Buat organisasi** melalui halaman **Moderasi Pengguna**.
+- Owner/manager dapat membuka **Organisasi → Peserta** untuk mencari dan menggabungkan peserta duplikat. Registrasi peserta sumber dipindahkan ke peserta tujuan; merge ditolak jika ada registrasi pada event yang sama.
 - Logout tersedia di menu akun dan halaman **Profil dan keamanan**; keduanya meminta konfirmasi sebelum sesi dicabut. Sidebar tidak memiliki tombol logout.
+- Gunakan ikon matahari/bulan di topbar untuk beralih mode terang/gelap. Preferensi disimpan di browser.
 
 ## 7. Troubleshooting
 

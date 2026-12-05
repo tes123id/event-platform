@@ -8,6 +8,7 @@ export * from './events';
 export * from './exports';
 export * from './notifications';
 export * from './organizations';
+export * from './participants';
 export * from './permissions';
 export * from './registrations';
 export * from './reports';

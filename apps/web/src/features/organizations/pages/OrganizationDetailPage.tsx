@@ -17,6 +17,7 @@ import { Card } from '../../../components/ui/Card';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { OrganizationInvitationsPanel } from '../components/OrganizationInvitationsPanel';
+import { OrganizationParticipantsPanel } from '../components/OrganizationParticipantsPanel';
 import { OrganizationMembersPanel } from '../components/OrganizationMembersPanel';
 import { OrganizationProfilePanel } from '../components/OrganizationProfilePanel';
 import {
@@ -26,13 +27,16 @@ import {
   roleLabel,
 } from '../labels';
 
-type Tab = 'profile' | 'members' | 'invitations';
+type Tab = 'profile' | 'members' | 'invitations' | 'participants';
 
 export function OrganizationDetailPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const tab: Tab = tabParam === 'members' || tabParam === 'invitations' ? tabParam : 'profile';
+  const tab: Tab =
+    tabParam === 'members' || tabParam === 'invitations' || tabParam === 'participants'
+      ? tabParam
+      : 'profile';
 
   function setTab(next: Tab) {
     setSearchParams(
@@ -98,8 +102,12 @@ export function OrganizationDetailPage() {
   const organization = organizationQuery.data;
   const canManage = organization.permissions.includes(PERMISSION_KEYS.MEMBER_MANAGE);
   const canEdit = organization.permissions.includes(PERMISSION_KEYS.ORGANIZATION_MANAGE);
+  const canMergeParticipants = organization.permissions.includes(PERMISSION_KEYS.PARTICIPANT_MERGE);
   const activeTab: Tab =
-    (tab === 'members' || tab === 'invitations') && !canManage ? 'profile' : tab;
+    ((tab === 'members' || tab === 'invitations') && !canManage) ||
+    (tab === 'participants' && !canMergeParticipants)
+      ? 'profile'
+      : tab;
 
   const tabs: Array<{ id: Tab; label: string; icon: typeof Settings2 }> = [
     { id: 'profile', label: 'Profil', icon: Settings2 },
@@ -108,6 +116,9 @@ export function OrganizationDetailPage() {
           { id: 'members' as const, label: 'Anggota', icon: Users },
           { id: 'invitations' as const, label: 'Undangan', icon: Mail },
         ]
+      : []),
+    ...(canMergeParticipants
+      ? [{ id: 'participants' as const, label: 'Peserta', icon: Users }]
       : []),
   ];
 
@@ -208,6 +219,10 @@ export function OrganizationDetailPage() {
           organizationId={organization.id}
           writable={organization.status === 'active'}
         />
+      ) : null}
+
+      {activeTab === 'participants' && canMergeParticipants ? (
+        <OrganizationParticipantsPanel key={organization.id} organizationId={organization.id} />
       ) : null}
     </div>
   );

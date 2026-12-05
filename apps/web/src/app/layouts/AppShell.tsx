@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Logo } from '../../components/ui/Logo';
+import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { DashboardContextSwitcher } from '../../features/dashboard/components/DashboardContextSwitcher';
@@ -344,6 +345,7 @@ export function AppShell({
                 /
               </kbd>
             </button>
+            <ThemeToggle />
             <NotificationBell />
             <div ref={accountRef} className="relative ml-1">
               <button

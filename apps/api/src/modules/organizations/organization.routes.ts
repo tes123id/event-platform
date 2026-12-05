@@ -1,6 +1,7 @@
 import {
   createOrganizationRequestSchema,
   inviteMemberRequestSchema,
+  participantMergeRequestSchema,
   PERMISSION_KEYS,
   reportRangeQuerySchema,
   transferOwnerRequestSchema,
@@ -8,6 +9,7 @@ import {
   updateOrganizationRequestSchema,
 } from '@event-platform/shared';
 import { Router } from 'express';
+import { z } from 'zod';
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireApproved } from '../../middlewares/auth';
@@ -30,9 +32,19 @@ import {
   updateOrganization,
   updateOrganizationMemberRole,
 } from './organization.service';
+import {
+  listOrganizationParticipants,
+  mergeOrganizationParticipants,
+} from './organization-participant.service';
 import { getOrganizationDashboard } from '../reports/report.service';
 
 export const organizationRouter = Router();
+
+const participantListQuerySchema = z.object({
+  search: z.string().trim().max(120).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
 
 organizationRouter.use(requireAuth, requireApproved);
 
@@ -182,6 +194,46 @@ organizationRouter.post(
     res.json({
       success: true,
       data: { organization },
+    });
+  }),
+);
+
+organizationRouter.get(
+  '/:orgId/participants',
+  requireOrganizationAccess(PERMISSION_KEYS.PARTICIPANT_MERGE),
+  asyncHandler(async (req, res) => {
+    const query = participantListQuerySchema.parse(req.query);
+    const result = await listOrganizationParticipants(req.organizationAccess!, query);
+
+    res.json({
+      success: true,
+      data: { items: result.items },
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total: result.total,
+        totalPages: Math.ceil(result.total / query.limit),
+      },
+    });
+  }),
+);
+
+organizationRouter.post(
+  '/:orgId/participants/merge',
+  requireOrganizationAccess(PERMISSION_KEYS.PARTICIPANT_MERGE),
+  requireOrganizationWritable,
+  asyncHandler(async (req, res) => {
+    const input = participantMergeRequestSchema.parse(req.body);
+    const result = await mergeOrganizationParticipants(
+      req.user!.id,
+      req.organizationAccess!,
+      input,
+      req,
+    );
+
+    res.json({
+      success: true,
+      data: result,
     });
   }),
 );
