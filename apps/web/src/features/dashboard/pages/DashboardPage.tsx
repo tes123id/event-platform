@@ -1,4 +1,5 @@
 import type { OrganizationDashboard, OrganizationSummary } from '@event-platform/shared';
+import { PERMISSION_KEYS } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -65,6 +66,8 @@ export function DashboardPage() {
   const organizations = organizationsQuery.data ?? [];
   const activeOrganizationId = organizationParam || organizations[0]?.id || '';
   const organization = organizations.find((item) => item.id === activeOrganizationId);
+  const canCreateEvent =
+    organization?.membership?.permissions.includes(PERMISSION_KEYS.EVENT_CREATE) ?? false;
 
   const dashboardQuery = useQuery({
     queryKey: ['organization-dashboard', activeOrganizationId, appliedFrom, appliedTo],
@@ -160,9 +163,11 @@ export function DashboardPage() {
             <Link to="/app/events" className={buttonClasses({ variant: 'secondary', size: 'md' })}>
               Lihat Event
             </Link>
-            <Link to="/app/events/new" className={buttonClasses({ size: 'md' })}>
-              Buat Event
-            </Link>
+            {canCreateEvent ? (
+              <Link to="/app/events/new" className={buttonClasses({ size: 'md' })}>
+                Buat Event
+              </Link>
+            ) : null}
           </>
         }
       />

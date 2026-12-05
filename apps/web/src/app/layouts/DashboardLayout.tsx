@@ -1,5 +1,5 @@
 import type { EventDetail, OrganizationSummary } from '@event-platform/shared';
-import { ROLE_KEYS } from '@event-platform/shared';
+import { PERMISSION_KEYS } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../lib/api';
-import { roleLabel } from '../../features/organizations/labels';
+import { displayRoleName } from '../../features/organizations/labels';
 import { formatEventDate } from '../../features/events/event-utils';
 import { AppShell, type NavItem } from './AppShell';
 
@@ -58,13 +58,27 @@ export function DashboardLayout() {
     organizations.find((organization) => organization.id === organizationParam) ??
     organizations[0];
   const roleKey = activeOrganization?.membership?.roleKey;
-  const isManager = roleKey === ROLE_KEYS.ORG_OWNER || roleKey === ROLE_KEYS.ORG_MANAGER;
-  const isFieldStaff = roleKey === ROLE_KEYS.EVENT_STAFF || roleKey === ROLE_KEYS.CHECKIN_OPERATOR;
+  const roleScope = activeOrganization?.membership?.roleScope;
+  const permissions = new Set(activeOrganization?.membership?.permissions ?? []);
+  const isManager = roleScope === 'organization';
+  const isFieldStaff = roleScope === 'event';
+  const canManageParticipants =
+    permissions.has(PERMISSION_KEYS.PARTICIPANT_MANAGE) ||
+    permissions.has(PERMISSION_KEYS.REGISTRATION_MANAGE) ||
+    permissions.has(PERMISSION_KEYS.REGISTRATION_APPROVE) ||
+    permissions.has(PERMISSION_KEYS.QR_REISSUE);
+  const canManageAttendance =
+    permissions.has(PERMISSION_KEYS.ATTENDANCE_SCAN) ||
+    permissions.has(PERMISSION_KEYS.ATTENDANCE_MANUAL) ||
+    permissions.has(PERMISSION_KEYS.ATTENDANCE_CORRECT);
+  const canViewReports = permissions.has(PERMISSION_KEYS.REPORT_VIEW);
 
   const eventCompanyId = eventQuery.data?.organization.id ?? activeOrganization?.id ?? '';
   const eventContext = Boolean(eventQuery.data && eventCompanyId && (isManager || isFieldStaff));
 
-  const workspaceRole = roleKey ? roleLabel[roleKey] : undefined;
+  const workspaceRole = roleKey
+    ? displayRoleName(roleKey, activeOrganization?.membership?.roleName)
+    : undefined;
   let navItems: NavItem[] = [];
   let sidebarContext: { title: string; subtitle: string } | undefined;
 
@@ -80,6 +94,62 @@ export function DashboardLayout() {
     const eventEditLink = `${eventBase}/edit?org=${eventCompanyId}`;
     const reportsLink = `/app/reports?event=${event.id}&org=${eventCompanyId}`;
 
+    const settingsChildren: NavItem[] = [];
+
+    if (permissions.has(PERMISSION_KEYS.EVENT_UPDATE)) {
+      settingsChildren.push({
+        label: 'Edit event',
+        to: eventEditLink,
+        icon: Pencil,
+        end: true,
+      });
+    }
+    if (permissions.has(PERMISSION_KEYS.SESSION_MANAGE)) {
+      settingsChildren.push({
+        label: 'Sesi',
+        to: eventTabLink('sessions'),
+        icon: CalendarDays,
+        end: true,
+        activeTab: 'sessions',
+      });
+    }
+    if (permissions.has(PERMISSION_KEYS.STAFF_MANAGE)) {
+      settingsChildren.push({
+        label: 'Staff',
+        to: eventTabLink('staff'),
+        icon: Users,
+        end: true,
+        activeTab: 'staff',
+      });
+    }
+    if (permissions.has(PERMISSION_KEYS.CUSTOM_FIELD_MANAGE)) {
+      settingsChildren.push({
+        label: 'Custom field',
+        to: eventTabLink('fields'),
+        icon: ListChecks,
+        end: true,
+        activeTab: 'fields',
+      });
+    }
+    if (permissions.has(PERMISSION_KEYS.CERTIFICATE_MANAGE)) {
+      settingsChildren.push({
+        label: 'Sertifikat',
+        to: eventTabLink('certificates'),
+        icon: Award,
+        end: true,
+        activeTab: 'certificates',
+      });
+    }
+    if (permissions.has(PERMISSION_KEYS.ANNOUNCEMENT_MANAGE)) {
+      settingsChildren.push({
+        label: 'Pengumuman',
+        to: eventTabLink('announcements'),
+        icon: Megaphone,
+        end: true,
+        activeTab: 'announcements',
+      });
+    }
+
     if (isManager) {
       navItems = [
         {
@@ -89,72 +159,39 @@ export function DashboardLayout() {
           end: true,
           activeTab: 'overview',
         },
-        {
+      ];
+
+      if (canManageParticipants) {
+        navItems.push({
           label: 'Peserta',
           to: eventTabLink('participants'),
           icon: ClipboardList,
           end: true,
           activeTab: 'participants',
-        },
-        {
+        });
+      }
+      if (canManageAttendance) {
+        navItems.push({
           label: 'Kehadiran',
           to: `/app/check-in?event=${event.id}&org=${eventCompanyId}`,
           icon: ScanLine,
           activeMatch: [{ path: eventBase, tab: 'attendance' }],
-        },
-        {
+        });
+      }
+      if (canViewReports) {
+        navItems.push({
           label: 'Laporan',
           to: reportsLink,
           icon: BarChart3,
-        },
-        {
+        });
+      }
+      if (settingsChildren.length > 0) {
+        navItems.push({
           label: 'Pengaturan',
           icon: Settings,
-          children: [
-            {
-              label: 'Edit event',
-              to: eventEditLink,
-              icon: Pencil,
-              end: true,
-            },
-            {
-              label: 'Sesi',
-              to: eventTabLink('sessions'),
-              icon: CalendarDays,
-              end: true,
-              activeTab: 'sessions',
-            },
-            {
-              label: 'Staff',
-              to: eventTabLink('staff'),
-              icon: Users,
-              end: true,
-              activeTab: 'staff',
-            },
-            {
-              label: 'Custom field',
-              to: eventTabLink('fields'),
-              icon: ListChecks,
-              end: true,
-              activeTab: 'fields',
-            },
-            {
-              label: 'Sertifikat',
-              to: eventTabLink('certificates'),
-              icon: Award,
-              end: true,
-              activeTab: 'certificates',
-            },
-            {
-              label: 'Pengumuman',
-              to: eventTabLink('announcements'),
-              icon: Megaphone,
-              end: true,
-              activeTab: 'announcements',
-            },
-          ],
-        },
-      ];
+          children: settingsChildren,
+        });
+      }
     } else {
       navItems = [
         {
@@ -164,13 +201,16 @@ export function DashboardLayout() {
           end: true,
           activeTab: 'overview',
         },
-        {
+      ];
+
+      if (canManageAttendance) {
+        navItems.push({
           label: 'Kehadiran',
           to: `/app/check-in?event=${event.id}&org=${eventCompanyId}`,
           icon: ScanLine,
           activeMatch: [{ path: eventBase, tab: 'attendance' }],
-        },
-      ];
+        });
+      }
     }
 
     navItems.unshift({

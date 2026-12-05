@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MEMBER_STATUSES, ORGANIZATION_STATUSES } from './constants';
-import { ROLE_KEYS } from './permissions';
+import { CUSTOM_ROLE_PERMISSION_KEYS, ROLE_KEYS } from './permissions';
 
 export const ORGANIZATION_ROLE_KEYS = [
   ROLE_KEYS.ORG_OWNER,
@@ -16,6 +16,7 @@ export const INVITABLE_ROLE_KEYS = [
 ] as const;
 
 export const organizationRoleSchema = z.enum(ORGANIZATION_ROLE_KEYS);
+export const roleScopeSchema = z.enum(['platform', 'organization', 'event']);
 export const invitableRoleSchema = z.enum(INVITABLE_ROLE_KEYS);
 export const organizationStatusSchema = z.enum(ORGANIZATION_STATUSES);
 export const memberStatusSchema = z.enum(MEMBER_STATUSES);
@@ -25,7 +26,10 @@ export type InvitableRoleKey = (typeof INVITABLE_ROLE_KEYS)[number];
 
 export const organizationMembershipSchema = z.object({
   id: z.string(),
-  roleKey: organizationRoleSchema,
+  roleKey: z.string(),
+  roleName: z.string(),
+  roleScope: roleScopeSchema,
+  permissions: z.array(z.string()),
   status: memberStatusSchema,
   joinedAt: z.string(),
 });
@@ -56,7 +60,8 @@ export const organizationMemberSchema = z.object({
   userId: z.string(),
   name: z.string(),
   email: z.string(),
-  roleKey: organizationRoleSchema,
+  roleKey: z.string(),
+  roleName: z.string(),
   status: memberStatusSchema,
   joinedAt: z.string(),
 });
@@ -73,7 +78,8 @@ export const organizationInvitationStatusSchema = z.enum([
 export const organizationInvitationSchema = z.object({
   id: z.string(),
   email: z.string(),
-  roleKey: organizationRoleSchema,
+  roleKey: z.string(),
+  roleName: z.string(),
   status: organizationInvitationStatusSchema,
   expiresAt: z.string(),
   createdAt: z.string(),
@@ -88,6 +94,42 @@ export const organizationInvitationSchema = z.object({
 });
 
 export type OrganizationInvitation = z.infer<typeof organizationInvitationSchema>;
+
+export const customRolePermissionSchema = z.enum(CUSTOM_ROLE_PERMISSION_KEYS);
+
+export const customRoleSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  name: z.string(),
+  isSystem: z.boolean(),
+  permissions: z.array(z.string()),
+});
+
+export type CustomRole = z.infer<typeof customRoleSchema>;
+
+const customRolePermissionsSchema = z
+  .array(customRolePermissionSchema)
+  .min(1)
+  .max(CUSTOM_ROLE_PERMISSION_KEYS.length)
+  .refine((permissions) => new Set(permissions).size === permissions.length, {
+    message: 'Permission tidak boleh duplikat.',
+  })
+  .refine((permissions) => permissions.includes('organization.view'), {
+    message: 'Izin melihat organisasi wajib dipilih.',
+  });
+
+export const createCustomRoleRequestSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  permissions: customRolePermissionsSchema,
+});
+
+export const updateCustomRoleRequestSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  permissions: customRolePermissionsSchema.optional(),
+});
+
+export type CreateCustomRoleRequest = z.infer<typeof createCustomRoleRequestSchema>;
+export type UpdateCustomRoleRequest = z.infer<typeof updateCustomRoleRequestSchema>;
 
 export const createOrganizationRequestSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -117,13 +159,13 @@ export type UpdateOrganizationRequest = z.infer<typeof updateOrganizationRequest
 
 export const inviteMemberRequestSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
-  roleKey: invitableRoleSchema,
+  roleKey: z.string().trim().min(1).max(100),
 });
 
 export type InviteMemberRequest = z.infer<typeof inviteMemberRequestSchema>;
 
 export const updateMemberRoleRequestSchema = z.object({
-  roleKey: invitableRoleSchema,
+  roleKey: z.string().trim().min(1).max(100),
 });
 
 export type UpdateMemberRoleRequest = z.infer<typeof updateMemberRoleRequestSchema>;

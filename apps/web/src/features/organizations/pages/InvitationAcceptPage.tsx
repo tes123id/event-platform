@@ -8,7 +8,7 @@ import { Card } from '../../../components/ui/Card';
 import { Logo } from '../../../components/ui/Logo';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
-import { roleLabel } from '../labels';
+import { displayRoleName } from '../labels';
 
 export function InvitationAcceptPage() {
   const { token } = useParams<{ token: string }>();
@@ -66,7 +66,11 @@ export function InvitationAcceptPage() {
                 </p>
                 {acceptMutation.data?.membership ? (
                   <p className="mt-1 text-sm text-slate-500">
-                    Role: {roleLabel[acceptMutation.data.membership.roleKey]}
+                    Role:{' '}
+                    {displayRoleName(
+                      acceptMutation.data.membership.roleKey,
+                      acceptMutation.data.membership.roleName,
+                    )}
                   </p>
                 ) : null}
               </div>

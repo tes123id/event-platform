@@ -2,13 +2,14 @@
 
 ## 1. Peran
 
-| Peran             | Akses utama                                                                |
-| ----------------- | -------------------------------------------------------------------------- |
-| Super Admin       | Moderasi pengguna, monitoring organisasi/event, audit log, system settings |
-| Org Owner         | Semua fitur organisasi, event, laporan, koreksi attendance                 |
-| Org Manager       | Event, peserta, staff, laporan, koreksi attendance                         |
-| Event Staff       | Event yang ditugaskan, peserta, laporan, check-in                          |
-| Check-in Operator | Scan QR dan verifikasi manual pada sesi yang ditugaskan                    |
+| Peran             | Akses utama                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Super Admin       | Moderasi pengguna, monitoring organisasi/event, audit log, system settings           |
+| Org Owner         | Semua fitur organisasi, event, laporan, koreksi attendance                           |
+| Org Manager       | Event, peserta, staff, laporan, koreksi attendance                                   |
+| Event Staff       | Event yang ditugaskan, peserta, laporan, check-in                                    |
+| Check-in Operator | Scan QR dan verifikasi manual pada sesi yang ditugaskan                              |
+| Role kustom       | Subset izin organisasi yang dipilih owner (event, peserta, kehadiran, laporan, dll.) |
 
 ## 2. Alur penyelenggara
 
@@ -17,6 +18,7 @@ Sidebar berubah mengikuti konteks:
 - **Workspace** (belum ada event dipilih): Dashboard, Organisasi, Event.
 - **Event** (event dipilih dari topbar): sidebar menampilkan nama dan tanggal event, lalu **Semua Event**, Overview Event, Peserta, Kehadiran, Laporan, serta menu **Pengaturan** dengan submenu Edit event, Sesi, Staff, Custom field.
 - **Event staff/checkin operator**: Dashboard dan Event; setelah event dipilih hanya Overview Event dan Kehadiran.
+- **Role kustom**: menu dan aksi mengikuti izin yang diberikan owner.
 
 1. Daftar akun penyelenggara.
 2. Tunggu persetujuan Super Admin.
@@ -33,6 +35,16 @@ Sidebar berubah mengikuti konteks:
 - Gunakan checkbox pada daftar peserta untuk approve/reject beberapa registrasi pending sekaligus.
 - **Approve terpilih** menerbitkan tiket dan mengirim email; **Reject terpilih** meminta satu alasan untuk semua registrasi yang dipilih.
 - Gunakan tombol **Duplikasi** pada detail event untuk membuat draft baru berisi sesi, custom field, dan pengaturan. Peserta, staff, dan attendance tidak disalin.
+
+### Role kustom
+
+- Buka **Organisasi → Role kustom**. Hanya owner yang dapat mengelola role.
+- Klik **Buat role**, isi nama, lalu pilih izin yang dibutuhkan. Izin **Melihat organisasi dan event** wajib dipilih.
+- Role kustom tidak dapat mengelola anggota, role lain, atau pengaturan organisasi.
+- Setelah dibuat, role tersedia di pilihan role saat mengundang anggota dan mengubah role anggota.
+- Perubahan izin berlaku langsung pada anggota yang memakai role tersebut.
+- Role yang masih dipakai anggota aktif atau undangan pending tidak dapat dihapus. Ubah role anggota atau cabut undangan terlebih dahulu.
+- Menghapus role tidak menghapus anggota; riwayat anggota dan undangan dilepas ke role Event Staff.
 
 ### Pengumuman peserta
 

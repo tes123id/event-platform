@@ -58,6 +58,56 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSION_KEYS.SETTINGS_MANAGE]: 'Mengelola pengaturan organisasi',
 };
 
+export const CUSTOM_ROLE_PERMISSION_KEYS = [
+  'organization.view',
+  'event.create',
+  'event.update',
+  'event.publish',
+  'event.archive',
+  'session.manage',
+  'staff.manage',
+  'custom_field.manage',
+  'participant.manage',
+  'participant.merge',
+  'registration.manage',
+  'registration.approve',
+  'qr.reissue',
+  'attendance.scan',
+  'attendance.manual',
+  'attendance.correct',
+  'certificate.manage',
+  'announcement.manage',
+  'report.view',
+  'report.export',
+  'audit.view',
+] as const;
+
+export type CustomRolePermissionKey = (typeof CUSTOM_ROLE_PERMISSION_KEYS)[number];
+
+export const CUSTOM_ROLE_PERMISSION_LABELS: Record<CustomRolePermissionKey, string> = {
+  'organization.view': 'Melihat organisasi dan event',
+  'event.create': 'Membuat event',
+  'event.update': 'Mengubah event',
+  'event.publish': 'Publish, unpublish, dan membatalkan event',
+  'event.archive': 'Mengarsipkan event',
+  'session.manage': 'Mengelola sesi event',
+  'staff.manage': 'Menugaskan staff event',
+  'custom_field.manage': 'Mengelola custom field registrasi',
+  'participant.manage': 'Mengelola peserta',
+  'participant.merge': 'Menggabungkan peserta duplikat',
+  'registration.manage': 'Mengelola registrasi',
+  'registration.approve': 'Menyetujui atau menolak registrasi',
+  'qr.reissue': 'Menerbitkan ulang QR',
+  'attendance.scan': 'Scan QR check-in',
+  'attendance.manual': 'Check-in manual',
+  'attendance.correct': 'Mengoreksi kehadiran',
+  'certificate.manage': 'Mengelola sertifikat',
+  'announcement.manage': 'Mengirim pengumuman peserta',
+  'report.view': 'Melihat laporan',
+  'report.export': 'Mengekspor laporan',
+  'audit.view': 'Melihat audit log',
+};
+
 export const ROLE_KEYS = {
   SUPER_ADMIN: 'super_admin',
   ORG_OWNER: 'org_owner',

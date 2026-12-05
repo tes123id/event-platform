@@ -20,7 +20,7 @@ import { PageHeader } from '../../../components/ui/PageHeader';
 import { Textarea } from '../../../components/ui/Textarea';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
-import { organizationStatusLabel, organizationStatusVariant, roleLabel } from '../labels';
+import { displayRoleName, organizationStatusLabel, organizationStatusVariant } from '../labels';
 
 export function OrganizationsPage() {
   const navigate = useNavigate();
@@ -207,7 +207,12 @@ export function OrganizationsPage() {
               </p>
               <div className="mt-4 flex items-center gap-2">
                 <Badge variant="brand">
-                  {organization.membership ? roleLabel[organization.membership.roleKey] : 'Member'}
+                  {organization.membership
+                    ? displayRoleName(
+                        organization.membership.roleKey,
+                        organization.membership.roleName,
+                      )
+                    : 'Member'}
                 </Badge>
                 <span className="inline-flex items-center gap-1 text-xs text-slate-400">
                   <Users className="size-3.5" aria-hidden="true" />

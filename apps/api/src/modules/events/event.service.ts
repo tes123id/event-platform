@@ -11,7 +11,7 @@ import type {
   RoleKey,
   UpdateEventRequest,
 } from '@event-platform/shared';
-import { ROLE_KEYS, ROLE_PERMISSIONS } from '@event-platform/shared';
+import { ROLE_PERMISSIONS } from '@event-platform/shared';
 import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
@@ -22,12 +22,14 @@ import {
   eventStaff,
   eventStaffSessions,
   events,
-  organizationMembers,
   organizations,
   registrations,
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
-import type { OrganizationAccess } from '../organizations/organization.service';
+import {
+  getOrganizationAccess,
+  type OrganizationAccess,
+} from '../organizations/organization.service';
 import { toEventSession, toEventSummary } from './event.mappers';
 
 type EventRow = typeof events.$inferSelect;
@@ -259,36 +261,20 @@ export async function getEventAccess(userId: string, eventId: string): Promise<E
     return null;
   }
 
-  const memberRows = await db
-    .select({
-      id: organizationMembers.id,
-      roleKey: organizationMembers.roleKey,
-      status: organizationMembers.status,
-    })
-    .from(organizationMembers)
-    .where(
-      and(
-        eq(organizationMembers.organizationId, row.event.organizationId),
-        eq(organizationMembers.userId, userId),
-        eq(organizationMembers.status, 'active'),
-      ),
-    )
-    .limit(1);
+  const organizationAccess = await getOrganizationAccess(userId, row.event.organizationId);
 
-  const membership = memberRows[0];
-
-  if (!membership) {
+  if (!organizationAccess) {
     return null;
   }
 
-  if (membership.roleKey === ROLE_KEYS.ORG_OWNER || membership.roleKey === ROLE_KEYS.ORG_MANAGER) {
+  if (organizationAccess.membership.roleScope === 'organization') {
     return {
       event: row.event,
       categoryName: row.categoryName,
       organization: row.organization,
-      membershipRoleKey: membership.roleKey,
+      membershipRoleKey: organizationAccess.membership.roleKey,
       eventStaff: null,
-      permissions: (ROLE_PERMISSIONS[membership.roleKey as RoleKey] ?? []) as PermissionKey[],
+      permissions: organizationAccess.permissions,
     };
   }
 
@@ -317,7 +303,7 @@ export async function getEventAccess(userId: string, eventId: string): Promise<E
     event: row.event,
     categoryName: row.categoryName,
     organization: row.organization,
-    membershipRoleKey: membership.roleKey,
+    membershipRoleKey: organizationAccess.membership.roleKey,
     eventStaff: {
       id: staff.id,
       roleKey: staff.roleKey,
@@ -378,9 +364,7 @@ export async function listOrganizationEvents(
     conditions.push(or(ilike(events.name, pattern), ilike(events.description, pattern))!);
   }
 
-  const canSeeAll =
-    access.membership.roleKey === ROLE_KEYS.ORG_OWNER ||
-    access.membership.roleKey === ROLE_KEYS.ORG_MANAGER;
+  const canSeeAll = access.membership.roleScope === 'organization';
 
   if (!canSeeAll) {
     const staffEventIds = db

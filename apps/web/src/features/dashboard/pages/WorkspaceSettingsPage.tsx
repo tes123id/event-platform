@@ -8,7 +8,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { apiFetch } from '../../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
-import { roleLabel } from '../../organizations/labels';
+import { displayRoleName } from '../../organizations/labels';
 
 export function WorkspaceSettingsPage() {
   const { user } = useAuth();
@@ -98,7 +98,12 @@ export function WorkspaceSettingsPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="neutral">
-                    {roleLabel[organization.membership?.roleKey ?? 'event_staff']}
+                    {organization.membership
+                      ? displayRoleName(
+                          organization.membership.roleKey,
+                          organization.membership.roleName,
+                        )
+                      : 'Member'}
                   </Badge>
                   <ChevronRight className="size-4 text-slate-400" aria-hidden="true" />
                 </div>

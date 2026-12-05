@@ -66,7 +66,7 @@ erDiagram
 | `organizations`            | name, slug, status, created_by                                                    | unique `slug` (citext)                                     |
 | `organization_members`     | organization_id, user_id, role_key, status                                        | unique `(org, user)`; partial unique owner aktif           |
 | `organization_invitations` | organization_id, email, role_key, token_hash, expires_at, accepted_at, revoked_at | unique `token_hash`; partial unique pending `(org, email)` |
-| `roles`                    | scope, key, name, is_system                                                       | unique constraint `key`                                    |
+| `roles`                    | organization_id, scope, key, name, is_system                                      | unique constraint `key`; index `organization_id`           |
 | `permissions`              | key PK, description                                                               | —                                                          |
 | `role_permissions`         | role_id, permission_key                                                           | composite PK                                               |
 
@@ -108,6 +108,7 @@ erDiagram
 1. Setiap event dimiliki satu organisasi.
 2. Setiap registrasi terhubung ke satu event dan satu participant.
 3. Participant bersifat per organisasi; tidak ada penggabungan otomatis lintas tenant.
+   3a. Role sistem memiliki `organization_id` null; role kustom terikat ke satu organisasi dan hanya memakai permission organisasi.
 4. Satu registrasi memiliki maksimal satu QR aktif.
 5. Satu registrasi memiliki maksimal satu attendance valid per sesi.
 6. Attendance yang di-revoke tidak menghapus histori; check-in ulang membuat row baru.

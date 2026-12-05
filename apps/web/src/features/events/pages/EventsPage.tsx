@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { EventStatus, EventSummary, OrganizationSummary } from '@event-platform/shared';
-import { EVENT_STATUSES } from '@event-platform/shared';
+import { EVENT_STATUSES, PERMISSION_KEYS } from '@event-platform/shared';
 import {
   Building2,
   CalendarDays,
@@ -55,8 +55,7 @@ export function EventsPage() {
     organizations[0];
   const organizationId = selectedOrganization?.id;
   const canCreate =
-    selectedOrganization?.membership?.roleKey === 'org_owner' ||
-    selectedOrganization?.membership?.roleKey === 'org_manager';
+    selectedOrganization?.membership?.permissions.includes(PERMISSION_KEYS.EVENT_CREATE) ?? false;
 
   const eventsQuery = useQuery({
     queryKey: ['events', organizationId, { status, searchParam, page }],

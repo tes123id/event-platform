@@ -3,9 +3,10 @@ import type {
   AssignStaffRequest,
   EventStaffMember,
   OrganizationMember,
-  OrganizationRoleKey,
+  RoleKey,
   UpdateStaffRequest,
 } from '@event-platform/shared';
+import { ROLE_PERMISSIONS } from '@event-platform/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
@@ -15,9 +16,10 @@ import {
   eventStaff,
   eventStaffSessions,
   organizationMembers,
+  roles,
   users,
 } from '../../db/schema';
-import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../lib/app-error';
 import { ensureEventWritable, eventAuditValues, type EventAccess } from './event.service';
 import { createNotification } from '../notifications/notification.service';
 import { toEventStaff } from './event.mappers';
@@ -32,11 +34,13 @@ export async function listStaffCandidates(access: EventAccess): Promise<Organiza
       name: users.name,
       email: users.email,
       roleKey: organizationMembers.roleKey,
+      roleName: roles.name,
       status: organizationMembers.status,
       joinedAt: organizationMembers.joinedAt,
     })
     .from(organizationMembers)
     .innerJoin(users, eq(organizationMembers.userId, users.id))
+    .innerJoin(roles, eq(roles.key, organizationMembers.roleKey))
     .where(
       and(
         eq(organizationMembers.organizationId, access.event.organizationId),
@@ -50,7 +54,8 @@ export async function listStaffCandidates(access: EventAccess): Promise<Organiza
     userId: row.userId,
     name: row.name,
     email: row.email,
-    roleKey: row.roleKey as OrganizationRoleKey,
+    roleKey: row.roleKey,
+    roleName: row.roleName,
     status: row.status,
     joinedAt: row.joinedAt.toISOString(),
   }));
@@ -138,6 +143,19 @@ export async function listEventStaff(eventId: string): Promise<EventStaffMember[
   );
 }
 
+function assertCanAssignStaffRole(access: EventAccess, roleKey: string): void {
+  const rolePermissions = ROLE_PERMISSIONS[roleKey as RoleKey] ?? [];
+  const canGrantAll = rolePermissions.every((permission) =>
+    access.permissions.includes(permission),
+  );
+
+  if (!canGrantAll) {
+    throw new ForbiddenError(
+      'Anda tidak dapat menugaskan role dengan izin yang melebihi akses Anda.',
+    );
+  }
+}
+
 export async function assignEventStaff(
   actor: AuthUser,
   access: EventAccess,
@@ -145,6 +163,7 @@ export async function assignEventStaff(
   request?: Request,
 ): Promise<EventStaffMember> {
   ensureEventWritable(access);
+  assertCanAssignStaffRole(access, input.roleKey);
 
   const membershipRows = await db
     .select({ userId: organizationMembers.userId })
@@ -268,6 +287,7 @@ export async function updateEventStaff(
 
   const staff = await findStaff(access.event.id, staffId);
   const roleKey = input.roleKey ?? staff.roleKey;
+  assertCanAssignStaffRole(access, roleKey);
   const allSessions = input.allSessions ?? staff.allSessions;
 
   let sessionIds: string[] = [];

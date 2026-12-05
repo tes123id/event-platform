@@ -122,7 +122,7 @@ pnpm db:seed
 Seed membuat:
 
 - 26 permission.
-- 5 role sistem: `super_admin`, `org_owner`, `org_manager`, `event_staff`, `checkin_operator`.
+- 5 role sistem: `super_admin`, `org_owner`, `org_manager`, `event_staff`, `checkin_operator`, plus role kustom per organisasi.
 - 55 role-permission mapping.
 - 6 kategori event.
 - Super admin dari `SUPER_ADMIN_EMAIL` dan `SUPER_ADMIN_PASSWORD`.
@@ -275,9 +275,13 @@ Pencarian global mengembalikan organisasi, event, peserta, dan pengguna (super a
 | GET    | `/api/v1/organizations/:orgId/invitations`               | Tersedia (owner)         |
 | POST   | `/api/v1/organizations/:orgId/invitations`               | Tersedia (owner)         |
 | DELETE | `/api/v1/organizations/:orgId/invitations/:invitationId` | Tersedia (owner)         |
+| GET    | `/api/v1/organizations/:orgId/roles`                     | Tersedia (owner)         |
+| POST   | `/api/v1/organizations/:orgId/roles`                     | Tersedia (owner)         |
+| PATCH  | `/api/v1/organizations/:orgId/roles/:roleId`             | Tersedia (owner)         |
+| DELETE | `/api/v1/organizations/:orgId/roles/:roleId`             | Tersedia (owner)         |
 | POST   | `/api/v1/invitations/:token/accept`                      | Tersedia                 |
 
-Tenant guard memastikan non-member mendapat 404, dan permission organisasi diperiksa di backend.
+Tenant guard memastikan non-member mendapat 404, dan permission organisasi diperiksa di backend. Role kustom dapat dibuat owner dengan subset permission organisasi; role yang masih dipakai anggota atau undangan tidak dapat dihapus.
 
 ### Notifikasi
 
@@ -481,6 +485,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Fondasi, schema, RBAC, UI shell                | Selesai             |
 | Auth, sesi, moderasi akun, audit dasar         | Selesai             |
 | Organisasi, member, invitation, tenant guard   | Selesai             |
+| Role kustom dengan permission granular         | Selesai             |
 | Event, sesi, public page                       | Selesai             |
 | Peserta, registrasi, import, QR                | Selesai             |
 | Open registration                              | Selesai             |

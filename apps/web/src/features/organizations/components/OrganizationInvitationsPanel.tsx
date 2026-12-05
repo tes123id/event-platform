@@ -6,7 +6,7 @@ import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { apiFetch, ApiError } from '../../../lib/api';
-import { formatDate, invitationStatusLabel, invitationStatusVariant, roleLabel } from '../labels';
+import { formatDate, invitationStatusLabel, invitationStatusVariant } from '../labels';
 
 interface OrganizationInvitationsPanelProps {
   organizationId: string;
@@ -115,7 +115,7 @@ export function OrganizationInvitationsPanel({
                       </p>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{roleLabel[invitation.roleKey]}</td>
+                  <td className="px-4 py-3 text-slate-600">{invitation.roleName}</td>
                   <td className="px-4 py-3">
                     <Badge variant={invitationStatusVariant[invitation.status]}>
                       {invitationStatusLabel[invitation.status]}

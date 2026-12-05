@@ -56,13 +56,20 @@ export const roles = pgTable(
   'roles',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id').references(() => organizations.id, {
+      onDelete: 'cascade',
+    }),
     scope: roleScopeEnum('scope').notNull(),
     key: text('key').notNull(),
     name: text('name').notNull(),
     isSystem: boolean('is_system').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [unique('roles_key_unique').on(table.key), index('roles_scope_idx').on(table.scope)],
+  (table) => [
+    unique('roles_key_unique').on(table.key),
+    index('roles_scope_idx').on(table.scope),
+    index('roles_organization_idx').on(table.organizationId),
+  ],
 );
 
 export const permissions = pgTable('permissions', {

@@ -5,15 +5,20 @@ import type {
   OrganizationDetail,
   OrganizationInvitation,
   OrganizationMember,
-  OrganizationRoleKey,
   OrganizationSummary,
   PermissionKey,
+  RoleScope,
   TransferOwnerRequest,
   UpdateMemberRoleRequest,
   UpdateOrganizationRequest,
 } from '@event-platform/shared';
-import { INVITABLE_ROLE_KEYS, ROLE_KEYS, ROLE_PERMISSIONS } from '@event-platform/shared';
-import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import {
+  INVITABLE_ROLE_KEYS,
+  ROLE_DEFINITIONS,
+  ROLE_KEYS,
+  ROLE_PERMISSIONS,
+} from '@event-platform/shared';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { env } from '../../config/env';
 import { db } from '../../db/client';
@@ -22,6 +27,8 @@ import {
   organizationInvitations,
   organizationMembers,
   organizations,
+  rolePermissions,
+  roles,
   users,
 } from '../../db/schema';
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../lib/app-error';
@@ -43,14 +50,17 @@ export interface OrganizationAccess {
   };
   membership: {
     id: string;
-    roleKey: OrganizationRoleKey;
+    roleKey: string;
+    roleName: string;
+    roleScope: RoleScope;
     status: MemberRow['status'];
     joinedAt: Date;
+    permissions: PermissionKey[];
   };
   permissions: PermissionKey[];
 }
 
-interface AuditEntryInput {
+export interface AuditEntryInput {
   actorId: string;
   organizationId: string;
   entityType: string;
@@ -61,7 +71,7 @@ interface AuditEntryInput {
   request?: Request;
 }
 
-function auditEntry(input: AuditEntryInput) {
+export function auditEntry(input: AuditEntryInput) {
   return {
     actorId: input.actorId,
     organizationId: input.organizationId,
@@ -75,9 +85,19 @@ function auditEntry(input: AuditEntryInput) {
   };
 }
 
+interface SummaryMembership {
+  id: string;
+  roleKey: string;
+  roleName: string;
+  roleScope: RoleScope;
+  permissions: readonly PermissionKey[] | PermissionKey[];
+  status: MemberRow['status'];
+  joinedAt: Date;
+}
+
 function toOrganizationSummary(
   organization: OrganizationRow,
-  membership?: Pick<MemberRow, 'id' | 'roleKey' | 'status' | 'joinedAt'>,
+  membership?: SummaryMembership,
 ): OrganizationSummary {
   return {
     id: organization.id,
@@ -92,11 +112,94 @@ function toOrganizationSummary(
     membership: membership
       ? {
           id: membership.id,
-          roleKey: membership.roleKey as OrganizationRoleKey,
+          roleKey: membership.roleKey,
+          roleName: membership.roleName,
+          roleScope: membership.roleScope,
+          permissions: [...membership.permissions],
           status: membership.status,
           joinedAt: membership.joinedAt.toISOString(),
         }
       : undefined,
+  };
+}
+
+function systemRoleName(roleKey: string): string {
+  return ROLE_DEFINITIONS.find((role) => role.key === roleKey)?.name ?? roleKey;
+}
+
+async function getPermissionsByRoleId(roleIds: string[]): Promise<Map<string, PermissionKey[]>> {
+  const uniqueIds = [...new Set(roleIds)];
+
+  if (uniqueIds.length === 0) {
+    return new Map();
+  }
+
+  const rows = await db
+    .select({
+      roleId: rolePermissions.roleId,
+      permissionKey: rolePermissions.permissionKey,
+    })
+    .from(rolePermissions)
+    .where(inArray(rolePermissions.roleId, uniqueIds));
+  const result = new Map<string, PermissionKey[]>();
+
+  for (const row of rows) {
+    const current = result.get(row.roleId) ?? [];
+    current.push(row.permissionKey as PermissionKey);
+    result.set(row.roleId, current);
+  }
+
+  return result;
+}
+
+export interface AssignableRole {
+  id: string | null;
+  key: string;
+  name: string;
+  isSystem: boolean;
+}
+
+export async function resolveAssignableRole(
+  organizationId: string,
+  roleKey: string,
+): Promise<AssignableRole | null> {
+  const systemRole = ROLE_DEFINITIONS.find((role) => role.key === roleKey);
+
+  if (systemRole) {
+    if (!INVITABLE_ROLE_KEYS.includes(systemRole.key as (typeof INVITABLE_ROLE_KEYS)[number])) {
+      return null;
+    }
+
+    return {
+      id: null,
+      key: systemRole.key,
+      name: systemRole.name,
+      isSystem: true,
+    };
+  }
+
+  const rows = await db
+    .select({ id: roles.id, name: roles.name })
+    .from(roles)
+    .where(
+      and(
+        eq(roles.key, roleKey),
+        eq(roles.isSystem, false),
+        eq(roles.organizationId, organizationId),
+      ),
+    )
+    .limit(1);
+  const role = rows[0];
+
+  if (!role) {
+    return null;
+  }
+
+  return {
+    id: role.id,
+    key: roleKey,
+    name: role.name,
+    isSystem: false,
   };
 }
 
@@ -106,6 +209,7 @@ function toOrganizationMember(row: {
   name: string;
   email: string;
   roleKey: string;
+  roleName: string;
   status: MemberRow['status'];
   joinedAt: Date;
 }): OrganizationMember {
@@ -114,7 +218,8 @@ function toOrganizationMember(row: {
     userId: row.userId,
     name: row.name,
     email: row.email,
-    roleKey: row.roleKey as OrganizationRoleKey,
+    roleKey: row.roleKey,
+    roleName: row.roleName,
     status: row.status,
     joinedAt: row.joinedAt.toISOString(),
   };
@@ -141,6 +246,7 @@ function toOrganizationInvitation(row: {
   id: string;
   email: string;
   roleKey: string;
+  roleName: string;
   expiresAt: Date;
   createdAt: Date;
   acceptedAt: Date | null;
@@ -151,7 +257,8 @@ function toOrganizationInvitation(row: {
   return {
     id: row.id,
     email: row.email,
-    roleKey: row.roleKey as OrganizationRoleKey,
+    roleKey: row.roleKey,
+    roleName: row.roleName,
     status: invitationStatus(row),
     expiresAt: row.expiresAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
@@ -164,7 +271,7 @@ function toOrganizationInvitation(row: {
   };
 }
 
-function ensureOrganizationActive(status: OrganizationRow['status']): void {
+export function ensureOrganizationActive(status: OrganizationRow['status']): void {
   if (status === 'active') {
     return;
   }
@@ -227,9 +334,15 @@ export async function getOrganizationAccess(
       roleKey: organizationMembers.roleKey,
       membershipStatus: organizationMembers.status,
       joinedAt: organizationMembers.joinedAt,
+      roleId: roles.id,
+      roleName: roles.name,
+      roleScope: roles.scope,
+      roleIsSystem: roles.isSystem,
+      roleOrganizationId: roles.organizationId,
     })
     .from(organizationMembers)
     .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+    .innerJoin(roles, eq(roles.key, organizationMembers.roleKey))
     .where(
       and(
         eq(organizationMembers.organizationId, organizationId),
@@ -245,7 +358,16 @@ export async function getOrganizationAccess(
     return null;
   }
 
-  const roleKey = row.roleKey as OrganizationRoleKey;
+  let permissions: PermissionKey[];
+
+  if (row.roleIsSystem) {
+    permissions = (ROLE_PERMISSIONS[row.roleKey as keyof typeof ROLE_PERMISSIONS] ??
+      []) as PermissionKey[];
+  } else if (row.roleOrganizationId === organizationId) {
+    permissions = (await getPermissionsByRoleId([row.roleId])).get(row.roleId) ?? [];
+  } else {
+    permissions = [];
+  }
 
   return {
     organization: {
@@ -256,11 +378,14 @@ export async function getOrganizationAccess(
     },
     membership: {
       id: row.membershipId,
-      roleKey,
+      roleKey: row.roleKey,
+      roleName: row.roleName,
+      roleScope: row.roleScope,
       status: row.membershipStatus,
       joinedAt: row.joinedAt,
+      permissions,
     },
-    permissions: (ROLE_PERMISSIONS[roleKey] ?? []) as PermissionKey[],
+    permissions,
   };
 }
 
@@ -269,13 +394,31 @@ export async function listUserOrganizations(userId: string): Promise<Organizatio
     .select({
       organization: organizations,
       membership: organizationMembers,
+      roleId: roles.id,
+      roleName: roles.name,
+      roleScope: roles.scope,
+      roleIsSystem: roles.isSystem,
     })
     .from(organizationMembers)
     .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+    .innerJoin(roles, eq(roles.key, organizationMembers.roleKey))
     .where(and(eq(organizationMembers.userId, userId), eq(organizationMembers.status, 'active')))
     .orderBy(desc(organizations.createdAt));
 
-  return rows.map((row) => toOrganizationSummary(row.organization, row.membership));
+  const customRoleIds = rows.filter((row) => !row.roleIsSystem).map((row) => row.roleId);
+  const permissionMap = await getPermissionsByRoleId(customRoleIds);
+
+  return rows.map((row) =>
+    toOrganizationSummary(row.organization, {
+      ...row.membership,
+      roleName: row.roleName,
+      roleScope: row.roleScope,
+      permissions: row.roleIsSystem
+        ? ((ROLE_PERMISSIONS[row.membership.roleKey as keyof typeof ROLE_PERMISSIONS] ??
+            []) as PermissionKey[])
+        : (permissionMap.get(row.roleId) ?? []),
+    }),
+  );
 }
 
 export async function getOrganizationDetail(
@@ -303,6 +446,9 @@ export async function getOrganizationDetail(
     ...toOrganizationSummary(organization, {
       id: access.membership.id,
       roleKey: access.membership.roleKey,
+      roleName: access.membership.roleName,
+      roleScope: access.membership.roleScope,
+      permissions: access.membership.permissions,
       status: access.membership.status,
       joinedAt: access.membership.joinedAt,
     }),
@@ -367,7 +513,12 @@ export async function createOrganization(
     return { organization, membership };
   });
 
-  return toOrganizationSummary(created.organization, created.membership);
+  return toOrganizationSummary(created.organization, {
+    ...created.membership,
+    roleName: systemRoleName(ROLE_KEYS.ORG_OWNER),
+    roleScope: 'organization',
+    permissions: ROLE_PERMISSIONS[ROLE_KEYS.ORG_OWNER],
+  });
 }
 
 export async function updateOrganization(
@@ -447,6 +598,9 @@ export async function updateOrganization(
   return toOrganizationSummary(updated, {
     id: access.membership.id,
     roleKey: access.membership.roleKey,
+    roleName: access.membership.roleName,
+    roleScope: access.membership.roleScope,
+    permissions: access.membership.permissions,
     status: access.membership.status,
     joinedAt: access.membership.joinedAt,
   });
@@ -462,11 +616,13 @@ export async function listOrganizationMembers(
       name: users.name,
       email: users.email,
       roleKey: organizationMembers.roleKey,
+      roleName: roles.name,
       status: organizationMembers.status,
       joinedAt: organizationMembers.joinedAt,
     })
     .from(organizationMembers)
     .innerJoin(users, eq(organizationMembers.userId, users.id))
+    .innerJoin(roles, eq(roles.key, organizationMembers.roleKey))
     .where(
       and(
         eq(organizationMembers.organizationId, organizationId),
@@ -489,7 +645,9 @@ export async function inviteOrganizationMember(
 ): Promise<{ invitation: OrganizationInvitation; inviteUrl: string; emailSent: boolean }> {
   ensureOrganizationActive(access.organization.status);
 
-  if (!INVITABLE_ROLE_KEYS.includes(input.roleKey)) {
+  const role = await resolveAssignableRole(access.organization.id, input.roleKey);
+
+  if (!role) {
     throw new ConflictError('INVALID_ROLE', 'Role tersebut tidak dapat diundang ke organisasi.');
   }
 
@@ -595,6 +753,7 @@ export async function inviteOrganizationMember(
     organizationName: access.organization.name,
     inviterName: actor.name,
     roleKey: input.roleKey,
+    roleName: role.name,
     inviteUrl,
     expiresAt,
   });
@@ -612,6 +771,7 @@ export async function inviteOrganizationMember(
   return {
     invitation: toOrganizationInvitation({
       ...invitation,
+      roleName: role.name,
       inviterName: actor.name,
       inviterEmail: actor.email,
     }),
@@ -628,6 +788,7 @@ export async function listOrganizationInvitations(
       id: organizationInvitations.id,
       email: organizationInvitations.email,
       roleKey: organizationInvitations.roleKey,
+      roleName: roles.name,
       expiresAt: organizationInvitations.expiresAt,
       createdAt: organizationInvitations.createdAt,
       acceptedAt: organizationInvitations.acceptedAt,
@@ -637,6 +798,7 @@ export async function listOrganizationInvitations(
     })
     .from(organizationInvitations)
     .leftJoin(users, eq(organizationInvitations.invitedBy, users.id))
+    .innerJoin(roles, eq(roles.key, organizationInvitations.roleKey))
     .where(eq(organizationInvitations.organizationId, organizationId))
     .orderBy(desc(organizationInvitations.createdAt));
 
@@ -652,8 +814,12 @@ export async function revokeOrganizationInvitation(
   ensureOrganizationActive(access.organization.status);
 
   const rows = await db
-    .select()
+    .select({
+      invitation: organizationInvitations,
+      roleName: roles.name,
+    })
     .from(organizationInvitations)
+    .innerJoin(roles, eq(roles.key, organizationInvitations.roleKey))
     .where(
       and(
         eq(organizationInvitations.id, invitationId),
@@ -661,7 +827,8 @@ export async function revokeOrganizationInvitation(
       ),
     )
     .limit(1);
-  const invitation = rows[0];
+  const row = rows[0];
+  const invitation = row?.invitation;
 
   if (!invitation) {
     throw new NotFoundError('Undangan tidak ditemukan.');
@@ -704,6 +871,7 @@ export async function revokeOrganizationInvitation(
 
   return toOrganizationInvitation({
     ...updated,
+    roleName: row?.roleName ?? systemRoleName(updated.roleKey),
     inviterName: actor.name,
     inviterEmail: actor.email,
   });
@@ -721,6 +889,7 @@ export async function acceptOrganizationInvitation(
       organizationId: organizationInvitations.organizationId,
       email: organizationInvitations.email,
       roleKey: organizationInvitations.roleKey,
+      roleName: roles.name,
       expiresAt: organizationInvitations.expiresAt,
       acceptedAt: organizationInvitations.acceptedAt,
       revokedAt: organizationInvitations.revokedAt,
@@ -736,6 +905,7 @@ export async function acceptOrganizationInvitation(
     })
     .from(organizationInvitations)
     .innerJoin(organizations, eq(organizationInvitations.organizationId, organizations.id))
+    .innerJoin(roles, eq(roles.key, organizationInvitations.roleKey))
     .where(eq(organizationInvitations.tokenHash, tokenHash))
     .limit(1);
 
@@ -758,7 +928,9 @@ export async function acceptOrganizationInvitation(
   }
   ensureOrganizationActive(invitation.organizationStatus);
 
-  if (!INVITABLE_ROLE_KEYS.includes(invitation.roleKey as (typeof INVITABLE_ROLE_KEYS)[number])) {
+  const role = await resolveAssignableRole(invitation.organizationId, invitation.roleKey);
+
+  if (!role) {
     throw new ConflictError('INVALID_ROLE', 'Role undangan tidak valid.');
   }
 
@@ -869,7 +1041,9 @@ export async function updateOrganizationMemberRole(
       'Role owner tidak dapat diubah. Gunakan transfer owner.',
     );
   }
-  if (!INVITABLE_ROLE_KEYS.includes(input.roleKey)) {
+  const role = await resolveAssignableRole(access.organization.id, input.roleKey);
+
+  if (!role) {
     throw new ConflictError('INVALID_ROLE', 'Role tersebut tidak valid untuk anggota organisasi.');
   }
 
@@ -893,7 +1067,7 @@ export async function updateOrganizationMemberRole(
         entityId: updatedMember.id,
         action: 'organization.member.update_role',
         beforeData: { roleKey: member.roleKey },
-        afterData: { roleKey: updatedMember.roleKey },
+        afterData: { roleKey: updatedMember.roleKey, roleName: role.name },
         request,
       }),
     );
@@ -902,8 +1076,8 @@ export async function updateOrganizationMemberRole(
   });
 
   return {
-    ...toOrganizationMember(member),
-    roleKey: updated.roleKey as OrganizationRoleKey,
+    ...toOrganizationMember({ ...member, roleName: role.name }),
+    roleKey: updated.roleKey,
     status: updated.status,
   };
 }

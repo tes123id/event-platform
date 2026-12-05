@@ -6,7 +6,10 @@ import type {
   AttendanceVerifyRequest,
   OperatorContext,
   OperatorEvent,
+  PermissionKey,
+  RoleKey,
 } from '@event-platform/shared';
+import { PERMISSION_KEYS, ROLE_PERMISSIONS } from '@event-platform/shared';
 import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
@@ -22,6 +25,8 @@ import {
   participantQrTokens,
   participants,
   registrations,
+  rolePermissions,
+  roles,
   users,
 } from '../../db/schema';
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../lib/app-error';
@@ -68,12 +73,8 @@ async function getSessionForEvent(eventId: string, sessionId: string): Promise<S
 }
 
 export function assertSessionScope(access: EventAccess, sessionId: string): void {
-  if (access.membershipRoleKey === 'org_owner' || access.membershipRoleKey === 'org_manager') {
-    return;
-  }
-
   if (!access.eventStaff) {
-    throw new ForbiddenError('Anda tidak memiliki akses ke sesi ini.');
+    return;
   }
 
   if (access.eventStaff.allSessions) {
@@ -483,21 +484,57 @@ export async function revokeAttendance(
 }
 
 export async function getOperatorContext(userId: string): Promise<OperatorContext> {
-  const memberships = await db
+  const membershipRows = await db
     .select({
       organizationId: organizationMembers.organizationId,
       roleKey: organizationMembers.roleKey,
+      roleScope: roles.scope,
+      roleIsSystem: roles.isSystem,
+      permissionKey: rolePermissions.permissionKey,
     })
     .from(organizationMembers)
-    .where(
-      and(
-        eq(organizationMembers.userId, userId),
-        eq(organizationMembers.status, 'active'),
-        inArray(organizationMembers.roleKey, ['org_owner', 'org_manager']),
-      ),
-    );
+    .innerJoin(roles, eq(roles.key, organizationMembers.roleKey))
+    .leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
+    .where(and(eq(organizationMembers.userId, userId), eq(organizationMembers.status, 'active')));
 
-  const managerOrganizationIds = memberships.map((row) => row.organizationId);
+  const membershipMap = new Map<
+    string,
+    { roleScope: string; roleIsSystem: boolean; roleKey: string; permissions: Set<string> }
+  >();
+
+  for (const row of membershipRows) {
+    const current = membershipMap.get(row.organizationId) ?? {
+      roleScope: row.roleScope,
+      roleIsSystem: row.roleIsSystem,
+      roleKey: row.roleKey,
+      permissions: new Set<string>(),
+    };
+
+    if (row.permissionKey) {
+      current.permissions.add(row.permissionKey);
+    }
+
+    membershipMap.set(row.organizationId, current);
+  }
+
+  const attendancePermissions: PermissionKey[] = [
+    PERMISSION_KEYS.ATTENDANCE_SCAN,
+    PERMISSION_KEYS.ATTENDANCE_MANUAL,
+    PERMISSION_KEYS.ATTENDANCE_CORRECT,
+  ];
+  const managerOrganizationIds = [...membershipMap.entries()]
+    .filter(([, membership]) => {
+      if (membership.roleScope !== 'organization') {
+        return false;
+      }
+
+      const permissions: readonly string[] = membership.roleIsSystem
+        ? ((ROLE_PERMISSIONS[membership.roleKey as RoleKey] ?? []) as PermissionKey[])
+        : [...membership.permissions];
+
+      return attendancePermissions.some((permission) => permissions.includes(permission));
+    })
+    .map(([organizationId]) => organizationId);
   const managerEvents =
     managerOrganizationIds.length > 0
       ? await db

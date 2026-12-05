@@ -1,5 +1,5 @@
 import { hash } from '@node-rs/argon2';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import {
   PERMISSION_DESCRIPTIONS,
   PERMISSION_KEYS,
@@ -45,6 +45,7 @@ async function main() {
 
   const roleRows = await db.select().from(roles);
   const roleByKey = new Map(roleRows.map((role) => [role.key, role]));
+  const systemRoleIds = roleRows.filter((role) => role.isSystem).map((role) => role.id);
 
   const rolePermissionValues = ROLE_DEFINITIONS.flatMap((role) => {
     const roleRow = roleByKey.get(role.key);
@@ -61,7 +62,7 @@ async function main() {
 
   if (rolePermissionValues.length > 0) {
     await db.transaction(async (tx) => {
-      await tx.delete(rolePermissions);
+      await tx.delete(rolePermissions).where(inArray(rolePermissions.roleId, systemRoleIds));
       await tx.insert(rolePermissions).values(rolePermissionValues);
     });
   }

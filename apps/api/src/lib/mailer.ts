@@ -1,4 +1,4 @@
-import { ROLE_DEFINITIONS, type RegistrationStatus } from '@event-platform/shared';
+import type { RegistrationStatus } from '@event-platform/shared';
 import nodemailer from 'nodemailer';
 import { env, isProduction } from '../config/env';
 import { logger } from './logger';
@@ -132,11 +132,10 @@ export async function sendOrganizationInvitationEmail(input: {
   organizationName: string;
   inviterName: string;
   roleKey: string;
+  roleName: string;
   inviteUrl: string;
   expiresAt: Date;
 }): Promise<boolean> {
-  const roleName =
-    ROLE_DEFINITIONS.find((role) => role.key === input.roleKey)?.name ?? 'Anggota organisasi';
   const expiresAt = formatDate(input.expiresAt, { dateStyle: 'long' });
 
   return sendMail({
@@ -145,7 +144,7 @@ export async function sendOrganizationInvitationEmail(input: {
     text: [
       `Halo,`,
       '',
-      `${input.inviterName} mengundang Anda bergabung dengan ${input.organizationName} sebagai ${roleName}.`,
+      `${input.inviterName} mengundang Anda bergabung dengan ${input.organizationName} sebagai ${input.roleName}.`,
       `Terima undangan: ${input.inviteUrl}`,
       '',
       `Tautan berlaku sampai ${expiresAt}. Masuk atau daftar menggunakan email ini untuk menerima undangan.`,
@@ -157,7 +156,7 @@ export async function sendOrganizationInvitationEmail(input: {
         <p style="margin:0 0 14px;line-height:1.7;">
           <strong>${escapeHtml(input.inviterName)}</strong> mengundang Anda bergabung dengan
           <strong>${escapeHtml(input.organizationName)}</strong> sebagai
-          <strong>${escapeHtml(roleName)}</strong>.
+          <strong>${escapeHtml(input.roleName)}</strong>.
         </p>
         <p style="margin:0 0 20px;">
           <a href="${escapeHtml(input.inviteUrl)}" style="display:inline-block;border-radius:10px;background:#2563eb;padding:12px 18px;color:#ffffff;text-decoration:none;font-weight:600;">Terima undangan</a>

@@ -78,6 +78,13 @@
       "when": 1796454911416,
       "tag": "0010_peaceful_fabian_cortez",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796459225669,
+      "tag": "0011_curved_maverick",
+      "breakpoints": true
     }
   ]
 }

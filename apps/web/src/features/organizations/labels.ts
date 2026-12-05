@@ -32,6 +32,10 @@ export const roleLabel: Record<OrganizationRoleKey, string> = {
   checkin_operator: 'Check-in Operator',
 };
 
+export function displayRoleName(roleKey: string, roleName?: string): string {
+  return roleName ?? roleLabel[roleKey as OrganizationRoleKey] ?? roleKey;
+}
+
 export const invitationStatusVariant: Record<OrganizationInvitation['status'], BadgeVariant> = {
   pending: 'warning',
   accepted: 'success',

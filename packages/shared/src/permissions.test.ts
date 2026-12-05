@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PERMISSION_KEYS, ROLE_DEFINITIONS, ROLE_KEYS, roleHasPermission } from './permissions';
+import {
+  CUSTOM_ROLE_PERMISSION_KEYS,
+  CUSTOM_ROLE_PERMISSION_LABELS,
+  PERMISSION_KEYS,
+  ROLE_DEFINITIONS,
+  ROLE_KEYS,
+  roleHasPermission,
+} from './permissions';
 
 const allPermissions = Object.values(PERMISSION_KEYS);
 
@@ -35,5 +42,18 @@ describe('permission definitions', () => {
     expect(roleHasPermission(ROLE_KEYS.EVENT_STAFF, PERMISSION_KEYS.ATTENDANCE_CORRECT)).toBe(
       false,
     );
+  });
+
+  it('only exposes known permissions for custom roles', () => {
+    for (const permission of CUSTOM_ROLE_PERMISSION_KEYS) {
+      expect(allPermissions).toContain(permission);
+      expect(CUSTOM_ROLE_PERMISSION_LABELS[permission]).toBeTruthy();
+    }
+  });
+
+  it('keeps membership management out of custom roles', () => {
+    expect(CUSTOM_ROLE_PERMISSION_KEYS).not.toContain(PERMISSION_KEYS.MEMBER_MANAGE);
+    expect(CUSTOM_ROLE_PERMISSION_KEYS).not.toContain(PERMISSION_KEYS.SETTINGS_MANAGE);
+    expect(CUSTOM_ROLE_PERMISSION_KEYS).not.toContain(PERMISSION_KEYS.PLATFORM_ADMIN);
   });
 });

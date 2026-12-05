@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { EventCategory, OrganizationSummary } from '@event-platform/shared';
+import { PERMISSION_KEYS } from '@event-platform/shared';
 import { Building2, LoaderCircle } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { buttonClasses } from '../../../components/ui/Button';
@@ -46,10 +47,8 @@ export function EventCreatePage() {
     );
   }
 
-  const manageableOrganizations = (organizationsQuery.data ?? []).filter(
-    (organization) =>
-      organization.membership?.roleKey === 'org_owner' ||
-      organization.membership?.roleKey === 'org_manager',
+  const manageableOrganizations = (organizationsQuery.data ?? []).filter((organization) =>
+    organization.membership?.permissions.includes(PERMISSION_KEYS.EVENT_CREATE),
   );
 
   if (manageableOrganizations.length === 0) {
@@ -59,7 +58,7 @@ export function EventCreatePage() {
         <EmptyState
           icon={Building2}
           title="Tidak ada organisasi yang dapat dikelola"
-          description="Anda perlu menjadi owner atau manager organisasi untuk membuat event."
+          description="Anda memerlukan izin membuat event pada salah satu organisasi."
           action={
             <Link to="/app/organizations" className={buttonClasses()}>
               Lihat organisasi

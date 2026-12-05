@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
-  InvitableRoleKey,
+  CustomRole,
   OrganizationDetail,
   OrganizationInvitation,
   OrganizationMember,
@@ -37,7 +37,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
   const queryClient = useQueryClient();
   const writable = organization.status === 'active';
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<InvitableRoleKey>(ROLE_KEYS.ORG_MANAGER);
+  const [inviteRole, setInviteRole] = useState<string>(ROLE_KEYS.ORG_MANAGER);
   const [inviteResult, setInviteResult] = useState<{
     invitation: OrganizationInvitation;
     inviteUrl: string;
@@ -55,6 +55,16 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
     queryFn: async () => {
       const response = await apiFetch<{ items: OrganizationMember[] }>(
         `/organizations/${organization.id}/members`,
+      );
+      return response.data.items;
+    },
+  });
+
+  const rolesQuery = useQuery({
+    queryKey: ['organization', organization.id, 'roles'],
+    queryFn: async () => {
+      const response = await apiFetch<{ items: CustomRole[] }>(
+        `/organizations/${organization.id}/roles`,
       );
       return response.data.items;
     },
@@ -95,7 +105,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
   });
 
   const roleMutation = useMutation({
-    mutationFn: async (input: { memberId: string; roleKey: InvitableRoleKey }) => {
+    mutationFn: async (input: { memberId: string; roleKey: string }) => {
       await apiFetch(`/organizations/${organization.id}/members/${input.memberId}`, {
         method: 'PATCH',
         body: JSON.stringify({ roleKey: input.roleKey }),
@@ -188,6 +198,17 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
     setRemoveTarget(member);
   }
 
+  function optionsForMember(member: OrganizationMember) {
+    if (roleOptions.some((option) => option.value === member.roleKey)) {
+      return roleOptions;
+    }
+
+    return [
+      ...roleOptions,
+      { value: member.roleKey, label: member.roleName, description: 'Role saat ini' },
+    ];
+  }
+
   function submitTransfer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!transferMemberId || !transferPassword) {
@@ -199,6 +220,19 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
   }
 
   const members = membersQuery.data ?? [];
+  const customRoles = rolesQuery.data ?? [];
+  const roleOptions = [
+    ...INVITABLE_ROLE_KEYS.map((roleKey) => ({
+      value: roleKey,
+      label: roleLabel[roleKey],
+      description: 'Role sistem',
+    })),
+    ...customRoles.map((role) => ({
+      value: role.key,
+      label: role.name,
+      description: 'Role kustom',
+    })),
+  ];
   const transferCandidates = members.filter(
     (member) => member.roleKey !== ROLE_KEYS.ORG_OWNER && member.status === 'active',
   );
@@ -237,11 +271,8 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
             <span className="block text-sm font-medium text-slate-700">Role</span>
             <SearchableSelect
               value={inviteRole}
-              onChange={(value) => setInviteRole(value as InvitableRoleKey)}
-              options={INVITABLE_ROLE_KEYS.map((roleKey) => ({
-                value: roleKey,
-                label: roleLabel[roleKey],
-              }))}
+              onChange={setInviteRole}
+              options={roleOptions}
               searchPlaceholder="Cari role..."
               ariaLabel="Role undangan"
               disabled={!writable || busy}
@@ -376,13 +407,10 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
                             onChange={(value) =>
                               roleMutation.mutate({
                                 memberId: member.id,
-                                roleKey: value as InvitableRoleKey,
+                                roleKey: value,
                               })
                             }
-                            options={INVITABLE_ROLE_KEYS.map((roleKey) => ({
-                              value: roleKey,
-                              label: roleLabel[roleKey],
-                            }))}
+                            options={optionsForMember(member)}
                             searchPlaceholder="Cari role..."
                             ariaLabel={`Role ${member.name}`}
                             disabled={!writable || busy}
@@ -453,7 +481,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
                   ...transferCandidates.map((member) => ({
                     value: member.id,
                     label: member.name,
-                    description: roleLabel[member.roleKey],
+                    description: member.roleName,
                   })),
                 ]}
                 placeholder="Pilih anggota"

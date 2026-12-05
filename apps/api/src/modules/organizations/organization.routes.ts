@@ -1,10 +1,12 @@
 import {
+  createCustomRoleRequestSchema,
   createOrganizationRequestSchema,
   inviteMemberRequestSchema,
   participantMergeRequestSchema,
   PERMISSION_KEYS,
   reportRangeQuerySchema,
   transferOwnerRequestSchema,
+  updateCustomRoleRequestSchema,
   updateMemberRoleRequestSchema,
   updateOrganizationRequestSchema,
 } from '@event-platform/shared';
@@ -32,6 +34,12 @@ import {
   updateOrganization,
   updateOrganizationMemberRole,
 } from './organization.service';
+import {
+  createOrganizationRole,
+  deleteOrganizationRole,
+  listOrganizationRoles,
+  updateOrganizationRole,
+} from './organization-role.service';
 import {
   listOrganizationParticipants,
   mergeOrganizationParticipants,
@@ -234,6 +242,74 @@ organizationRouter.post(
     res.json({
       success: true,
       data: result,
+    });
+  }),
+);
+
+organizationRouter.get(
+  '/:orgId/roles',
+  requireOrganizationAccess(PERMISSION_KEYS.MEMBER_MANAGE),
+  asyncHandler(async (req, res) => {
+    res.json({
+      success: true,
+      data: {
+        items: await listOrganizationRoles(req.organizationAccess!.organization.id),
+      },
+    });
+  }),
+);
+
+organizationRouter.post(
+  '/:orgId/roles',
+  requireOrganizationAccess(PERMISSION_KEYS.MEMBER_MANAGE),
+  requireOrganizationWritable,
+  asyncHandler(async (req, res) => {
+    const input = createCustomRoleRequestSchema.parse(req.body);
+    const role = await createOrganizationRole(req.user!, req.organizationAccess!, input, req);
+
+    res.status(201).json({
+      success: true,
+      data: { role },
+    });
+  }),
+);
+
+organizationRouter.patch(
+  '/:orgId/roles/:roleId',
+  requireOrganizationAccess(PERMISSION_KEYS.MEMBER_MANAGE),
+  requireOrganizationWritable,
+  asyncHandler(async (req, res) => {
+    const input = updateCustomRoleRequestSchema.parse(req.body);
+    const role = await updateOrganizationRole(
+      req.user!,
+      req.organizationAccess!,
+      getRouteParam(req, 'roleId'),
+      input,
+      req,
+    );
+
+    res.json({
+      success: true,
+      data: { role },
+    });
+  }),
+);
+
+organizationRouter.delete(
+  '/:orgId/roles/:roleId',
+  requireOrganizationAccess(PERMISSION_KEYS.MEMBER_MANAGE),
+  requireOrganizationWritable,
+  asyncHandler(async (req, res) => {
+    await deleteOrganizationRole(
+      req.user!,
+      req.organizationAccess!,
+      getRouteParam(req, 'roleId'),
+      req,
+    );
+
+    res.json({
+      success: true,
+      data: { removed: true },
     });
   }),
 );

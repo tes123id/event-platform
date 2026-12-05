@@ -20,21 +20,25 @@ import { OrganizationInvitationsPanel } from '../components/OrganizationInvitati
 import { OrganizationParticipantsPanel } from '../components/OrganizationParticipantsPanel';
 import { OrganizationMembersPanel } from '../components/OrganizationMembersPanel';
 import { OrganizationProfilePanel } from '../components/OrganizationProfilePanel';
+import { OrganizationRolesPanel } from '../components/OrganizationRolesPanel';
 import {
   formatDate,
+  displayRoleName,
   organizationStatusLabel,
   organizationStatusVariant,
-  roleLabel,
 } from '../labels';
 
-type Tab = 'profile' | 'members' | 'invitations' | 'participants';
+type Tab = 'profile' | 'members' | 'invitations' | 'roles' | 'participants';
 
 export function OrganizationDetailPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const tab: Tab =
-    tabParam === 'members' || tabParam === 'invitations' || tabParam === 'participants'
+    tabParam === 'members' ||
+    tabParam === 'invitations' ||
+    tabParam === 'roles' ||
+    tabParam === 'participants'
       ? tabParam
       : 'profile';
 
@@ -104,7 +108,7 @@ export function OrganizationDetailPage() {
   const canEdit = organization.permissions.includes(PERMISSION_KEYS.ORGANIZATION_MANAGE);
   const canMergeParticipants = organization.permissions.includes(PERMISSION_KEYS.PARTICIPANT_MERGE);
   const activeTab: Tab =
-    ((tab === 'members' || tab === 'invitations') && !canManage) ||
+    ((tab === 'members' || tab === 'invitations' || tab === 'roles') && !canManage) ||
     (tab === 'participants' && !canMergeParticipants)
       ? 'profile'
       : tab;
@@ -115,6 +119,7 @@ export function OrganizationDetailPage() {
       ? [
           { id: 'members' as const, label: 'Anggota', icon: Users },
           { id: 'invitations' as const, label: 'Undangan', icon: Mail },
+          { id: 'roles' as const, label: 'Role kustom', icon: ShieldCheck },
         ]
       : []),
     ...(canMergeParticipants
@@ -142,7 +147,9 @@ export function OrganizationDetailPage() {
               {organizationStatusLabel[organization.status]}
             </Badge>
             {organization.membership ? (
-              <Badge variant="brand">{roleLabel[organization.membership.roleKey]}</Badge>
+              <Badge variant="brand">
+                {displayRoleName(organization.membership.roleKey, organization.membership.roleName)}
+              </Badge>
             ) : null}
           </div>
         }
@@ -169,7 +176,9 @@ export function OrganizationDetailPage() {
             Akses Anda
           </div>
           <p className="mt-2 text-sm font-medium text-slate-900">
-            {organization.membership ? roleLabel[organization.membership.roleKey] : '—'}
+            {organization.membership
+              ? displayRoleName(organization.membership.roleKey, organization.membership.roleName)
+              : '—'}
           </p>
         </Card>
         <Card className="p-4">
@@ -215,6 +224,14 @@ export function OrganizationDetailPage() {
 
       {activeTab === 'invitations' && canManage ? (
         <OrganizationInvitationsPanel
+          key={organization.id}
+          organizationId={organization.id}
+          writable={organization.status === 'active'}
+        />
+      ) : null}
+
+      {activeTab === 'roles' && canManage ? (
+        <OrganizationRolesPanel
           key={organization.id}
           organizationId={organization.id}
           writable={organization.status === 'active'}

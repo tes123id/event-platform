@@ -117,14 +117,14 @@ PRD ini sudah di atas rata-rata untuk baseline MVP:
 | G4 | Model koreksi attendance tidak jelas (hapus vs revoke) | Kehilangan audit trail atau check-in ganda | Gunakan `revoked_at` + partial unique index; re-check-in membuat row baru |
 | G5 | Status registrasi yang berhak mendapat QR tidak eksplisit | QR bisa terbit untuk peserta yang belum layak | Hanya `confirmed`; cabut token saat status berubah |
 | G6 | Status yang dihitung terhadap kuota tidak jelas | Overbooking atau kapasitas terbuang | Hitung `pending` + `confirmed`; lepas saat rejected/cancelled |
-| G7 | `event_staff` dan `organization_members` tumpang tindih | Permission conflict dan scope operator kabur | Role sistem tetap + `event_staff` + `event_staff_sessions` |
+| G7 | `event_staff` dan `organization_members` tumpang tindih | Permission conflict dan scope operator kabur | Role sistem/kustom organisasi + `event_staff` + `event_staff_sessions` |
 | G8 | Email opsional tetapi menjadi dedupe utama | Duplikasi atau penggabungan orang yang salah | Normalisasi email; dedupe hanya jika email ada; fallback phone bila dikonfigurasi |
 | G9 | Approval registrasi peserta belum diputuskan | Alur QR dan status tidak konsisten | Konfigurasi per event: `auto_confirm` (default) atau `manual_approval` |
 | G10 | Perilaku halaman `/q/{token}` publik tidak dijelaskan | Kebocoran data atau enumerasi | Tampilkan tiket minimal tanpa email/telepon; rate limit; token di-redact dari log |
 | G11 | Status event `ongoing`/`completed` berbasis jadwal belum ada mekanismenya | Status tidak konsisten dengan waktu | Job idempotent tiap 5 menit; audit actor `system` |
 | G12 | Aturan soft delete/archive belum konsisten | Data historis hilang atau foreign key rusak | Archive/cancel; hard delete hanya draft tanpa relasi |
 | G13 | Tabel `notifications` ada, email disebut enhancement, tetapi reset password butuh email | Flow auth tidak lengkap | Mailer abstraction untuk auth/undangan; konfirmasi registrasi P1 |
-| G14 | `roles`/`permissions` mengarah ke RBAC dinamis, tetapi UI/scope belum jelas | Over-engineering atau permission tidak konsisten | Role sistem tetap + permission seed; custom role pasca-MVP |
+| G14 | `roles`/`permissions` mengarah ke RBAC dinamis | Over-engineering atau permission tidak konsisten | Role sistem + role kustom per organisasi dengan permission granular |
 | G15 | Kebijakan import (skip/update) dan limit file belum ada | Import ulang membuat duplikat atau data tertimpa | Skip duplicate default; tidak update existing; limit 2.000 baris/5 MB |
 | G16 | Contoh error response tidak konsisten dengan HTTP status | Klien sulit menangani error | Envelope konsisten + HTTP status yang tepat |
 | G17 | Rate limit dan anti-abuse public form belum konkret | Spam registrasi dan enumerasi | Limit per endpoint, honeypot, optional Turnstile |
@@ -143,7 +143,6 @@ PRD ini sudah di atas rata-rata untuk baseline MVP:
 - Custom domain dan branding penuh per organisasi.
 - API key, webhook, dan integrasi eksternal.
 - Notifikasi WhatsApp massal.
-- Custom role builder.
 - Multi-bahasa UI (struktur disiapkan, konten awal Bahasa Indonesia).
 - SSO enterprise (2FA Super Admin sudah tersedia).
 
@@ -170,7 +169,7 @@ Ini menjawab pertanyaan Bagian 22 PRD dan beberapa pertanyaan tambahan.
 | 7 | Sertifikat | Di luar MVP; pastikan data attendance per sesi dan `is_required` tersedia | Tidak menghambat MVP; data siap untuk pengembangan berikutnya |
 | 8 | Scope peserta | Peserta adalah direktori per organisasi; tidak ada auto-merge lintas event/organisasi | Menghindari penggabungan PII yang salah dan kebocoran tenant |
 | 9 | Slug event | Global unik; dapat diubah saat draft; setelah publish dikunci (atau perubahan dengan konfirmasi) | Route publik sederhana dan stabil |
-| 10 | Role | Role sistem tetap; permission seed; custom role pasca-MVP | Cukup untuk MVP, lebih mudah diuji |
+| 10 | Role | Role sistem + role kustom per organisasi dengan permission granular | Cukup fleksibel dan tetap mudah diuji |
 | 11 | Halaman QR publik | Tampilkan tiket minimal: nama event, nomor registrasi, status, QR; tanpa email/telepon | Peserta bisa membuka tiket tanpa akun; data sensitif tidak diekspos |
 | 12 | Retensi data | Event 24 bulan setelah event berakhir; audit 12 bulan; auth session 30 hari; import file 30 hari; dapat dikonfigurasi | Baseline kepatuhan dan operasional |
 | 13 | Import | Default skip duplicate; tidak update existing; preview wajib; commit transaksional | Mencegah data ganda dan perubahan tak sengaja |
@@ -389,7 +388,7 @@ Aturan frontend:
 
 ### 3.7 RBAC dan multi-tenancy
 
-**Role sistem:**
+**Role sistem dan role kustom:**
 
 | Role | Scope | Ringkasan |
 |---|---|---|
@@ -398,6 +397,7 @@ Aturan frontend:
 | `org_manager` | Organisasi | Event, sesi, peserta, registrasi, laporan |
 | `event_staff` | Event | Peserta/registrasi pada event yang ditugaskan |
 | `checkin_operator` | Event/sesi | Scan dan verifikasi manual pada sesi yang ditugaskan |
+| Role kustom | Organisasi | Subset permission organisasi yang dipilih owner; tidak dapat mengelola anggota/role/pengaturan |
 
 **Prinsip resolusi izin:**
 
@@ -1485,6 +1485,7 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - RSVP sesi dengan kuota yang ditegakkan saat registrasi publik.
 - 2FA Super Admin dengan TOTP dan recovery codes.
 - SSR meta dan konten event publik, JSON-LD, sitemap, dan robots.txt.
+- Role kustom per organisasi dengan permission granular dan proteksi role yang masih dipakai.
 - Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
@@ -1558,9 +1559,7 @@ UAT staging, external security test, dan deployment production memerlukan infras
 
 **P1:** Tidak ada item tersisa.
 
-**P2:**
-
-- Custom role builder.
+**P2:** Tidak ada item tersisa.
 
 ### 10.4 Peta acceptance criteria
 
@@ -1822,7 +1821,7 @@ Dokumen wajib berisi:
 | D7 | Sertifikat | Pasca-MVP | Jangan bangun generator sekarang |
 | D8 | Scope peserta | Per organisasi, tanpa auto-merge | Risiko tenant/PII |
 | D9 | Slug event | Global unik, lock setelah publish | Route publik tidak stabil |
-| D10 | Role | Role sistem tetap | Custom role menambah kompleksitas |
+| D10 | Role | Role sistem + role kustom per organisasi | Fleksibel untuk kebutuhan akses granular |
 | D11 | Halaman QR publik | Tiket minimal tanpa PII sensitif | Risiko privasi |
 | D12 | Retensi data | 24 bulan event, 12 bulan audit | Kepatuhan dan biaya storage |
 | D13 | Import policy | Skip duplicate, no update | Data bisa tertimpa |

@@ -10,7 +10,6 @@ import type {
   ReportRange,
   ReportExportQuery,
 } from '@event-platform/shared';
-import { ROLE_KEYS } from '@event-platform/shared';
 import {
   and,
   asc,
@@ -635,9 +634,7 @@ export async function getOrganizationDashboard(
 ): Promise<OrganizationDashboard> {
   const range = reportRange(query);
   const parsed = parseReportRange(query);
-  const isManager =
-    access.membership.roleKey === ROLE_KEYS.ORG_OWNER ||
-    access.membership.roleKey === ROLE_KEYS.ORG_MANAGER;
+  const isManager = access.membership.roleScope === 'organization';
 
   let scopedEventIds: string[] | null = null;
 
