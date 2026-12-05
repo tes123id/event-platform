@@ -72,8 +72,11 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
   const [error, setError] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<EventSession | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EventSession | null>(null);
+  const [archivedOpen, setArchivedOpen] = useState(false);
 
   const sessions = [...event.sessions].sort((a, b) => a.sortOrder - b.sortOrder);
+  const activeSessions = sessions.filter((session) => session.status !== 'archived');
+  const archivedSessions = sessions.filter((session) => session.status === 'archived');
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ['event', event.id] });
@@ -236,7 +239,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
   }
 
   function move(index: number, direction: -1 | 1) {
-    const next = [...sessions];
+    const next = [...activeSessions];
     const target = index + direction;
 
     if (target < 0 || target >= next.length) {
@@ -246,7 +249,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
     const [item] = next.splice(index, 1);
     if (!item) return;
     next.splice(target, 0, item);
-    reorderMutation.mutate(next.map((session) => session.id));
+    reorderMutation.mutate([...next, ...archivedSessions].map((session) => session.id));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -396,15 +399,15 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
         ) : null}
 
         <div className="mt-5 space-y-3">
-          {sessions.length === 0 ? (
+          {activeSessions.length === 0 ? (
             <EmptyState
               icon={CalendarDays}
-              title="Belum ada sesi"
+              title={archivedSessions.length > 0 ? 'Tidak ada sesi aktif' : 'Belum ada sesi'}
               description="Tambahkan minimal satu sesi sebelum event dapat dipublish."
               className="border-0 bg-transparent py-10"
             />
           ) : (
-            sessions.map((session, index) => (
+            activeSessions.map((session, index) => (
               <div key={session.id} className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
@@ -457,7 +460,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
                           <button
                             type="button"
                             onClick={() => move(index, 1)}
-                            disabled={index === sessions.length - 1 || busy}
+                            disabled={index === activeSessions.length - 1 || busy}
                             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
                             aria-label="Turunkan sesi"
                           >
@@ -511,6 +514,85 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
             ))
           )}
         </div>
+
+        {archivedSessions.length > 0 ? (
+          <div className="mt-5 border-t border-slate-200 pt-4">
+            <button
+              type="button"
+              onClick={() => setArchivedOpen((open) => !open)}
+              className="flex w-full items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-left transition-colors hover:bg-slate-100"
+              aria-expanded={archivedOpen}
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                <Archive className="size-4 text-slate-400" aria-hidden="true" />
+                Sesi diarsipkan
+                <Badge variant="neutral">{archivedSessions.length}</Badge>
+              </span>
+              <ChevronDown
+                className={`size-4 text-slate-400 transition-transform ${
+                  archivedOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {archivedOpen ? (
+              <div className="mt-3 space-y-3">
+                {archivedSessions.map((session) => (
+                  <div key={session.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="neutral">archived</Badge>
+                          <Badge variant="info">{session.rsvpCount} RSVP</Badge>
+                        </div>
+                        <h3 className="mt-2 text-sm font-semibold text-slate-900">
+                          {session.name}
+                        </h3>
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                          <span className="inline-flex items-center gap-1.5">
+                            <CalendarDays className="size-3.5" aria-hidden="true" />
+                            {formatEventDateTime(session.startsAt, event.timezone)}
+                          </span>
+                          {session.location ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <MapPin className="size-3.5" aria-hidden="true" />
+                              {session.location}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {canManage ? (
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => unarchiveMutation.mutate(session.id)}
+                            disabled={busy}
+                            className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-30"
+                            aria-label={`Keluarkan ${session.name} dari arsip`}
+                            title="Keluarkan dari arsip"
+                          >
+                            <ArchiveRestore className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(session)}
+                            disabled={busy}
+                            className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                            aria-label={`Hapus ${session.name}`}
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </Card>
 
       <ConfirmDialog
