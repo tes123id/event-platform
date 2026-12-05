@@ -16,6 +16,7 @@ import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
 import {
+  attendances,
   auditLogs,
   eventCategories,
   eventSessions,
@@ -815,6 +816,63 @@ export async function archiveEvent(
   });
 
   return getEventDetailForUser(actor.id, updated.id);
+}
+
+export async function deleteEvent(
+  actor: AuthUser,
+  access: EventAccess,
+  reason: string,
+  request?: Request,
+): Promise<void> {
+  ensureOrganizationActive(access.organization.status);
+
+  const sessionRows = await db
+    .select({ id: eventSessions.id })
+    .from(eventSessions)
+    .where(eq(eventSessions.eventId, access.event.id));
+  const sessionIds = sessionRows.map((session) => session.id);
+
+  const [registrationRows, attendanceRows] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(registrations)
+      .where(eq(registrations.eventId, access.event.id)),
+    sessionIds.length > 0
+      ? db
+          .select({ count: count() })
+          .from(attendances)
+          .where(inArray(attendances.sessionId, sessionIds))
+      : Promise.resolve([{ count: 0 }]),
+  ]);
+
+  await db.transaction(async (tx) => {
+    if (sessionIds.length > 0) {
+      await tx.delete(attendances).where(inArray(attendances.sessionId, sessionIds));
+    }
+
+    await tx.delete(events).where(eq(events.id, access.event.id));
+
+    await tx.insert(auditLogs).values(
+      auditValues({
+        actorId: actor.id,
+        organizationId: access.event.organizationId,
+        entityType: 'event',
+        entityId: access.event.id,
+        action: 'event.delete',
+        beforeData: {
+          name: access.event.name,
+          slug: access.event.slug,
+          status: access.event.status,
+          sessions: sessionIds.length,
+          registrations: Number(registrationRows[0]?.count ?? 0),
+          attendances: Number(attendanceRows[0]?.count ?? 0),
+          reason,
+        },
+        afterData: { deleted: true },
+        request,
+      }),
+    );
+  });
 }
 
 export async function listPublicCategories(): Promise<EventCategory[]> {

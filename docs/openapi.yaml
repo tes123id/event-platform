@@ -2752,6 +2752,7 @@ components:
         - event.update
         - event.publish
         - event.archive
+        - event.delete
         - session.manage
         - staff.manage
         - custom_field.manage

@@ -17,6 +17,7 @@ import {
   Pencil,
   ScanLine,
   Settings2,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -87,6 +88,7 @@ export function EventDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
 
   const eventQuery = useQuery({
@@ -161,6 +163,25 @@ export function EventDetailPage() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: async (reason: string) => {
+      await apiFetch(`/events/${eventId}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ reason }),
+      });
+    },
+    onSuccess: () => {
+      setActionError(null);
+      setDeleteDialogOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ['events'] });
+      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      navigate('/app/events');
+    },
+    onError: (error) => {
+      setActionError(error instanceof ApiError ? error.message : 'Gagal menghapus event.');
+    },
+  });
+
   const duplicateMutation = useMutation({
     mutationFn: async (): Promise<EventDetail> => {
       const response = await apiFetch<{ event: EventDetail }>(`/events/${eventId}/duplicate`, {
@@ -209,6 +230,7 @@ export function EventDetailPage() {
   const canEdit = event.permissions.includes(PERMISSION_KEYS.EVENT_UPDATE);
   const canPublish = event.permissions.includes(PERMISSION_KEYS.EVENT_PUBLISH);
   const canArchive = event.permissions.includes(PERMISSION_KEYS.EVENT_ARCHIVE);
+  const canDelete = event.permissions.includes(PERMISSION_KEYS.EVENT_DELETE);
   const canManageSessions = event.permissions.includes(PERMISSION_KEYS.SESSION_MANAGE);
   const canManageParticipants = event.permissions.includes(PERMISSION_KEYS.PARTICIPANT_MANAGE);
   const canManageAttendance = event.permissions.includes(PERMISSION_KEYS.ATTENDANCE_MANUAL);
@@ -225,6 +247,7 @@ export function EventDetailPage() {
     unpublishMutation.isPending ||
     cancelMutation.isPending ||
     archiveMutation.isPending ||
+    deleteMutation.isPending ||
     duplicateMutation.isPending;
 
   const tabs: Array<{ id: EventTab; label: string; icon: typeof Settings2 }> = [
@@ -251,6 +274,13 @@ export function EventDetailPage() {
       : []),
   ];
   const activeTab = tabs.some((item) => item.id === tab) ? tab : 'overview';
+
+  function deleteEvent(reason: string | undefined) {
+    if (!reason || reason.trim().length < 3) {
+      return;
+    }
+    deleteMutation.mutate(reason.trim());
+  }
 
   function cancelEvent(reason: string | undefined) {
     if (!reason || reason.trim().length < 3) {
@@ -335,6 +365,17 @@ export function EventDetailPage() {
                 disabled={busy}
               >
                 Arsipkan
+              </Button>
+            ) : null}
+            {canDelete ? (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setDeleteDialogOpen(true)}
+                disabled={busy}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Hapus
               </Button>
             ) : null}
           </div>
@@ -536,6 +577,24 @@ export function EventDetailPage() {
         error={archiveMutation.error instanceof ApiError ? archiveMutation.error.message : null}
         onClose={() => setArchiveDialogOpen(false)}
         onConfirm={() => archiveMutation.mutate()}
+      />
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title="Hapus event permanen?"
+        description={`Event “${event.name}” beserta seluruh sesi, registrasi, tiket, attendance, sertifikat, dan pengumuman akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`}
+        confirmLabel="Hapus permanen"
+        variant="danger"
+        busy={deleteMutation.isPending}
+        error={deleteMutation.error instanceof ApiError ? deleteMutation.error.message : null}
+        reason={{
+          label: 'Alasan menghapus event',
+          placeholder: 'Jelaskan alasan penghapusan (minimal 3 karakter)...',
+          required: true,
+          minLength: 3,
+        }}
+        onClose={() => setDeleteDialogOpen(false)}
+        onConfirm={deleteEvent}
       />
 
       <ConfirmDialog

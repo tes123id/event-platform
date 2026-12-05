@@ -3,6 +3,7 @@ import {
   attendanceRevokeRequestSchema,
   cancelEventRequestSchema,
   createCustomFieldRequestSchema,
+  deletionReasonRequestSchema,
   createSessionRequestSchema,
   PERMISSION_KEYS,
   reorderSessionsRequestSchema,
@@ -19,6 +20,7 @@ import { requireEventAccess, requireEventWritable } from '../../middlewares/even
 import {
   archiveEvent,
   cancelEvent,
+  deleteEvent,
   getEventDetailForUser,
   publishEvent,
   unpublishEvent,
@@ -28,6 +30,7 @@ import { duplicateEvent } from './duplicate.service';
 import {
   archiveEventSession,
   createEventSession,
+  deleteEventSession,
   listEventSessions,
   reorderEventSessions,
   updateEventSession,
@@ -149,6 +152,20 @@ eventRouter.post(
   }),
 );
 
+eventRouter.delete(
+  '/:eventId',
+  requireEventAccess(PERMISSION_KEYS.EVENT_DELETE),
+  asyncHandler(async (req, res) => {
+    const input = deletionReasonRequestSchema.parse(req.body);
+    await deleteEvent(req.user!, req.eventAccess!, input.reason, req);
+
+    res.json({
+      success: true,
+      data: { deleted: true },
+    });
+  }),
+);
+
 eventRouter.get(
   '/:eventId/sessions',
   requireEventAccess(),
@@ -228,6 +245,26 @@ eventRouter.post(
     res.json({
       success: true,
       data: { session },
+    });
+  }),
+);
+
+eventRouter.delete(
+  '/:eventId/sessions/:sessionId',
+  requireEventAccess(PERMISSION_KEYS.SESSION_MANAGE),
+  asyncHandler(async (req, res) => {
+    const input = deletionReasonRequestSchema.parse(req.body);
+    await deleteEventSession(
+      req.user!,
+      req.eventAccess!,
+      getRouteParam(req, 'sessionId'),
+      input.reason,
+      req,
+    );
+
+    res.json({
+      success: true,
+      data: { deleted: true },
     });
   }),
 );

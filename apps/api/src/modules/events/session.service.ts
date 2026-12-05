@@ -5,12 +5,17 @@ import type {
   ReorderSessionsRequest,
   UpdateSessionRequest,
 } from '@event-platform/shared';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
-import { auditLogs, eventSessions } from '../../db/schema';
+import { attendances, auditLogs, eventSessions } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
-import { ensureEventWritable, eventAuditValues, type EventAccess } from './event.service';
+import {
+  ensureEventWritable,
+  ensureOrganizationActive,
+  eventAuditValues,
+  type EventAccess,
+} from './event.service';
 import { toEventSession } from './event.mappers';
 
 type SessionRow = typeof eventSessions.$inferSelect;
@@ -319,6 +324,44 @@ export async function reorderEventSessions(
   });
 
   return listEventSessions(access.event.id);
+}
+
+export async function deleteEventSession(
+  actor: AuthUser,
+  access: EventAccess,
+  sessionId: string,
+  reason: string,
+  request?: Request,
+): Promise<void> {
+  ensureOrganizationActive(access.organization.status);
+  const session = await findSession(access.event.id, sessionId);
+  const attendanceRows = await db
+    .select({ count: count() })
+    .from(attendances)
+    .where(eq(attendances.sessionId, session.id));
+
+  await db.transaction(async (tx) => {
+    await tx.delete(attendances).where(eq(attendances.sessionId, session.id));
+    await tx.delete(eventSessions).where(eq(eventSessions.id, session.id));
+
+    await tx.insert(auditLogs).values(
+      eventAuditValues({
+        actorId: actor.id,
+        organizationId: access.event.organizationId,
+        entityType: 'event_session',
+        entityId: session.id,
+        action: 'event.session.delete',
+        beforeData: {
+          name: session.name,
+          status: session.status,
+          attendances: Number(attendanceRows[0]?.count ?? 0),
+          reason,
+        },
+        afterData: { deleted: true },
+        request,
+      }),
+    );
+  });
 }
 
 export async function archiveEventSession(

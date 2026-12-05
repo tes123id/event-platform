@@ -187,6 +187,12 @@ export const cancelEventRequestSchema = z.object({
 
 export type CancelEventRequest = z.infer<typeof cancelEventRequestSchema>;
 
+export const deletionReasonRequestSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+
+export type DeletionReasonRequest = z.infer<typeof deletionReasonRequestSchema>;
+
 const sessionBaseSchema = z.object({
   name: z.string().trim().min(2).max(160),
   description: z.string().trim().max(2000).nullable().optional(),

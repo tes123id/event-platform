@@ -1488,6 +1488,7 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - Notifikasi WhatsApp transaksional dan pengumuman melalui Notif System.
 - Branding platform: nama aplikasi, logo terang/gelap, dan favicon dengan pratinjau.
 - Kartu undangan peserta dari template portrait/landscape dengan QR dan data peserta otomatis.
+- Hapus permanen event dan sesi dengan konfirmasi alasan serta audit log.
 - Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
@@ -1874,6 +1875,7 @@ Deliverable awal yang konkret:
 | `event.update` | — | ✓ | ✓ | — | — |
 | `event.publish` | — | ✓ | ✓ | — | — |
 | `event.archive` | — | ✓ | ✓ | — | — |
+| `event.delete` | — | ✓ | ✓ | — | — |
 | `session.manage` | — | ✓ | ✓ | — | — |
 | `staff.manage` | — | ✓ | ✓ | — | — |
 | `custom_field.manage` | — | ✓ | ✓ | — | — |

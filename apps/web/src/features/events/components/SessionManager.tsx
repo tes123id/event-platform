@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { EventDetail, EventSession } from '@event-platform/shared';
 import {
+  Archive,
   CalendarDays,
   ChevronDown,
   ChevronUp,
@@ -20,6 +21,7 @@ import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { formatEventDateTime, fromDateTimeLocal, toDateTimeLocal } from '../event-utils';
 
@@ -61,12 +63,14 @@ function emptyForm(event: EventDetail): SessionFormState {
 
 export function SessionManager({ event, canManage }: SessionManagerProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const writable = canManage && !['completed', 'cancelled', 'archived'].includes(event.status);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<EventSession | null>(null);
   const [form, setForm] = useState<SessionFormState>(() => emptyForm(event));
   const [error, setError] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<EventSession | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<EventSession | null>(null);
 
   const sessions = [...event.sessions].sort((a, b) => a.sortOrder - b.sortOrder);
 
@@ -138,12 +142,30 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
     },
     onSuccess: () => {
       setArchiveTarget(null);
+      toast.success('Sesi berhasil diarsipkan.');
       refresh();
     },
     onError: (mutationError) => {
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal mengarsipkan sesi.',
       );
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (input: { sessionId: string; reason: string }) => {
+      await apiFetch(`/events/${event.id}/sessions/${input.sessionId}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ reason: input.reason }),
+      });
+    },
+    onSuccess: () => {
+      setDeleteTarget(null);
+      toast.success('Sesi berhasil dihapus permanen.');
+      refresh();
+    },
+    onError: (mutationError) => {
+      setError(mutationError instanceof ApiError ? mutationError.message : 'Gagal menghapus sesi.');
     },
   });
 
@@ -209,7 +231,11 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
     saveMutation.mutate();
   }
 
-  const busy = saveMutation.isPending || archiveMutation.isPending || reorderMutation.isPending;
+  const busy =
+    saveMutation.isPending ||
+    archiveMutation.isPending ||
+    deleteMutation.isPending ||
+    reorderMutation.isPending;
 
   return (
     <div className="space-y-5">
@@ -390,39 +416,52 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
                     </div>
                   </div>
 
-                  {writable ? (
+                  {canManage ? (
                     <div className="flex shrink-0 items-center gap-1">
+                      {writable ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => move(index, -1)}
+                            disabled={index === 0 || busy}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                            aria-label="Naikkan sesi"
+                          >
+                            <ChevronUp className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => move(index, 1)}
+                            disabled={index === sessions.length - 1 || busy}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                            aria-label="Turunkan sesi"
+                          >
+                            <ChevronDown className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(session)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            aria-label={`Edit ${session.name}`}
+                          >
+                            <Pencil className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setArchiveTarget(session)}
+                            className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-50 hover:text-amber-700"
+                            aria-label={`Arsipkan ${session.name}`}
+                          >
+                            <Archive className="size-4" />
+                          </button>
+                        </>
+                      ) : null}
                       <button
                         type="button"
-                        onClick={() => move(index, -1)}
-                        disabled={index === 0 || busy}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
-                        aria-label="Naikkan sesi"
-                      >
-                        <ChevronUp className="size-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => move(index, 1)}
-                        disabled={index === sessions.length - 1 || busy}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
-                        aria-label="Turunkan sesi"
-                      >
-                        <ChevronDown className="size-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEdit(session)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                        aria-label={`Edit ${session.name}`}
-                      >
-                        <Pencil className="size-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setArchiveTarget(session)}
-                        className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-50 hover:text-rose-600"
-                        aria-label={`Arsipkan ${session.name}`}
+                        onClick={() => setDeleteTarget(session)}
+                        disabled={busy}
+                        className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                        aria-label={`Hapus ${session.name}`}
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -436,11 +475,37 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
       </Card>
 
       <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus sesi permanen?"
+        description={
+          deleteTarget
+            ? `Sesi “${deleteTarget.name}” beserta attendance, RSVP, dan penugasan staff terkait akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`
+            : undefined
+        }
+        confirmLabel="Hapus permanen"
+        variant="danger"
+        busy={deleteMutation.isPending}
+        error={deleteMutation.error instanceof ApiError ? deleteMutation.error.message : null}
+        reason={{
+          label: 'Alasan menghapus sesi',
+          placeholder: 'Jelaskan alasan penghapusan (minimal 3 karakter)...',
+          required: true,
+          minLength: 3,
+        }}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={(reason) => {
+          if (deleteTarget && reason && reason.trim().length >= 3) {
+            deleteMutation.mutate({ sessionId: deleteTarget.id, reason: reason.trim() });
+          }
+        }}
+      />
+
+      <ConfirmDialog
         open={Boolean(archiveTarget)}
         title="Arsipkan sesi?"
         description={
           archiveTarget
-            ? `Sesi “${archiveTarget.name}” akan diarsipkan. Sesi dengan attendance tidak dapat dihapus permanen.`
+            ? `Sesi “${archiveTarget.name}” akan diarsipkan dan tidak tampil pada pengelolaan aktif.`
             : undefined
         }
         confirmLabel="Arsipkan"

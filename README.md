@@ -141,9 +141,9 @@ pnpm db:seed
 
 Seed membuat:
 
-- 27 permission.
+- 28 permission.
 - 5 role sistem: `super_admin`, `org_owner`, `org_manager`, `event_staff`, `checkin_operator`, plus role kustom per organisasi.
-- 57 role-permission mapping.
+- 59 role-permission mapping.
 - 6 kategori event.
 - Super admin dari `SUPER_ADMIN_EMAIL` dan `SUPER_ADMIN_PASSWORD`.
 
@@ -321,6 +321,7 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 | POST   | `/api/v1/organizations/:orgId/events`                 | Tersedia |
 | GET    | `/api/v1/events/:eventId`                             | Tersedia |
 | PATCH  | `/api/v1/events/:eventId`                             | Tersedia |
+| DELETE | `/api/v1/events/:eventId`                             | Tersedia |
 | POST   | `/api/v1/events/:eventId/publish`                     | Tersedia |
 | POST   | `/api/v1/events/:eventId/unpublish`                   | Tersedia |
 | POST   | `/api/v1/events/:eventId/cancel`                      | Tersedia |
@@ -329,6 +330,7 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 | GET    | `/api/v1/events/:eventId/sessions`                    | Tersedia |
 | POST   | `/api/v1/events/:eventId/sessions`                    | Tersedia |
 | PATCH  | `/api/v1/events/:eventId/sessions/:sessionId`         | Tersedia |
+| DELETE | `/api/v1/events/:eventId/sessions/:sessionId`         | Tersedia |
 | POST   | `/api/v1/events/:eventId/sessions/reorder`            | Tersedia |
 | POST   | `/api/v1/events/:eventId/sessions/:sessionId/archive` | Tersedia |
 | GET    | `/api/v1/events/:eventId/staff`                       | Tersedia |
@@ -543,6 +545,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Notifikasi WhatsApp transaksional + pengumuman | Selesai             |
 | Branding platform: nama, logo, dan favicon     | Selesai             |
 | Kartu undangan peserta dengan QR otomatis      | Selesai             |
+| Hapus permanen event dan sesi                  | Selesai             |
 
 ## Belum termasuk MVP
 
