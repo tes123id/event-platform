@@ -36,6 +36,7 @@ export function toEventSummary(
     capacity: event.capacity,
     registrationType: event.registrationType,
     registrationApprovalMode: event.registrationApprovalMode,
+    sessionRsvpEnabled: event.sessionRsvpEnabled,
     visibility: event.visibility,
     status: event.status,
     registrationOpensAt: event.registrationOpensAt?.toISOString() ?? null,
@@ -47,7 +48,7 @@ export function toEventSummary(
   };
 }
 
-export function toEventSession(session: SessionRow): EventSession {
+export function toEventSession(session: SessionRow, rsvpCount = 0): EventSession {
   return {
     id: session.id,
     eventId: session.eventId,
@@ -57,6 +58,7 @@ export function toEventSession(session: SessionRow): EventSession {
     startsAt: session.startsAt.toISOString(),
     endsAt: session.endsAt.toISOString(),
     capacity: session.capacity,
+    rsvpCount,
     status: session.status,
     checkinOpensAt: session.checkinOpensAt?.toISOString() ?? null,
     checkinClosesAt: session.checkinClosesAt?.toISOString() ?? null,

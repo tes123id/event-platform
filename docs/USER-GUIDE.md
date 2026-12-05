@@ -76,6 +76,7 @@ Sidebar berubah mengikuti konteks:
 - Jika mode auto-confirm, QR langsung diterbitkan dan tautan tiket dikirim ke email.
 - Jika manual approval, peserta menunggu persetujuan organizer dan menerima email saat status berubah.
 - Jika kuota penuh, peserta masuk daftar tunggu. Saat slot tersedia, registrasi waitlist paling awal dipromosikan otomatis dan peserta menerima email.
+- Jika event mengaktifkan **RSVP sesi**, peserta dapat memilih sesi saat registrasi. Kapasitas sesi menjadi batas RSVP dan otomatis dilepas jika registrasi dibatalkan.
 - Peserta dapat mengecek status dengan nomor registrasi + email/telepon.
 
 ## 4. Check-in

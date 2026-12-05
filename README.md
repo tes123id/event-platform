@@ -495,6 +495,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Captcha Turnstile opsional                     | Selesai             |
 | Gabungkan peserta duplikat                     | Selesai             |
 | Dark mode dengan preferensi tersimpan          | Selesai             |
+| RSVP sesi dengan kuota                         | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP

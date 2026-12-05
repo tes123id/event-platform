@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { db, pool } from '../src/db/client';
-import { auditLogs, organizations, registrations, users } from '../src/db/schema';
+import { auditLogs, organizations, participants, registrations, users } from '../src/db/schema';
 import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -18,6 +18,9 @@ let openEventSlug: string | undefined;
 let manualEventSlug: string | undefined;
 let capacityEventSlug: string | undefined;
 let capacityEventId: string | undefined;
+let rsvpEventId: string | undefined;
+let rsvpEventSlug: string | undefined;
+let rsvpSessionId: string | undefined;
 let shirtFieldId: string | undefined;
 
 async function login() {
@@ -31,7 +34,9 @@ async function createPublishedEvent(input: {
   name: string;
   capacity?: number | null;
   approvalMode?: 'auto_confirm' | 'manual_approval';
-}): Promise<{ id: string; slug: string }> {
+  sessionRsvpEnabled?: boolean;
+  sessionCapacity?: number;
+}): Promise<{ id: string; slug: string; sessionId: string }> {
   const event = await ownerAgent.post(`/api/v1/organizations/${organizationId}/events`).send({
     name: input.name,
     locationType: 'physical',
@@ -42,6 +47,7 @@ async function createPublishedEvent(input: {
     capacity: input.capacity ?? 100,
     registrationType: 'open',
     registrationApprovalMode: input.approvalMode ?? 'auto_confirm',
+    sessionRsvpEnabled: input.sessionRsvpEnabled ?? false,
     visibility: 'public',
   });
 
@@ -52,8 +58,11 @@ async function createPublishedEvent(input: {
     name: 'Sesi PUB',
     startsAt: '2027-10-01T02:30:00.000Z',
     endsAt: '2027-10-01T04:00:00.000Z',
+    capacity: input.sessionCapacity ?? null,
   });
   expect(session.status).toBe(201);
+
+  const sessionId = session.body.data.session.id as string;
 
   const publish = await ownerAgent.post(`/api/v1/events/${eventId}/publish`);
   expect(publish.status).toBe(200);
@@ -61,6 +70,7 @@ async function createPublishedEvent(input: {
   return {
     id: eventId,
     slug: publish.body.data.event.slug as string,
+    sessionId,
   };
 }
 
@@ -116,6 +126,16 @@ beforeAll(async () => {
   });
   capacityEventSlug = capacityEvent.slug;
   capacityEventId = capacityEvent.id;
+
+  const rsvpEvent = await createPublishedEvent({
+    name: 'PUB Session RSVP Event',
+    capacity: 10,
+    sessionRsvpEnabled: true,
+    sessionCapacity: 1,
+  });
+  rsvpEventId = rsvpEvent.id;
+  rsvpEventSlug = rsvpEvent.slug;
+  rsvpSessionId = rsvpEvent.sessionId;
 });
 
 afterAll(async () => {
@@ -299,5 +319,78 @@ describe('public open registration', () => {
       status: 'confirmed',
       qrActive: true,
     });
+  });
+
+  it('returns enabled RSVP sessions on the public registration form', async () => {
+    const response = await request(app).get(
+      `/api/v1/public/events/${rsvpEventSlug}/registration-form`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.form.sessionRsvpEnabled).toBe(true);
+    expect(response.body.data.form.sessions).toEqual([
+      expect.objectContaining({
+        id: rsvpSessionId,
+        capacity: 1,
+        rsvpCount: 0,
+      }),
+    ]);
+  });
+
+  it('reserves a session RSVP and enforces session capacity', async () => {
+    const first = await request(app)
+      .post(`/api/v1/public/events/${rsvpEventSlug}/register`)
+      .send({
+        name: 'RSVP Satu',
+        email: `rsvp-one-${suffix}@example.com`,
+        consentAccepted: true,
+        sessionIds: [rsvpSessionId],
+      });
+
+    expect(first.status).toBe(201);
+    expect(first.body.data.registration.status).toBe('confirmed');
+
+    const formAfter = await request(app).get(
+      `/api/v1/public/events/${rsvpEventSlug}/registration-form`,
+    );
+    expect(formAfter.body.data.form.sessions[0].rsvpCount).toBe(1);
+
+    const second = await request(app)
+      .post(`/api/v1/public/events/${rsvpEventSlug}/register`)
+      .send({
+        name: 'RSVP Dua',
+        email: `rsvp-two-${suffix}@example.com`,
+        consentAccepted: true,
+        sessionIds: [rsvpSessionId],
+      });
+
+    expect(second.status).toBe(409);
+    expect(second.body.error.code).toBe('SESSION_FULL');
+  });
+
+  it('releases the session RSVP when registration is cancelled', async () => {
+    const registrationRows = await db
+      .select({ id: registrations.id })
+      .from(registrations)
+      .innerJoin(participants, eq(registrations.participantId, participants.id))
+      .where(eq(participants.email, `rsvp-one-${suffix}@example.com`))
+      .limit(1);
+    expect(registrationRows[0]?.id).toBeTruthy();
+
+    const cancel = await ownerAgent
+      .post(`/api/v1/events/${rsvpEventId}/registrations/${registrationRows[0]!.id}/cancel`)
+      .send({ reason: 'Membebaskan RSVP sesi' });
+    expect(cancel.status).toBe(200);
+
+    const retry = await request(app)
+      .post(`/api/v1/public/events/${rsvpEventSlug}/register`)
+      .send({
+        name: 'RSVP Dua',
+        email: `rsvp-two-${suffix}@example.com`,
+        consentAccepted: true,
+        sessionIds: [rsvpSessionId],
+      });
+
+    expect(retry.status).toBe(201);
   });
 });

@@ -143,7 +143,6 @@ PRD ini sudah di atas rata-rata untuk baseline MVP:
 - Custom domain dan branding penuh per organisasi.
 - API key, webhook, dan integrasi eksternal.
 - Notifikasi WhatsApp massal.
-- Session RSVP/kuota sesi yang ditegakkan.
 - Custom role builder.
 - Multi-bahasa UI (struktur disiapkan, konten awal Bahasa Indonesia).
 - SSO/2FA admin (disarankan pasca-MVP, tetapi bisa dimajukan jika risiko tinggi).
@@ -1484,6 +1483,7 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - Captcha Turnstile opsional pada registrasi publik.
 - Direktori peserta organisasi dan merge peserta duplikat dengan audit.
 - Dark mode dengan preferensi tersimpan.
+- RSVP sesi dengan kuota yang ditegakkan saat registrasi publik.
 - Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
@@ -1559,7 +1559,6 @@ UAT staging, external security test, dan deployment production memerlukan infras
 
 **P2:**
 
-- Session RSVP/kuota sesi.
 - Custom role builder.
 - 2FA admin.
 - SSR/prerender public page.

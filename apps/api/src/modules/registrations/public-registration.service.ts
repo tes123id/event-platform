@@ -13,17 +13,20 @@ import { db } from '../../db/client';
 import {
   auditLogs,
   eventCustomFields,
+  eventSessions,
   events,
   organizations,
   participantQrTokens,
   participants,
   registrationAnswers,
   registrations,
+  sessionRsvps,
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
 import { sendRegistrationStatusEmail } from '../../lib/mailer';
 import { generateQrPayload, getActiveTicketUrl } from './qr.service';
 import { validateAnswers } from './registration.service';
+import { toEventSession } from '../events/event.mappers';
 import { eventAuditValues } from '../events/event.service';
 import { getPlatformSettings } from '../admin/platform-settings.service';
 
@@ -127,11 +130,29 @@ export async function getPublicRegistrationForm(slug: string): Promise<PublicReg
     throw new NotFoundError('Event tidak ditemukan.');
   }
 
-  const fields = await db
-    .select()
-    .from(eventCustomFields)
-    .where(and(eq(eventCustomFields.eventId, row.event.id), eq(eventCustomFields.isActive, true)))
-    .orderBy(eventCustomFields.sortOrder);
+  const [fields, sessionRows] = await Promise.all([
+    db
+      .select()
+      .from(eventCustomFields)
+      .where(and(eq(eventCustomFields.eventId, row.event.id), eq(eventCustomFields.isActive, true)))
+      .orderBy(eventCustomFields.sortOrder),
+    row.event.sessionRsvpEnabled
+      ? db
+          .select({
+            session: eventSessions,
+            rsvpCount: sql<number>`(
+              select count(*) from session_rsvps
+              where session_rsvps.session_id = ${sql.raw('"event_sessions"."id"')}
+                and session_rsvps.status = 'reserved'
+            )`,
+          })
+          .from(eventSessions)
+          .where(
+            and(eq(eventSessions.eventId, row.event.id), eq(eventSessions.status, 'scheduled')),
+          )
+          .orderBy(eventSessions.sortOrder, eventSessions.startsAt)
+      : Promise.resolve([]),
+  ]);
 
   const [registeredCount, platformSettings] = await Promise.all([
     countEventRegistrations(row.event.id),
@@ -154,6 +175,10 @@ export async function getPublicRegistrationForm(slug: string): Promise<PublicReg
       registeredCount,
       undefined,
       platformSettings.registrationEnabled,
+    ),
+    sessionRsvpEnabled: row.event.sessionRsvpEnabled,
+    sessions: sessionRows.map((sessionRow) =>
+      toEventSession(sessionRow.session, Number(sessionRow.rsvpCount)),
     ),
     fields: fields.map((field) => ({
       id: field.id,
@@ -335,6 +360,64 @@ export async function registerPublicParticipant(
 
     if (!registration) {
       throw new Error('Gagal membuat registrasi.');
+    }
+
+    const requestedSessionIds = [...new Set(input.sessionIds ?? [])];
+
+    if (requestedSessionIds.length > 0 && !event.sessionRsvpEnabled) {
+      throw new AppError(422, 'SESSION_RSVP_DISABLED', 'Event ini tidak mengaktifkan RSVP sesi.');
+    }
+
+    if (event.sessionRsvpEnabled && requestedSessionIds.length > 0 && status !== 'waitlisted') {
+      const sessionRows = await tx
+        .select()
+        .from(eventSessions)
+        .where(
+          and(
+            eq(eventSessions.eventId, event.id),
+            eq(eventSessions.status, 'scheduled'),
+            inArray(eventSessions.id, requestedSessionIds),
+          ),
+        )
+        .orderBy(eventSessions.id)
+        .for('update');
+
+      if (sessionRows.length !== requestedSessionIds.length) {
+        throw new AppError(
+          422,
+          'INVALID_SESSION_SCOPE',
+          'Salah satu sesi yang dipilih tidak tersedia pada event ini.',
+        );
+      }
+
+      const rsvpCountRows = await tx
+        .select({
+          sessionId: sessionRsvps.sessionId,
+          count: sql<number>`count(*)`,
+        })
+        .from(sessionRsvps)
+        .where(
+          and(
+            inArray(sessionRsvps.sessionId, requestedSessionIds),
+            eq(sessionRsvps.status, 'reserved'),
+          ),
+        )
+        .groupBy(sessionRsvps.sessionId);
+      const rsvpCounts = new Map(rsvpCountRows.map((row) => [row.sessionId, Number(row.count)]));
+
+      for (const session of sessionRows) {
+        const reserved = rsvpCounts.get(session.id) ?? 0;
+        if (session.capacity !== null && reserved >= session.capacity) {
+          throw new ConflictError('SESSION_FULL', `Sesi ${session.name} sudah penuh.`);
+        }
+      }
+
+      await tx.insert(sessionRsvps).values(
+        requestedSessionIds.map((sessionId) => ({
+          sessionId,
+          registrationId: registration.id,
+        })),
+      );
     }
 
     if (answers.length > 0) {

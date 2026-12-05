@@ -101,6 +101,7 @@ export const events = pgTable(
     registrationOpensAt: timestamp('registration_opens_at', { withTimezone: true }),
     registrationClosesAt: timestamp('registration_closes_at', { withTimezone: true }),
     registrationSeq: integer('registration_seq').notNull().default(0),
+    sessionRsvpEnabled: boolean('session_rsvp_enabled').notNull().default(false),
     eventCode: text('event_code'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true }),

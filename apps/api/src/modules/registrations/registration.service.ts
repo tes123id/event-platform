@@ -22,6 +22,7 @@ import {
   participants,
   registrationAnswers,
   registrations,
+  sessionRsvps,
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
 import { logger } from '../../lib/logger';
@@ -712,6 +713,13 @@ export async function rejectRegistration(
         ),
       );
 
+    await tx
+      .update(sessionRsvps)
+      .set({ status: 'cancelled', cancelledAt: new Date() })
+      .where(
+        and(eq(sessionRsvps.registrationId, registration.id), eq(sessionRsvps.status, 'reserved')),
+      );
+
     await tx.insert(auditLogs).values(
       eventAuditValues({
         actorId: actor.id,
@@ -769,6 +777,13 @@ export async function cancelRegistration(
           eq(participantQrTokens.registrationId, registration.id),
           isNull(participantQrTokens.revokedAt),
         ),
+      );
+
+    await tx
+      .update(sessionRsvps)
+      .set({ status: 'cancelled', cancelledAt: new Date() })
+      .where(
+        and(eq(sessionRsvps.registrationId, registration.id), eq(sessionRsvps.status, 'reserved')),
       );
 
     await tx.insert(auditLogs).values(

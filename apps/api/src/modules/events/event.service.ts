@@ -12,7 +12,7 @@ import type {
   UpdateEventRequest,
 } from '@event-platform/shared';
 import { ROLE_KEYS, ROLE_PERMISSIONS } from '@event-platform/shared';
-import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
 import {
@@ -330,7 +330,14 @@ export async function getEventAccess(userId: string, eventId: string): Promise<E
 
 async function buildEventDetail(access: EventAccess): Promise<EventDetail> {
   const sessionRows = await db
-    .select()
+    .select({
+      session: eventSessions,
+      rsvpCount: sql<number>`(
+        select count(*) from session_rsvps
+        where session_rsvps.session_id = ${sql.raw('"event_sessions"."id"')}
+          and session_rsvps.status = 'reserved'
+      )`,
+    })
     .from(eventSessions)
     .where(eq(eventSessions.eventId, access.event.id))
     .orderBy(eventSessions.sortOrder, eventSessions.startsAt);
@@ -339,7 +346,7 @@ async function buildEventDetail(access: EventAccess): Promise<EventDetail> {
     ...toEventSummary(access.event, access.categoryName, sessionRows.length),
     organization: toPublicOrganization(access.organization),
     permissions: access.permissions,
-    sessions: sessionRows.map(toEventSession),
+    sessions: sessionRows.map((row) => toEventSession(row.session, Number(row.rsvpCount))),
   };
 }
 
@@ -456,6 +463,7 @@ export async function createEvent(
         capacity: input.capacity ?? null,
         registrationType: input.registrationType,
         registrationApprovalMode: input.registrationApprovalMode,
+        sessionRsvpEnabled: input.sessionRsvpEnabled,
         visibility: input.visibility,
         status: 'draft',
         registrationOpensAt,
@@ -545,6 +553,9 @@ export async function updateEvent(
   if (input.registrationType !== undefined) update.registrationType = input.registrationType;
   if (input.registrationApprovalMode !== undefined) {
     update.registrationApprovalMode = input.registrationApprovalMode;
+  }
+  if (input.sessionRsvpEnabled !== undefined) {
+    update.sessionRsvpEnabled = input.sessionRsvpEnabled;
   }
   if (input.visibility !== undefined) update.visibility = input.visibility;
 
@@ -935,7 +946,14 @@ export async function getPublicEventBySlug(slug: string): Promise<PublicEvent> {
   }
 
   const sessionRows = await db
-    .select()
+    .select({
+      session: eventSessions,
+      rsvpCount: sql<number>`(
+        select count(*) from session_rsvps
+        where session_rsvps.session_id = ${sql.raw('"event_sessions"."id"')}
+          and session_rsvps.status = 'reserved'
+      )`,
+    })
     .from(eventSessions)
     .where(
       and(
@@ -983,8 +1001,9 @@ export async function getPublicEventBySlug(slug: string): Promise<PublicEvent> {
     state = 'closed';
     message = 'Periode registrasi sudah ditutup.';
   } else if (row.event.capacity !== null && registeredCount >= row.event.capacity) {
-    state = 'full';
-    message = 'Kuota peserta sudah penuh.';
+    open = true;
+    state = 'waitlist';
+    message = 'Kuota peserta sudah penuh. Pendaftaran akan masuk daftar tunggu.';
   } else if (row.event.status === 'published' || row.event.status === 'ongoing') {
     open = true;
     state = 'open';
@@ -993,7 +1012,7 @@ export async function getPublicEventBySlug(slug: string): Promise<PublicEvent> {
 
   return {
     ...toPublicEventSummary(row.event, row.categoryName, row.organization),
-    sessions: sessionRows.map(toEventSession),
+    sessions: sessionRows.map((row) => toEventSession(row.session, Number(row.rsvpCount))),
     registration: {
       open,
       state,

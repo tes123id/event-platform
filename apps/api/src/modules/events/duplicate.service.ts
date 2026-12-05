@@ -64,6 +64,7 @@ export async function duplicateEvent(actor: AuthUser, access: EventAccess, reque
         capacity: source.capacity,
         registrationType: source.registrationType,
         registrationApprovalMode: source.registrationApprovalMode,
+        sessionRsvpEnabled: source.sessionRsvpEnabled,
         visibility: source.visibility,
         status: 'draft',
         registrationOpensAt: source.registrationOpensAt,

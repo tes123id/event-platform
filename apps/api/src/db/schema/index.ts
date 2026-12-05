@@ -6,3 +6,4 @@ export * from './exports';
 export * from './identity';
 export * from './organizations';
 export * from './participants';
+export * from './session-rsvps';

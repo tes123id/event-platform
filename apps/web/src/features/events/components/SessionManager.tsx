@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -288,7 +289,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
                 value={form.capacity}
                 onChange={(event) => setForm({ ...form, capacity: event.target.value })}
                 placeholder="Tidak dibatasi"
-                hint="Opsional; belum ditegakkan di MVP."
+                hint="Opsional; menjadi batas RSVP sesi."
                 disabled={busy}
               />
               <Input
@@ -359,6 +360,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant={sessionStatusVariant[session.status]}>{session.status}</Badge>
                       {session.isRequired ? <Badge variant="warning">Wajib</Badge> : null}
+                      <Badge variant="info">{session.rsvpCount} RSVP</Badge>
                     </div>
                     <h3 className="mt-2 text-sm font-semibold text-slate-900">{session.name}</h3>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
@@ -378,6 +380,12 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
                         {session.checkinOpensAt
                           ? formatEventDateTime(session.checkinOpensAt, event.timezone)
                           : '—'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users className="size-3.5" aria-hidden="true" />
+                        {session.capacity
+                          ? `${session.rsvpCount}/${session.capacity} RSVP`
+                          : `${session.rsvpCount} RSVP`}
                       </span>
                     </div>
                   </div>

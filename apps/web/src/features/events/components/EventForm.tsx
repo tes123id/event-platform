@@ -66,6 +66,9 @@ export function EventForm({
   const [registrationApprovalMode, setRegistrationApprovalMode] = useState<
     'auto_confirm' | 'manual_approval'
   >(initialEvent?.registrationApprovalMode ?? 'auto_confirm');
+  const [sessionRsvpEnabled, setSessionRsvpEnabled] = useState(
+    initialEvent?.sessionRsvpEnabled ?? false,
+  );
   const [visibility, setVisibility] = useState<'public' | 'unlisted' | 'private'>(
     initialEvent?.visibility ?? 'unlisted',
   );
@@ -123,6 +126,7 @@ export function EventForm({
         capacity: capacity ? Number(capacity) : null,
         registrationType,
         registrationApprovalMode,
+        sessionRsvpEnabled,
         visibility,
         registrationOpensAt: opensIso,
         registrationClosesAt: closesIso,
@@ -369,6 +373,22 @@ export function EventForm({
             placeholder="Tidak dibatasi"
             hint="Opsional"
           />
+
+          <label className="flex items-start gap-2.5 text-sm leading-6 text-slate-600 sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={sessionRsvpEnabled}
+              onChange={(event) => setSessionRsvpEnabled(event.target.checked)}
+              className="mt-1 size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+            />
+            <span>
+              Aktifkan RSVP sesi
+              <span className="block text-xs text-slate-500">
+                Peserta dapat memilih sesi saat registrasi publik. Kapasitas tiap sesi menjadi batas
+                RSVP.
+              </span>
+            </span>
+          </label>
 
           <div>
             <p className="text-sm font-medium text-slate-700">Visibilitas</p>

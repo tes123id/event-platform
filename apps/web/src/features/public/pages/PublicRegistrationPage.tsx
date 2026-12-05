@@ -149,6 +149,7 @@ export function PublicRegistrationPage() {
   const [phone, setPhone] = useState('');
   const [institution, setInstitution] = useState('');
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
+  const [sessionIds, setSessionIds] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState('');
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -214,6 +215,7 @@ export function PublicRegistrationPage() {
             consentAccepted: true,
             website: website.trim() || undefined,
             captchaToken: captchaToken ?? undefined,
+            sessionIds: sessionIds.length > 0 ? sessionIds : undefined,
           }),
         },
       );
@@ -395,6 +397,58 @@ export function PublicRegistrationPage() {
               />
             </label>
           </div>
+
+          {form.sessionRsvpEnabled && form.sessions.length > 0 ? (
+            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-medium text-slate-800">Pilih sesi (opsional)</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                RSVP sesi membantu penyelenggara memperkirakan kapasitas. Anda tetap dapat check-in
+                sesuai aturan event.
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {form.sessions.map((session) => {
+                  const remaining =
+                    session.capacity === null
+                      ? null
+                      : Math.max(0, session.capacity - session.rsvpCount);
+                  const full = remaining === 0;
+                  return (
+                    <label
+                      key={session.id}
+                      className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-600"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={sessionIds.includes(session.id)}
+                        onChange={(event) =>
+                          setSessionIds((current) =>
+                            event.target.checked
+                              ? [...current, session.id]
+                              : current.filter((id) => id !== session.id),
+                          )
+                        }
+                        disabled={full && !sessionIds.includes(session.id)}
+                        className="mt-0.5 size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:opacity-50"
+                      />
+                      <span>
+                        <span className="block font-medium text-slate-800">{session.name}</span>
+                        <span className="block text-xs text-slate-500">
+                          {formatEventDateTime(session.startsAt, form.event.timezone)}
+                        </span>
+                        <span className="mt-1 block text-[11px] text-slate-400">
+                          {remaining === null
+                            ? 'Tanpa batas kuota'
+                            : full
+                              ? 'Kuota sesi penuh'
+                              : `${remaining} slot tersisa`}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
 
           <label className="mt-5 flex items-start gap-2.5 text-sm leading-6 text-slate-600">
             <input

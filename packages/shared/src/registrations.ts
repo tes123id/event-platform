@@ -5,7 +5,7 @@ import {
   REGISTRATION_SOURCES,
   REGISTRATION_STATUSES,
 } from './constants';
-import { eventCustomFieldSchema } from './events';
+import { eventCustomFieldSchema, eventSessionSchema } from './events';
 
 export const registrationStatusSchema = z.enum(REGISTRATION_STATUSES);
 export const registrationSourceSchema = z.enum(REGISTRATION_SOURCES);
@@ -206,6 +206,8 @@ export const publicRegistrationFormSchema = z.object({
     locationName: z.string().nullable(),
   }),
   registration: publicRegistrationStateSchema,
+  sessionRsvpEnabled: z.boolean(),
+  sessions: z.array(eventSessionSchema),
   fields: z.array(eventCustomFieldSchema),
 });
 
@@ -227,6 +229,7 @@ export const publicRegistrationRequestSchema = z.object({
   consentAccepted: z.literal(true),
   website: z.string().max(200).optional(),
   captchaToken: z.string().max(4096).optional(),
+  sessionIds: z.array(z.string().uuid()).max(20).optional(),
 });
 
 export type PublicRegistrationRequest = z.infer<typeof publicRegistrationRequestSchema>;
