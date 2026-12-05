@@ -1489,6 +1489,7 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - Branding platform: nama aplikasi, logo terang/gelap, dan favicon dengan pratinjau.
 - Kartu undangan peserta dari template portrait/landscape dengan QR dan data peserta otomatis.
 - Hapus permanen event dan sesi dengan konfirmasi alasan serta audit log.
+- Pemulihan event dari arsip menjadi draft melalui menu Edit event.
 - Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.

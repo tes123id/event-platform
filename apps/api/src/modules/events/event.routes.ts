@@ -22,6 +22,7 @@ import {
   cancelEvent,
   deleteEvent,
   getEventDetailForUser,
+  unarchiveEvent,
   publishEvent,
   unpublishEvent,
   updateEvent,
@@ -148,6 +149,19 @@ eventRouter.post(
       success: true,
       data: {
         event: await archiveEvent(req.user!, req.eventAccess!, req),
+      },
+    });
+  }),
+);
+
+eventRouter.post(
+  '/:eventId/unarchive',
+  requireEventAccess(PERMISSION_KEYS.EVENT_ARCHIVE),
+  asyncHandler(async (req, res) => {
+    res.json({
+      success: true,
+      data: {
+        event: await unarchiveEvent(req.user!, req.eventAccess!, req),
       },
     });
   }),

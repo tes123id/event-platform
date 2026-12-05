@@ -304,89 +304,91 @@ export function EventDetailPage() {
         title={tabLabels[activeTab]}
         description={event.description || 'Belum ada deskripsi event.'}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {event.visibility !== 'private' && !['draft', 'archived'].includes(event.status) ? (
-              <Link
-                to={`/events/${event.slug}`}
-                target="_blank"
-                className={buttonClasses({ variant: 'secondary', size: 'sm' })}
-              >
-                <ExternalLink className="size-4" aria-hidden="true" />
-                Public page
-              </Link>
-            ) : null}
-            {canDuplicate ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setDuplicateDialogOpen(true)}
-                disabled={busy}
-              >
-                <Copy className="size-4" aria-hidden="true" />
-                Duplikasi
-              </Button>
-            ) : null}
-            {canEdit && !['cancelled', 'archived'].includes(event.status) ? (
-              <Link
-                to={`/app/events/${event.id}/edit`}
-                className={buttonClasses({ variant: 'secondary', size: 'sm' })}
-              >
-                <Pencil className="size-4" aria-hidden="true" />
-                Edit
-              </Link>
-            ) : null}
-            {canPublish && event.status === 'draft' ? (
-              <Button size="sm" onClick={() => publishMutation.mutate()} disabled={busy}>
-                {publishMutation.isPending ? (
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Eye className="size-4" aria-hidden="true" />
-                )}
-                Publish
-              </Button>
-            ) : null}
-            {canPublish && event.status === 'published' ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => unpublishMutation.mutate()}
-                disabled={busy}
-              >
-                Unpublish
-              </Button>
-            ) : null}
-            {canPublish && (event.status === 'published' || event.status === 'ongoing') ? (
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setCancelDialogOpen(true)}
-                disabled={busy}
-              >
-                Batalkan
-              </Button>
-            ) : null}
-            {canArchive && ['draft', 'completed', 'cancelled'].includes(event.status) ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setArchiveDialogOpen(true)}
-                disabled={busy}
-              >
-                Arsipkan
-              </Button>
-            ) : null}
-            {canDelete ? (
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setDeleteDialogOpen(true)}
-                disabled={busy}
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-                Hapus
-              </Button>
-            ) : null}
-          </div>
+          activeTab === 'overview' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {event.visibility !== 'private' && !['draft', 'archived'].includes(event.status) ? (
+                <Link
+                  to={`/events/${event.slug}`}
+                  target="_blank"
+                  className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+                >
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                  Public page
+                </Link>
+              ) : null}
+              {canDuplicate ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setDuplicateDialogOpen(true)}
+                  disabled={busy}
+                >
+                  <Copy className="size-4" aria-hidden="true" />
+                  Duplikasi
+                </Button>
+              ) : null}
+              {canEdit && event.status !== 'cancelled' ? (
+                <Link
+                  to={`/app/events/${event.id}/edit`}
+                  className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+                >
+                  <Pencil className="size-4" aria-hidden="true" />
+                  Edit
+                </Link>
+              ) : null}
+              {canPublish && event.status === 'draft' ? (
+                <Button size="sm" onClick={() => publishMutation.mutate()} disabled={busy}>
+                  {publishMutation.isPending ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-4" aria-hidden="true" />
+                  )}
+                  Publish
+                </Button>
+              ) : null}
+              {canPublish && event.status === 'published' ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => unpublishMutation.mutate()}
+                  disabled={busy}
+                >
+                  Unpublish
+                </Button>
+              ) : null}
+              {canPublish && (event.status === 'published' || event.status === 'ongoing') ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => setCancelDialogOpen(true)}
+                  disabled={busy}
+                >
+                  Batalkan
+                </Button>
+              ) : null}
+              {canArchive && ['draft', 'completed', 'cancelled'].includes(event.status) ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setArchiveDialogOpen(true)}
+                  disabled={busy}
+                >
+                  Arsipkan
+                </Button>
+              ) : null}
+              {canDelete ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => setDeleteDialogOpen(true)}
+                  disabled={busy}
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  Hapus
+                </Button>
+              ) : null}
+            </div>
+          ) : undefined
         }
       />
 

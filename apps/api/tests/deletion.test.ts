@@ -152,6 +152,16 @@ describe('permanent deletion', () => {
     expect(attendanceRows).toHaveLength(0);
   });
 
+  it('archives and restores an event', async () => {
+    const archived = await ownerAgent.post(`/api/v1/events/${eventId}/archive`);
+    expect(archived.status).toBe(200);
+    expect(archived.body.data.event.status).toBe('archived');
+
+    const restored = await ownerAgent.post(`/api/v1/events/${eventId}/unarchive`);
+    expect(restored.status).toBe(200);
+    expect(restored.body.data.event.status).toBe('draft');
+  });
+
   it('deletes an event with sessions, registrations, and attendance', async () => {
     await db.insert(attendances).values({
       sessionId: sessionTwoId!,

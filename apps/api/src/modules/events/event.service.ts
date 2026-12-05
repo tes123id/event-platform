@@ -818,6 +818,48 @@ export async function archiveEvent(
   return getEventDetailForUser(actor.id, updated.id);
 }
 
+export async function unarchiveEvent(
+  actor: AuthUser,
+  access: EventAccess,
+  request?: Request,
+): Promise<EventDetail> {
+  ensureOrganizationActive(access.organization.status);
+
+  if (access.event.status !== 'archived') {
+    throw new ConflictError('EVENT_NOT_ARCHIVED', 'Event belum diarsipkan.');
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(events)
+      .set({ status: 'draft', archivedAt: null, updatedAt: new Date() })
+      .where(eq(events.id, access.event.id))
+      .returning();
+    const event = rows[0];
+
+    if (!event) {
+      throw new NotFoundError('Event tidak ditemukan.');
+    }
+
+    await tx.insert(auditLogs).values(
+      auditValues({
+        actorId: actor.id,
+        organizationId: event.organizationId,
+        entityType: 'event',
+        entityId: event.id,
+        action: 'event.unarchive',
+        beforeData: { status: 'archived' },
+        afterData: { status: event.status },
+        request,
+      }),
+    );
+
+    return event;
+  });
+
+  return getEventDetailForUser(actor.id, updated.id);
+}
+
 export async function deleteEvent(
   actor: AuthUser,
   access: EventAccess,
