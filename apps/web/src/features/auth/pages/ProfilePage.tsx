@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { useAuth } from '../../auth/AuthProvider';
+import { TwoFactorSettings } from '../components/TwoFactorSettings';
 import type { UserStatus } from '@event-platform/shared';
 import { useMutation } from '@tanstack/react-query';
 import { KeyRound, LoaderCircle, LogOut, ShieldCheck } from 'lucide-react';
@@ -227,6 +228,8 @@ export function ProfilePage() {
           </div>
         </Card>
       </div>
+
+      <TwoFactorSettings />
 
       <ConfirmDialog
         open={logoutDialogOpen}

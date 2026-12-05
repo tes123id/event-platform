@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AuthUser, LoginRequest, RegisterRequest } from '@event-platform/shared';
+import type { AuthUser, LoginRequest, LoginResult, RegisterRequest } from '@event-platform/shared';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { apiFetch, ApiError } from '../../lib/api';
 
@@ -8,7 +8,8 @@ interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (input: LoginRequest) => Promise<AuthUser>;
+  login: (input: LoginRequest) => Promise<LoginResult>;
+  completeTwoFactor: (challengeToken: string, code: string) => Promise<AuthUser>;
   register: (input: RegisterRequest) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -40,10 +41,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const user = meQuery.data ?? null;
 
-    async function login(input: LoginRequest): Promise<AuthUser> {
-      const response = await apiFetch<{ user: AuthUser }>('/auth/login', {
+    async function login(input: LoginRequest): Promise<LoginResult> {
+      const response = await apiFetch<LoginResult>('/auth/login', {
         method: 'POST',
         body: JSON.stringify(input),
+      });
+
+      if (response.data.user) {
+        queryClient.setQueryData(['auth', 'me'], response.data.user);
+      }
+
+      return response.data;
+    }
+
+    async function completeTwoFactor(challengeToken: string, code: string): Promise<AuthUser> {
+      const response = await apiFetch<{ user: AuthUser }>('/auth/2fa/verify', {
+        method: 'POST',
+        body: JSON.stringify({ challengeToken, code }),
       });
       queryClient.setQueryData(['auth', 'me'], response.data.user);
       return response.data.user;
@@ -76,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: meQuery.isLoading,
       isAuthenticated: Boolean(user),
       login,
+      completeTwoFactor,
       register,
       logout,
       refresh,

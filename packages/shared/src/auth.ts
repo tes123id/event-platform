@@ -8,6 +8,7 @@ export const authUserSchema = z.object({
   status: z.enum(USER_STATUSES),
   isSuperAdmin: z.boolean(),
   canCreateOrganization: z.boolean(),
+  twoFactorEnabled: z.boolean(),
   rejectionReason: z.string().nullable().optional(),
   suspensionReason: z.string().nullable().optional(),
   createdAt: z.string(),
@@ -35,6 +36,35 @@ export const changePasswordRequestSchema = z.object({
 });
 
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+
+export const twoFactorEnableRequestSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Kode 2FA harus 6 digit.'),
+});
+
+export const twoFactorDisableRequestSchema = z.object({
+  password: z.string().min(1),
+  code: z.string().trim().min(6).max(32),
+});
+
+export const twoFactorLoginRequestSchema = z.object({
+  challengeToken: z.string().min(20),
+  code: z.string().trim().min(6).max(32),
+});
+
+export type TwoFactorEnableRequest = z.infer<typeof twoFactorEnableRequestSchema>;
+export type TwoFactorDisableRequest = z.infer<typeof twoFactorDisableRequestSchema>;
+export type TwoFactorLoginRequest = z.infer<typeof twoFactorLoginRequestSchema>;
+
+export const loginResultSchema = z.object({
+  user: authUserSchema.optional(),
+  requiresTwoFactor: z.boolean().optional(),
+  challengeToken: z.string().optional(),
+});
+
+export type LoginResult = z.infer<typeof loginResultSchema>;
 
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 

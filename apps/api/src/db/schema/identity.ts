@@ -30,6 +30,12 @@ export const users = pgTable(
     status: userStatusEnum('status').notNull().default('pending'),
     isSuperAdmin: boolean('is_super_admin').notNull().default(false),
     canCreateOrganization: boolean('can_create_organization').notNull().default(false),
+    twoFactorSecret: text('two_factor_secret'),
+    twoFactorEnabledAt: timestamp('two_factor_enabled_at', { withTimezone: true }),
+    twoFactorRecoveryCodeHashes: jsonb('two_factor_recovery_code_hashes')
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     approvedAt: timestamp('approved_at', { withTimezone: true }),
     approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, {
       onDelete: 'set null',
@@ -97,5 +103,23 @@ export const passwordResetTokens = pgTable(
   (table) => [
     uniqueIndex('password_reset_tokens_hash_unique').on(table.tokenHash),
     index('password_reset_tokens_user_idx').on(table.userId),
+  ],
+);
+
+export const twoFactorChallenges = pgTable(
+  'two_factor_challenges',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('two_factor_challenges_token_unique').on(table.tokenHash),
+    index('two_factor_challenges_user_idx').on(table.userId),
   ],
 );

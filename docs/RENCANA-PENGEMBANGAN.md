@@ -145,7 +145,7 @@ PRD ini sudah di atas rata-rata untuk baseline MVP:
 - Notifikasi WhatsApp massal.
 - Custom role builder.
 - Multi-bahasa UI (struktur disiapkan, konten awal Bahasa Indonesia).
-- SSO/2FA admin (disarankan pasca-MVP, tetapi bisa dimajukan jika risiko tinggi).
+- SSO enterprise (2FA Super Admin sudah tersedia).
 
 **Nice-to-have jika ada waktu (P1):**
 
@@ -1287,7 +1287,7 @@ Scanner adalah halaman operasional paling kritis. Detail:
 | QR | 32-byte random, HMAC hash, revocable, tidak berisi PII |
 | Export | Permission + audit; CSV injection protection |
 | Dependency | `pnpm audit`, Dependabot/Renovate, lockfile |
-| Admin | Least privilege; 2FA disarankan pasca-MVP |
+| Admin | Least privilege; 2FA tersedia untuk Super Admin |
 | Log | Redaction PII/token/cookie |
 | DB | User aplikasi least privilege; backup terenkripsi |
 | Download | `Content-Disposition`, content type benar, filename disanitasi |
@@ -1484,6 +1484,7 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - Direktori peserta organisasi dan merge peserta duplikat dengan audit.
 - Dark mode dengan preferensi tersimpan.
 - RSVP sesi dengan kuota yang ditegakkan saat registrasi publik.
+- 2FA Super Admin dengan TOTP dan recovery codes.
 - Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
@@ -1560,7 +1561,6 @@ UAT staging, external security test, dan deployment production memerlukan infras
 **P2:**
 
 - Custom role builder.
-- 2FA admin.
 - SSR/prerender public page.
 
 ### 10.4 Peta acceptance criteria

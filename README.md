@@ -240,6 +240,10 @@ Lihat [ERD](docs/ERD.md) untuk detail relasi.
 | POST   | `/api/v1/auth/register`        | Tersedia |
 | POST   | `/api/v1/auth/login`           | Tersedia |
 | POST   | `/api/v1/auth/change-password` | Tersedia |
+| POST   | `/api/v1/auth/2fa/setup`       | Tersedia |
+| POST   | `/api/v1/auth/2fa/enable`      | Tersedia |
+| POST   | `/api/v1/auth/2fa/disable`     | Tersedia |
+| POST   | `/api/v1/auth/2fa/verify`      | Tersedia |
 | POST   | `/api/v1/auth/logout`          | Tersedia |
 | GET    | `/api/v1/auth/me`              | Tersedia |
 | POST   | `/api/v1/auth/forgot-password` | Tersedia |
@@ -496,6 +500,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Gabungkan peserta duplikat                     | Selesai             |
 | Dark mode dengan preferensi tersimpan          | Selesai             |
 | RSVP sesi dengan kuota                         | Selesai             |
+| 2FA Super Admin dengan recovery codes          | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP

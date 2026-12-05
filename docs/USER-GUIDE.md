@@ -119,6 +119,7 @@ Sidebar berubah mengikuti konteks:
 - Owner/manager dapat membuka **Organisasi → Peserta** untuk mencari dan menggabungkan peserta duplikat. Registrasi peserta sumber dipindahkan ke peserta tujuan; merge ditolak jika ada registrasi pada event yang sama.
 - Logout tersedia di menu akun dan halaman **Profil dan keamanan**; keduanya meminta konfirmasi sebelum sesi dicabut. Sidebar tidak memiliki tombol logout.
 - Gunakan ikon matahari/bulan di topbar untuk beralih mode terang/gelap. Preferensi disimpan di browser.
+- Super Admin dapat mengaktifkan **2FA** di **Profil dan keamanan**: scan QR dengan aplikasi authenticator, verifikasi kode 6 digit, dan simpan recovery codes. Saat login, Super Admin diminta kode 2FA.
 
 ## 7. Troubleshooting
 

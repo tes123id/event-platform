@@ -5,23 +5,31 @@ import {
   loginRequestSchema,
   registerRequestSchema,
   resetPasswordRequestSchema,
+  twoFactorDisableRequestSchema,
+  twoFactorEnableRequestSchema,
+  twoFactorLoginRequestSchema,
 } from '@event-platform/shared';
 import { asyncHandler } from '../../middlewares/async-handler';
-import { requireAuth } from '../../middlewares/auth';
+import { requireAuth, requireSuperAdmin } from '../../middlewares/auth';
 import {
   changePasswordLimiter,
   forgotPasswordLimiter,
   loginLimiter,
   registerLimiter,
+  twoFactorLimiter,
 } from '../../middlewares/rate-limit';
 import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from '../../lib/cookies';
 import {
   changePassword,
+  disableTwoFactor,
+  enableTwoFactor,
   loginUser,
   registerUser,
   requestPasswordReset,
   resetPassword,
   revokeSession,
+  startTwoFactorSetup,
+  verifyTwoFactorLogin,
 } from './auth.service';
 
 export const authRouter = Router();
@@ -59,15 +67,18 @@ authRouter.post(
   loginLimiter,
   asyncHandler(async (req, res) => {
     const input = loginRequestSchema.parse(req.body);
-    const { user, token } = await loginUser(input, {
+    const result = await loginUser(input, {
       ip: req.ip,
       userAgent: req.get('user-agent'),
     });
 
-    setSessionCookie(res, token);
+    if ('token' in result) {
+      setSessionCookie(res, result.token);
+    }
+
     res.json({
       success: true,
-      data: { user },
+      data: result,
     });
   }),
 );
@@ -124,6 +135,60 @@ authRouter.post(
         message: 'Password berhasil diperbarui. Sesi lain telah dikeluarkan.',
       },
     });
+  }),
+);
+
+authRouter.post(
+  '/2fa/verify',
+  twoFactorLimiter,
+  asyncHandler(async (req, res) => {
+    const input = twoFactorLoginRequestSchema.parse(req.body);
+    const { user, token } = await verifyTwoFactorLogin(
+      input.challengeToken,
+      input.code,
+      {
+        ip: req.ip,
+        userAgent: req.get('user-agent'),
+      },
+      req,
+    );
+
+    setSessionCookie(res, token);
+    res.json({ success: true, data: { user } });
+  }),
+);
+
+authRouter.post(
+  '/2fa/setup',
+  requireAuth,
+  requireSuperAdmin,
+  asyncHandler(async (req, res) => {
+    const setup = await startTwoFactorSetup(req.user!);
+    res.json({ success: true, data: setup });
+  }),
+);
+
+authRouter.post(
+  '/2fa/enable',
+  requireAuth,
+  requireSuperAdmin,
+  twoFactorLimiter,
+  asyncHandler(async (req, res) => {
+    const input = twoFactorEnableRequestSchema.parse(req.body);
+    const result = await enableTwoFactor(req.user!, input.code, req);
+    res.json({ success: true, data: result });
+  }),
+);
+
+authRouter.post(
+  '/2fa/disable',
+  requireAuth,
+  requireSuperAdmin,
+  twoFactorLimiter,
+  asyncHandler(async (req, res) => {
+    const input = twoFactorDisableRequestSchema.parse(req.body);
+    await disableTwoFactor(req.user!, input.password, input.code, req);
+    res.json({ success: true, data: { disabled: true } });
   }),
 );
 
