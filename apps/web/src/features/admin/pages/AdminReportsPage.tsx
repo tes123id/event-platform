@@ -1,6 +1,6 @@
 import type { AdminDashboardData } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, LoaderCircle, RefreshCw } from 'lucide-react';
+import { CalendarDays, LoaderCircle, Printer, RefreshCw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -68,7 +68,7 @@ export function AdminReportsPage() {
         title="Laporan platform"
         description="Ringkasan pertumbuhan dan aktivitas seluruh platform. Export mencakup ringkasan dan data pertumbuhan."
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <DownloadReportButton
               url={reportDownloadUrl(exportBase, {
                 format: 'csv',
@@ -86,11 +86,15 @@ export function AdminReportsPage() {
               label="XLSX"
               variant="primary"
             />
-          </>
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Printer className="size-4" aria-hidden="true" />
+              Cetak / PDF
+            </Button>
+          </div>
         }
       />
 
-      <Card className="p-5">
+      <Card className="p-5 print:hidden">
         <form onSubmit={applyFilter} className="flex flex-wrap items-end gap-3">
           <label className="text-xs font-medium text-slate-500">
             Dari

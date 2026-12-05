@@ -202,7 +202,7 @@ export function EventReportsPanel({ event }: EventReportsPanelProps) {
 
   return (
     <div className="space-y-5">
-      <Card className="p-5">
+      <Card className="p-5 print:hidden">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-base font-semibold text-slate-900">Laporan event</h2>

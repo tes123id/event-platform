@@ -474,6 +474,8 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Sertifikat event dan verifikasi publik         | Selesai             |
 | Pengumuman peserta via email                   | Selesai             |
 | Export audit log CSV/XLSX                      | Selesai             |
+| Waitlist otomatis saat kuota penuh             | Selesai             |
+| Cetak / simpan laporan sebagai PDF             | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP

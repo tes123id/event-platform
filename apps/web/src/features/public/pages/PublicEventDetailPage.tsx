@@ -228,7 +228,9 @@ export function PublicEventDetailPage() {
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-slate-900">Registrasi</h2>
               <Badge variant={registrationStatusVariant(event.registration.state)}>
-                {event.registration.state}
+                {event.registration.state === 'waitlist'
+                  ? 'Daftar tunggu'
+                  : event.registration.state}
               </Badge>
             </div>
             <p className="mt-3 text-sm leading-6 text-slate-500">{event.registration.message}</p>
@@ -276,9 +278,11 @@ export function PublicEventDetailPage() {
               </button>
             )}
             <p className="mt-2 text-center text-xs text-slate-400">
-              {event.registration.open
-                ? 'Registrasi online diproses oleh penyelenggara.'
-                : 'Ikuti informasi penyelenggara untuk pendaftaran.'}
+              {event.registration.state === 'waitlist'
+                ? 'Kuota penuh. Pendaftaran akan masuk daftar tunggu.'
+                : event.registration.open
+                  ? 'Registrasi online diproses oleh penyelenggara.'
+                  : 'Ikuti informasi penyelenggara untuk pendaftaran.'}
             </p>
           </Card>
 

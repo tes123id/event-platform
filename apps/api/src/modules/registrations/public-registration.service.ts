@@ -73,8 +73,9 @@ function registrationState(
     state = 'closed';
     message = 'Periode registrasi sudah ditutup.';
   } else if (event.capacity !== null && registeredCount >= event.capacity) {
-    state = 'full';
-    message = 'Kuota peserta sudah penuh.';
+    open = true;
+    state = 'waitlist';
+    message = 'Kuota peserta sudah penuh. Pendaftaran akan masuk daftar tunggu.';
   } else if (event.status === 'published' || event.status === 'ongoing') {
     open = true;
     state = 'open';
@@ -265,7 +266,7 @@ export async function registerPublicParticipant(
       .where(
         and(
           eq(registrations.eventId, event.id),
-          inArray(registrations.status, ['pending', 'confirmed']),
+          inArray(registrations.status, ['pending', 'confirmed', 'waitlisted']),
           or(...duplicateConditions)!,
         ),
       )
@@ -310,7 +311,12 @@ export async function registerPublicParticipant(
 
     const registrationNumber = `${sequence.eventCode ?? 'EVT'}-${String(sequence.seq).padStart(5, '0')}`;
     const approvalMode = event.registrationApprovalMode;
-    const status: RegistrationStatus = approvalMode === 'auto_confirm' ? 'confirmed' : 'pending';
+    const status: RegistrationStatus =
+      state.state === 'waitlist'
+        ? 'waitlisted'
+        : approvalMode === 'auto_confirm'
+          ? 'confirmed'
+          : 'pending';
     const registrationRows = await tx
       .insert(registrations)
       .values({
@@ -383,7 +389,9 @@ export async function registerPublicParticipant(
         message:
           status === 'confirmed'
             ? 'Registrasi berhasil. Tiket digital Anda sudah terbit.'
-            : 'Registrasi diterima dan sedang menunggu persetujuan penyelenggara.',
+            : status === 'waitlisted'
+              ? 'Kuota penuh. Registrasi Anda masuk daftar tunggu dan akan dihubungi jika slot tersedia.'
+              : 'Registrasi diterima dan sedang menunggu persetujuan penyelenggara.',
       } satisfies PublicRegistrationResult,
       emailContext: {
         to: participant.email ?? normalizedEmail,

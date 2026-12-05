@@ -140,14 +140,11 @@ PRD ini sudah di atas rata-rata untuk baseline MVP:
 - Marketplace event, promosi, dan iklan.
 - Aplikasi mobile native.
 - Offline check-in dan sinkronisasi.
-- Sertifikat otomatis.
 - Custom domain dan branding penuh per organisasi.
 - API key, webhook, dan integrasi eksternal.
-- Email/WhatsApp notification massal.
-- Waitlist dan auto-promotion.
+- Notifikasi WhatsApp massal.
 - Session RSVP/kuota sesi yang ditegakkan.
 - Custom role builder.
-- PDF report.
 - Multi-bahasa UI (struktur disiapkan, konten awal Bahasa Indonesia).
 - Dark mode (opsional, P2).
 - SSO/2FA admin (disarankan pasca-MVP, tetapi bisa dimajukan jika risiko tinggi).
@@ -1485,6 +1482,8 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - Sertifikat event dengan verifikasi publik, cetak PDF, dan pencabutan.
 - Pengumuman peserta melalui email dengan filter audiens.
 - Export audit log CSV/XLSX mengikuti filter aktif.
+- Waitlist otomatis saat kuota penuh dan promosi saat slot tersedia.
+- Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
@@ -1563,10 +1562,8 @@ UAT staging, external security test, dan deployment production memerlukan infras
 
 **P2:**
 
-- Waitlist.
 - Session RSVP/kuota sesi.
 - Dark mode.
-- PDF report.
 - Custom role builder.
 - 2FA admin.
 - SSR/prerender public page.

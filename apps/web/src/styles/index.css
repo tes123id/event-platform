@@ -34,3 +34,20 @@
     @apply outline-brand-500;
   }
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  button {
+    display: none !important;
+  }
+}

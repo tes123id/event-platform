@@ -74,6 +74,7 @@ Sidebar berubah mengikuti konteks:
 - Peserta membuka halaman event lalu memilih **Daftar Sekarang**.
 - Jika mode auto-confirm, QR langsung diterbitkan dan tautan tiket dikirim ke email.
 - Jika manual approval, peserta menunggu persetujuan organizer dan menerima email saat status berubah.
+- Jika kuota penuh, peserta masuk daftar tunggu. Saat slot tersedia, registrasi waitlist paling awal dipromosikan otomatis dan peserta menerima email.
 - Peserta dapat mengecek status dengan nomor registrasi + email/telepon.
 
 ## 4. Check-in
@@ -102,6 +103,7 @@ Sidebar berubah mengikuti konteks:
 - Memilih event di halaman laporan juga mengubah konteks event di topbar.
 - Filter tanggal, sesi, status, atau cari peserta.
 - Unduh CSV/XLSX untuk peserta dan kehadiran.
+- Gunakan **Cetak / PDF** untuk mencetak laporan atau menyimpannya sebagai PDF melalui browser.
 - Filter dan tab tersimpan di URL sehingga aman untuk reload/bookmark.
 
 ## 6. Akun dan keamanan

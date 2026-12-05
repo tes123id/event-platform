@@ -1,6 +1,6 @@
 import type { EventDetail, EventSummary, OrganizationSummary } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, CalendarDays, LoaderCircle, RefreshCw } from 'lucide-react';
+import { BarChart3, CalendarDays, LoaderCircle, Printer, RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
@@ -131,7 +131,7 @@ export function WorkspaceReportsPage() {
           title="Laporan"
           description={`${formatEventDateTime(event.startsAt, event.timezone)} · ${event.organization.name}`}
           actions={
-            <>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
               <Badge variant={eventStatusVariant[event.status]}>
                 {eventStatusLabel[event.status]}
               </Badge>
@@ -141,7 +141,11 @@ export function WorkspaceReportsPage() {
               >
                 Detail event
               </Link>
-            </>
+              <Button variant="secondary" onClick={() => window.print()}>
+                <Printer className="size-4" aria-hidden="true" />
+                Cetak / PDF
+              </Button>
+            </div>
           }
         />
         <EventReportsPanel key={event.id} event={event} />

@@ -9,7 +9,7 @@ import type {
   RegistrationStatus,
   UpdateParticipantRequest,
 } from '@event-platform/shared';
-import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
 import {
@@ -131,6 +131,92 @@ async function notifyRegistrationStatus(
     ticketUrl,
     reason: detail.rejectionReason ?? detail.cancelReason,
   });
+}
+
+async function promoteWaitlistedRegistration(
+  access: EventAccess,
+  request?: Request,
+): Promise<void> {
+  if (access.event.capacity === null) {
+    return;
+  }
+
+  const promotedId = await db.transaction(async (tx) => {
+    const eventRows = await tx
+      .select()
+      .from(events)
+      .where(eq(events.id, access.event.id))
+      .for('update');
+    const event = eventRows[0];
+
+    if (!event || event.capacity === null) {
+      return null;
+    }
+
+    const countRows = await tx
+      .select({ count: sql<number>`count(*)` })
+      .from(registrations)
+      .where(
+        and(
+          eq(registrations.eventId, event.id),
+          inArray(registrations.status, ['pending', 'confirmed']),
+        ),
+      );
+
+    if (Number(countRows[0]?.count ?? 0) >= event.capacity) {
+      return null;
+    }
+
+    const waitingRows = await tx
+      .select({ registration: registrations })
+      .from(registrations)
+      .where(and(eq(registrations.eventId, event.id), eq(registrations.status, 'waitlisted')))
+      .orderBy(asc(registrations.registeredAt))
+      .limit(1);
+    const waiting = waitingRows[0]?.registration;
+
+    if (!waiting) {
+      return null;
+    }
+
+    const now = new Date();
+    const nextStatus = event.registrationApprovalMode === 'auto_confirm' ? 'confirmed' : 'pending';
+
+    await tx
+      .update(registrations)
+      .set({
+        status: nextStatus,
+        confirmedAt: nextStatus === 'confirmed' ? now : null,
+        updatedAt: now,
+      })
+      .where(eq(registrations.id, waiting.id));
+
+    if (nextStatus === 'confirmed') {
+      await tx.insert(participantQrTokens).values(insertQrValues(waiting.id));
+    }
+
+    await tx.insert(auditLogs).values(
+      eventAuditValues({
+        actorId: null,
+        organizationId: access.event.organizationId,
+        entityType: 'registration',
+        entityId: waiting.id,
+        action: 'registration.waitlist.promote',
+        beforeData: { status: 'waitlisted' },
+        afterData: { status: nextStatus },
+        request,
+      }),
+    );
+
+    return waiting.id;
+  });
+
+  if (!promotedId) {
+    return;
+  }
+
+  const detail = await getRegistrationDetail(access.event.id, promotedId);
+  await notifyRegistrationStatus(access, detail);
 }
 
 export async function listEventRegistrations(eventId: string, query: RegistrationListQuery) {
@@ -642,6 +728,7 @@ export async function rejectRegistration(
 
   const detail = await getRegistrationDetail(access.event.id, registration.id);
   await notifyRegistrationStatus(access, detail);
+  await promoteWaitlistedRegistration(access, request);
   return detail;
 }
 
@@ -700,6 +787,7 @@ export async function cancelRegistration(
 
   const detail = await getRegistrationDetail(access.event.id, registration.id);
   await notifyRegistrationStatus(access, detail);
+  await promoteWaitlistedRegistration(access, request);
   return detail;
 }
 

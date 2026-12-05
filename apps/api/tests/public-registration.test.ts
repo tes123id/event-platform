@@ -1,9 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { db, pool } from '../src/db/client';
-import { auditLogs, organizations, users } from '../src/db/schema';
+import { auditLogs, organizations, registrations, users } from '../src/db/schema';
 import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -17,6 +17,7 @@ let openEventId: string | undefined;
 let openEventSlug: string | undefined;
 let manualEventSlug: string | undefined;
 let capacityEventSlug: string | undefined;
+let capacityEventId: string | undefined;
 let shirtFieldId: string | undefined;
 
 async function login() {
@@ -114,6 +115,7 @@ beforeAll(async () => {
     capacity: 2,
   });
   capacityEventSlug = capacityEvent.slug;
+  capacityEventId = capacityEvent.id;
 });
 
 afterAll(async () => {
@@ -236,7 +238,7 @@ describe('public open registration', () => {
     expect(lookup.body.data.registration.ticketUrl).toBeNull();
   });
 
-  it('does not exceed capacity under concurrent requests', async () => {
+  it('does not exceed capacity and puts the rest on the waitlist', async () => {
     const requests = Array.from({ length: 6 }, (_, index) =>
       request(app)
         .post(`/api/v1/public/events/${capacityEventSlug}/register`)
@@ -249,13 +251,53 @@ describe('public open registration', () => {
     );
 
     const responses = await Promise.all(requests);
-    const success = responses.filter((response) => response.status === 201);
-    const rejected = responses.filter((response) => response.status === 409);
+    const accepted = responses.filter((response) => response.status === 201);
+    const statuses = accepted.map((response) => response.body.data.registration.status);
 
-    expect(success).toHaveLength(2);
-    expect(rejected).toHaveLength(4);
-    expect(rejected.every((response) => response.body.error.code === 'CAPACITY_REACHED')).toBe(
-      true,
+    expect(accepted).toHaveLength(6);
+    expect(statuses.filter((status) => status === 'confirmed')).toHaveLength(2);
+    expect(statuses.filter((status) => status === 'waitlisted')).toHaveLength(4);
+    expect(
+      accepted
+        .filter((response) => response.body.data.registration.status === 'waitlisted')
+        .every((response) => response.body.data.registration.ticketUrl === null),
+    ).toBe(true);
+  });
+
+  it('promotes the earliest waitlisted registration when capacity frees', async () => {
+    expect(capacityEventId).toBeTruthy();
+
+    const confirmedRows = await db
+      .select({ id: registrations.id })
+      .from(registrations)
+      .where(
+        and(eq(registrations.eventId, capacityEventId!), eq(registrations.status, 'confirmed')),
+      )
+      .limit(1);
+    const waitingRows = await db
+      .select({ id: registrations.id })
+      .from(registrations)
+      .where(
+        and(eq(registrations.eventId, capacityEventId!), eq(registrations.status, 'waitlisted')),
+      )
+      .orderBy(asc(registrations.registeredAt))
+      .limit(1);
+
+    expect(confirmedRows[0]?.id).toBeTruthy();
+    expect(waitingRows[0]?.id).toBeTruthy();
+
+    const cancel = await ownerAgent
+      .post(`/api/v1/events/${capacityEventId}/registrations/${confirmedRows[0]!.id}/cancel`)
+      .send({ reason: 'Membebaskan slot untuk pengujian waitlist' });
+    expect(cancel.status).toBe(200);
+
+    const promoted = await ownerAgent.get(
+      `/api/v1/events/${capacityEventId}/registrations/${waitingRows[0]!.id}`,
     );
+    expect(promoted.status).toBe(200);
+    expect(promoted.body.data.registration).toMatchObject({
+      status: 'confirmed',
+      qrActive: true,
+    });
   });
 });

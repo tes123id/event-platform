@@ -70,7 +70,9 @@ export function RegistrationSuccessPage() {
           <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
             {confirmed
               ? 'Tiket digital Anda sudah terbit. Simpan tautan tiket dan tunjukkan QR saat check-in.'
-              : 'Penyelenggara akan meninjau registrasi Anda. Status dapat dicek menggunakan nomor registrasi dan email/telepon yang digunakan.'}
+              : result.status === 'waitlisted'
+                ? 'Kuota saat ini penuh. Registrasi Anda masuk daftar tunggu dan akan dihubungi jika slot tersedia.'
+                : 'Penyelenggara akan meninjau registrasi Anda. Status dapat dicek menggunakan nomor registrasi dan email/telepon yang digunakan.'}
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2">
