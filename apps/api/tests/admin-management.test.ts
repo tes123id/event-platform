@@ -226,4 +226,15 @@ describe('admin organization and event monitoring', () => {
     expect(audit.status).toBe(200);
     expect(audit.body.data.items.length).toBeGreaterThan(0);
   });
+
+  it('exports filtered audit logs as CSV', async () => {
+    const response = await adminAgent.get(
+      '/api/v1/admin/audit-logs/export?format=csv&action=platform.settings.update',
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('text/csv');
+    expect(response.text).toContain('Waktu');
+    expect(response.text).toContain('platform.settings.update');
+  });
 });

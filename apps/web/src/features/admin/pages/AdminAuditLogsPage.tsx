@@ -1,9 +1,9 @@
 import type { AuditLogEntry, PaginationMeta } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
-import { LoaderCircle, RefreshCw, Search, ShieldCheck } from 'lucide-react';
+import { Download, LoaderCircle, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
+import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
@@ -105,11 +105,41 @@ export function AdminAuditLogsPage() {
       <PageHeader
         eyebrow="Admin Platform"
         title="Audit log"
-        description="Jejak aktivitas kritis: moderasi akun, organisasi, event, registrasi, QR, dan attendance."
+        description="Jejak aktivitas kritis: moderasi akun, organisasi, event, registrasi, QR, dan attendance. Export dibatasi maksimal 10.000 baris."
         actions={
-          <Badge variant="brand" dot>
-            Audit aktif
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="brand" dot>
+              Audit aktif
+            </Badge>
+            <a
+              href={`/api/v1/admin/audit-logs/export${queryString({
+                search,
+                action,
+                entityType,
+                dateFrom,
+                dateTo,
+                format: 'csv',
+              })}`}
+              className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              CSV
+            </a>
+            <a
+              href={`/api/v1/admin/audit-logs/export${queryString({
+                search,
+                action,
+                entityType,
+                dateFrom,
+                dateTo,
+                format: 'xlsx',
+              })}`}
+              className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              XLSX
+            </a>
+          </div>
         }
       />
 

@@ -8,7 +8,17 @@ import { db } from '../../db/client';
 import { auditLogs, organizations, users } from '../../db/schema';
 import { parseReportRange } from '../reports/report.utils';
 
-export async function listAdminAuditLogs(query: AdminAuditLogQuery): Promise<AdminAuditLogResult> {
+const MAX_EXPORT_ROWS = 10_000;
+
+type AuditLogRow = {
+  log: typeof auditLogs.$inferSelect;
+  actorName: string | null;
+  actorEmail: string | null;
+  organizationName: string | null;
+  organizationSlug: string | null;
+};
+
+function buildConditions(query: AdminAuditLogQuery) {
   const conditions = [];
 
   if (query.action) {
@@ -45,7 +55,37 @@ export async function listAdminAuditLogs(query: AdminAuditLogQuery): Promise<Adm
     conditions.push(lt(auditLogs.createdAt, range.endExclusive));
   }
 
-  const where = conditions.length > 0 ? and(...conditions) : undefined;
+  return conditions.length > 0 ? and(...conditions) : undefined;
+}
+
+function toAuditLogEntry(row: AuditLogRow): AuditLogEntry {
+  return {
+    id: row.log.id,
+    action: row.log.action,
+    entityType: row.log.entityType,
+    entityId: row.log.entityId,
+    actor:
+      row.log.actorId && row.actorName && row.actorEmail
+        ? { id: row.log.actorId, name: row.actorName, email: row.actorEmail }
+        : null,
+    organization:
+      row.log.organizationId && row.organizationName && row.organizationSlug
+        ? {
+            id: row.log.organizationId,
+            name: row.organizationName,
+            slug: row.organizationSlug,
+          }
+        : null,
+    beforeData: row.log.beforeData,
+    afterData: row.log.afterData,
+    ip: row.log.ip,
+    userAgent: row.log.userAgent,
+    createdAt: row.log.createdAt.toISOString(),
+  };
+}
+
+export async function listAdminAuditLogs(query: AdminAuditLogQuery): Promise<AdminAuditLogResult> {
+  const where = buildConditions(query);
   const offset = (query.page - 1) * query.limit;
 
   const [rows, totalRows] = await Promise.all([
@@ -74,32 +114,8 @@ export async function listAdminAuditLogs(query: AdminAuditLogQuery): Promise<Adm
 
   const total = Number(totalRows[0]?.count ?? 0);
 
-  const items: AuditLogEntry[] = rows.map((row) => ({
-    id: row.log.id,
-    action: row.log.action,
-    entityType: row.log.entityType,
-    entityId: row.log.entityId,
-    actor:
-      row.log.actorId && row.actorName && row.actorEmail
-        ? { id: row.log.actorId, name: row.actorName, email: row.actorEmail }
-        : null,
-    organization:
-      row.log.organizationId && row.organizationName && row.organizationSlug
-        ? {
-            id: row.log.organizationId,
-            name: row.organizationName,
-            slug: row.organizationSlug,
-          }
-        : null,
-    beforeData: row.log.beforeData,
-    afterData: row.log.afterData,
-    ip: row.log.ip,
-    userAgent: row.log.userAgent,
-    createdAt: row.log.createdAt.toISOString(),
-  }));
-
   return {
-    items,
+    items: rows.map(toAuditLogEntry),
     meta: {
       page: query.page,
       limit: query.limit,
@@ -107,4 +123,25 @@ export async function listAdminAuditLogs(query: AdminAuditLogQuery): Promise<Adm
       totalPages: Math.ceil(total / query.limit),
     },
   };
+}
+
+export async function listAdminAuditLogsForExport(
+  query: AdminAuditLogQuery,
+): Promise<AuditLogEntry[]> {
+  const rows = await db
+    .select({
+      log: auditLogs,
+      actorName: users.name,
+      actorEmail: users.email,
+      organizationName: organizations.name,
+      organizationSlug: organizations.slug,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(auditLogs.actorId, users.id))
+    .leftJoin(organizations, eq(auditLogs.organizationId, organizations.id))
+    .where(buildConditions(query))
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(MAX_EXPORT_ROWS);
+
+  return rows.map(toAuditLogEntry);
 }

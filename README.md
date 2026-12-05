@@ -374,6 +374,7 @@ Bulk approve/reject memproses maksimal 50 registrasi per permintaan. Hanya regis
 | GET    | `/api/v1/events/:eventId/reports/participants`                         | Tersedia |
 | GET    | `/api/v1/events/:eventId/reports/participants/export?format=csv\|xlsx` | Tersedia |
 | GET    | `/api/v1/admin/audit-logs`                                             | Tersedia |
+| GET    | `/api/v1/admin/audit-logs/export?format=csv\|xlsx`                     | Tersedia |
 | GET    | `/api/v1/admin/reports/overview`                                       | Tersedia |
 | GET    | `/api/v1/admin/reports/export?format=csv\|xlsx`                        | Tersedia |
 
@@ -472,6 +473,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Duplikasi event                                | Selesai             |
 | Sertifikat event dan verifikasi publik         | Selesai             |
 | Pengumuman peserta via email                   | Selesai             |
+| Export audit log CSV/XLSX                      | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP

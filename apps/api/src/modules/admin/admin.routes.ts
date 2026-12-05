@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  adminAuditLogExportQuerySchema,
   adminAuditLogQuerySchema,
   adminDashboardQuerySchema,
   adminEventsQuerySchema,
@@ -16,6 +17,7 @@ import {
   organizationPermissionSchema,
 } from './admin.schemas';
 import { listAdminAuditLogs } from './audit.service';
+import { buildAdminAuditLogExport } from './audit-export.service';
 import {
   listAdminEvents,
   listAdminOrganizations,
@@ -132,6 +134,17 @@ adminRouter.get(
       data: { items: result.items },
       meta: result.meta,
     });
+  }),
+);
+
+adminRouter.get(
+  '/audit-logs/export',
+  asyncHandler(async (req, res) => {
+    const query = adminAuditLogExportQuerySchema.parse(req.query);
+    const file = await buildAdminAuditLogExport(query, query.format);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
+    res.send(file.buffer);
   }),
 );
 

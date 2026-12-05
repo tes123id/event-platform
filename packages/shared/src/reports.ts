@@ -276,6 +276,14 @@ export const adminAuditLogQuerySchema = paginationQuerySchema.extend({
 
 export type AdminAuditLogQuery = z.infer<typeof adminAuditLogQuerySchema>;
 
+export const adminAuditLogExportQuerySchema = adminAuditLogQuerySchema
+  .omit({ page: true, limit: true })
+  .extend({
+    format: z.enum(['csv', 'xlsx']).default('csv'),
+  });
+
+export type AdminAuditLogExportQuery = z.infer<typeof adminAuditLogExportQuerySchema>;
+
 export interface AuditLogEntry {
   id: string;
   action: string;
