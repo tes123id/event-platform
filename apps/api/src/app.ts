@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -41,6 +43,17 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser(env.COOKIE_SECRET));
+
+const uploadRoot = path.resolve(env.UPLOAD_DIR);
+mkdirSync(uploadRoot, { recursive: true });
+app.use(
+  '/uploads',
+  express.static(uploadRoot, {
+    index: false,
+    dotfiles: 'deny',
+    maxAge: '1h',
+  }),
+);
 
 app.use('/health', healthRouter);
 

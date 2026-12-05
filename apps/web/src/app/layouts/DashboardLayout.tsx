@@ -8,6 +8,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardList,
+  IdCard,
   LayoutDashboard,
   ListChecks,
   Megaphone,
@@ -129,6 +130,15 @@ export function DashboardLayout() {
         icon: ListChecks,
         end: true,
         activeTab: 'fields',
+      });
+    }
+    if (permissions.has(PERMISSION_KEYS.INVITATION_CARD_MANAGE)) {
+      settingsChildren.push({
+        label: 'Kartu undangan',
+        to: eventTabLink('invitation_cards'),
+        icon: IdCard,
+        end: true,
+        activeTab: 'invitation_cards',
       });
     }
     if (permissions.has(PERMISSION_KEYS.CERTIFICATE_MANAGE)) {

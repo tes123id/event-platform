@@ -46,6 +46,17 @@ Sidebar berubah mengikuti konteks:
 - Role yang masih dipakai anggota aktif atau undangan pending tidak dapat dihapus. Ubah role anggota atau cabut undangan terlebih dahulu.
 - Menghapus role tidak menghapus anggota; riwayat anggota dan undangan dilepas ke role Event Staff.
 
+### Kartu undangan peserta
+
+- Buka **Pengaturan → Kartu Undangan** pada event.
+- Pilih orientasi **Portrait** atau **Landscape**.
+- Unggah template PNG, JPG, atau WebP maksimal 5 MB. Area bawah kartu akan dipakai untuk panel data peserta, jadi sisakan ruang yang cukup pada desain.
+- Orientasi tersimpan otomatis saat dipilih.
+- Pada daftar **Kartu peserta**, klik **Buat kartu** untuk peserta confirmed yang QR-nya aktif.
+- Preview kartu menampilkan QR, nama peserta, nama event, tanggal event, lokasi, dan nomor registrasi secara otomatis.
+- Klik **Unduh PNG** untuk menyimpan kartu.
+- Peserta dengan QR belum terbit harus menerbitkan ulang QR terlebih dahulu dari halaman peserta.
+
 ### Pengumuman peserta
 
 - Buka **Pengaturan → Pengumuman** pada event.

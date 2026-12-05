@@ -10,6 +10,7 @@ import { publicCertificateRouter } from './modules/certificates/public-certifica
 import { eventRouter } from './modules/events/event.routes';
 import { organizationEventRouter } from './modules/events/organization-event.routes';
 import { publicEventRouter } from './modules/events/public-event.routes';
+import { invitationCardRouter } from './modules/invitation-cards/invitation-card.routes';
 import { invitationRouter } from './modules/organizations/invitation.routes';
 import { organizationRouter } from './modules/organizations/organization.routes';
 import { notificationRouter } from './modules/notifications/notification.routes';
@@ -46,6 +47,7 @@ apiRouter.use('/organizations/:orgId/events', organizationEventRouter);
 apiRouter.use('/invitations', invitationRouter);
 apiRouter.use('/events/:eventId/announcements', announcementRouter);
 apiRouter.use('/events/:eventId/certificates', certificateRouter);
+apiRouter.use('/events/:eventId/invitation-cards', invitationCardRouter);
 apiRouter.use('/events/:eventId/reports', eventReportRouter);
 apiRouter.use('/events', eventRouter);
 apiRouter.use('/events/:eventId', eventRegistrationRouter);

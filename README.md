@@ -141,9 +141,9 @@ pnpm db:seed
 
 Seed membuat:
 
-- 26 permission.
+- 27 permission.
 - 5 role sistem: `super_admin`, `org_owner`, `org_manager`, `event_staff`, `checkin_operator`, plus role kustom per organisasi.
-- 55 role-permission mapping.
+- 57 role-permission mapping.
 - 6 kategori event.
 - Super admin dari `SUPER_ADMIN_EMAIL` dan `SUPER_ADMIN_PASSWORD`.
 
@@ -208,7 +208,7 @@ cp .env.production.example .env.production
 docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 ```
 
-Web dijalankan oleh Node SSR server yang menyajikan aset, proxy API, dan menginjeksi meta/JSON-LD event publik. API menjalankan migration saat start. Seed pertama:
+Web dijalankan oleh Node SSR server yang menyajikan aset, proxy API, dan menginjeksi meta/JSON-LD event publik. API menjalankan migration saat start. Jalankan seed setelah deploy (idempotent) agar permission, role sistem, dan kategori terbaru tersedia:
 
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml exec api node dist/db/seed.js
@@ -355,12 +355,20 @@ Sertifikat menyimpan snapshot nama peserta, event, organisasi, dan penanda tanga
 
 ### Pengumuman event
 
-| Method | Endpoint                                | Status   |
-| ------ | --------------------------------------- | -------- |
-| GET    | `/api/v1/events/:eventId/announcements` | Tersedia |
-| POST   | `/api/v1/events/:eventId/announcements` | Tersedia |
+| Method | Endpoint                                                   | Status   |
+| ------ | ---------------------------------------------------------- | -------- |
+| GET    | `/api/v1/events/:eventId/announcements`                    | Tersedia |
+| POST   | `/api/v1/events/:eventId/announcements`                    | Tersedia |
+| GET    | `/api/v1/events/:eventId/invitation-cards`                 | Tersedia |
+| GET    | `/api/v1/events/:eventId/invitation-cards/settings`        | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/invitation-cards/settings`        | Tersedia |
+| POST   | `/api/v1/events/:eventId/invitation-cards/template`        | Tersedia |
+| DELETE | `/api/v1/events/:eventId/invitation-cards/template`        | Tersedia |
+| GET    | `/api/v1/events/:eventId/invitation-cards/:registrationId` | Tersedia |
 
 Pengumuman dapat dikirim melalui email dan/atau WhatsApp kepada peserta confirmed, pending, atau yang sudah check-in. Maksimal 200 penerima per pengiriman. Channel WhatsApp memerlukan integrasi Notif System yang aktif.
+
+Kartu undangan memakai template gambar portrait/landscape yang diunggah ke `UPLOAD_DIR/invitation-templates`. QR peserta, nama peserta, nama event, tanggal, dan lokasi ditempatkan otomatis, lalu kartu dapat diunduh sebagai PNG.
 
 ### Participants, registrations, import, dan QR
 
@@ -534,6 +542,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Perubahan password dan keamanan akun           | Selesai             |
 | Notifikasi WhatsApp transaksional + pengumuman | Selesai             |
 | Branding platform: nama, logo, dan favicon     | Selesai             |
+| Kartu undangan peserta dengan QR otomatis      | Selesai             |
 
 ## Belum termasuk MVP
 

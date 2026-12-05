@@ -2764,6 +2764,7 @@ components:
         - attendance.manual
         - attendance.correct
         - certificate.manage
+        - invitation_card.manage
         - announcement.manage
         - report.view
         - report.export

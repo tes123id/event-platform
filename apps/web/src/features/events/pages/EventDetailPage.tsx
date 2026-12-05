@@ -9,6 +9,7 @@ import {
   Copy,
   ExternalLink,
   Eye,
+  IdCard,
   ListChecks,
   LoaderCircle,
   MapPin,
@@ -29,6 +30,7 @@ import { apiFetch, ApiError } from '../../../lib/api';
 import { AttendancePanel } from '../components/AttendancePanel';
 import { AnnouncementManager } from '../components/AnnouncementManager';
 import { CertificateManager } from '../components/CertificateManager';
+import { InvitationCardManager } from '../components/InvitationCardManager';
 import { CustomFieldManager } from '../components/CustomFieldManager';
 import { ParticipantManager } from '../components/ParticipantManager';
 import { SessionManager } from '../components/SessionManager';
@@ -49,6 +51,7 @@ type EventTab =
   | 'staff'
   | 'fields'
   | 'certificates'
+  | 'invitation_cards'
   | 'announcements';
 
 const tabLabels: Record<EventTab, string> = {
@@ -59,6 +62,7 @@ const tabLabels: Record<EventTab, string> = {
   staff: 'Staff',
   fields: 'Custom field',
   certificates: 'Sertifikat',
+  invitation_cards: 'Kartu Undangan',
   announcements: 'Pengumuman',
 };
 
@@ -75,6 +79,7 @@ export function EventDetailPage() {
     paramTab === 'staff' ||
     paramTab === 'fields' ||
     paramTab === 'certificates' ||
+    paramTab === 'invitation_cards' ||
     paramTab === 'announcements' ||
     paramTab === 'overview'
       ? paramTab
@@ -210,6 +215,9 @@ export function EventDetailPage() {
   const canManageStaff = event.permissions.includes(PERMISSION_KEYS.STAFF_MANAGE);
   const canManageFields = event.permissions.includes(PERMISSION_KEYS.CUSTOM_FIELD_MANAGE);
   const canManageCertificates = event.permissions.includes(PERMISSION_KEYS.CERTIFICATE_MANAGE);
+  const canManageInvitationCards = event.permissions.includes(
+    PERMISSION_KEYS.INVITATION_CARD_MANAGE,
+  );
   const canManageAnnouncements = event.permissions.includes(PERMISSION_KEYS.ANNOUNCEMENT_MANAGE);
   const canDuplicate = event.permissions.includes(PERMISSION_KEYS.EVENT_CREATE);
   const busy =
@@ -234,6 +242,9 @@ export function EventDetailPage() {
       : []),
     ...(canManageCertificates
       ? [{ id: 'certificates' as const, label: 'Sertifikat', icon: Award }]
+      : []),
+    ...(canManageInvitationCards
+      ? [{ id: 'invitation_cards' as const, label: 'Kartu Undangan', icon: IdCard }]
       : []),
     ...(canManageAnnouncements
       ? [{ id: 'announcements' as const, label: 'Pengumuman', icon: Megaphone }]
@@ -488,6 +499,10 @@ export function EventDetailPage() {
 
       {activeTab === 'certificates' && canManageCertificates ? (
         <CertificateManager event={event} />
+      ) : null}
+
+      {activeTab === 'invitation_cards' && canManageInvitationCards ? (
+        <InvitationCardManager event={event} />
       ) : null}
 
       {activeTab === 'announcements' && canManageAnnouncements ? (

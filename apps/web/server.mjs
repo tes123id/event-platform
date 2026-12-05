@@ -359,7 +359,12 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', appOrigin);
   const pathname = decodeURIComponent(url.pathname);
 
-  if (pathname.startsWith('/api/') || pathname === '/health' || pathname.startsWith('/health/')) {
+  if (
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/uploads/') ||
+    pathname === '/health' ||
+    pathname.startsWith('/health/')
+  ) {
     await proxyRequest(req, res);
     return;
   }

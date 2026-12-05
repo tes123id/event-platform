@@ -6,6 +6,7 @@ export * from './branding';
 export * from './certificates';
 export * from './constants';
 export * from './events';
+export * from './invitation-cards';
 export * from './exports';
 export * from './notifications';
 export * from './organizations';
