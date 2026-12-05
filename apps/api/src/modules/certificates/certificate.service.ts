@@ -23,6 +23,7 @@ import { ConflictError, NotFoundError } from '../../lib/app-error';
 import { generateOpaqueToken } from '../../lib/crypto';
 import { logger } from '../../lib/logger';
 import { sendCertificateIssuedEmail } from '../../lib/mailer';
+import { certificateWhatsAppMessage, sendWhatsAppMessage } from '../../lib/whatsapp';
 import {
   eventAuditValues,
   ensureOrganizationActive,
@@ -195,6 +196,7 @@ export async function getCertificateDashboard(access: EventAccess): Promise<Cert
         registrationId: registration.id,
         participantName: participant.name,
         participantEmail: participant.email,
+        participantPhone: participant.phone,
         registrationNumber: registration.registrationNumber,
         attendedSessions: attended.size,
         requiredSessions: requiredSessionIds.length,
@@ -296,15 +298,29 @@ export async function issueCertificates(
 
       issued += 1;
 
-      if (candidate.participantEmail) {
-        await sendCertificateIssuedEmail({
-          to: candidate.participantEmail,
-          participantName: candidate.participantName,
-          eventName: access.event.name,
-          certificateTitle: settings.title,
-          certificateUrl: `${env.APP_URL}/certificates/${code}`,
-        });
-      }
+      const certificateUrl = `${env.APP_URL}/certificates/${code}`;
+      await Promise.all([
+        candidate.participantEmail
+          ? sendCertificateIssuedEmail({
+              to: candidate.participantEmail,
+              participantName: candidate.participantName,
+              eventName: access.event.name,
+              certificateTitle: settings.title,
+              certificateUrl,
+            })
+          : Promise.resolve(false),
+        candidate.participantPhone
+          ? sendWhatsAppMessage({
+              to: candidate.participantPhone,
+              message: certificateWhatsAppMessage({
+                participantName: candidate.participantName,
+                eventName: access.event.name,
+                certificateTitle: settings.title,
+                certificateUrl,
+              }),
+            })
+          : Promise.resolve(false),
+      ]);
     } catch (error) {
       if (isUniqueViolation(error)) {
         skipped += 1;

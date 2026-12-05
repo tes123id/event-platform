@@ -51,9 +51,10 @@ Sidebar berubah mengikuti konteks:
 - Buka **Pengaturan → Pengumuman** pada event.
 - Pilih audiens: peserta confirmed, pending, atau yang sudah check-in.
 - Untuk audiens check-in, pilih sesi tertentu atau semua sesi.
+- Pilih channel **Email** dan/atau **WhatsApp**. WhatsApp hanya tersedia jika integrasi Notif System aktif.
 - Isi subjek dan pesan, lalu konfirmasi pengiriman.
-- Pengumuman dikirim melalui email; maksimal 200 penerima per pengiriman.
-- Riwayat pengumuman beserta jumlah terkirim/gagal tersedia di halaman yang sama.
+- Pengumuman dikirim melalui channel yang dipilih; maksimal 200 penerima per pengiriman.
+- Riwayat pengumuman beserta channel dan jumlah pengiriman berhasil/gagal tersedia di halaman yang sama.
 
 ### Sertifikat event
 
@@ -64,11 +65,19 @@ Sidebar berubah mengikuti konteks:
 - Sertifikat dapat dicabut dengan alasan; halaman publik akan menampilkan status dicabut.
 - Peserta menerima tautan sertifikat melalui email jika alamat email tersedia.
 
+### Notifikasi WhatsApp
+
+- Peserta menerima WhatsApp otomatis untuk perubahan status registrasi (pending, confirmed, waitlisted, rejected, cancelled), tiket digital, dan sertifikat yang diterbitkan jika nomor telepon tersedia.
+- Nomor lokal seperti `0812...` otomatis dinormalisasi memakai kode negara default `62`; nomor internasional dapat ditulis dengan awalan `+`.
+- WhatsApp hanya aktif jika `NOTIF_API_URL` dan `NOTIF_API_KEY` diatur di server serta Super Admin mengaktifkan **System settings → Notifikasi WhatsApp aktif**.
+- Jika integrasi tidak aktif, pengiriman WhatsApp dilewati tanpa menggagalkan registrasi atau perubahan status.
+- Pengumuman event dapat dikirim ke WhatsApp melalui pilihan channel saat membuat pengumuman.
+
 ### Email transaksional
 
 - Undangan anggota dikirim ke email tujuan jika SMTP dikonfigurasi.
 - Tautan undangan tetap ditampilkan sekali di aplikasi untuk dibagikan manual.
-- Peserta menerima email saat registrasi publik dibuat, saat registrasi disetujui/ditolak/dibatalkan, dan saat tiket diterbitkan ulang.
+- Peserta menerima email dan/atau WhatsApp saat registrasi publik dibuat, saat registrasi disetujui/ditolak/dibatalkan, dan saat tiket diterbitkan ulang.
 - Jika SMTP belum aktif, email tidak dikirim; tautan undangan dan tiket tetap tersedia di aplikasi.
 
 ### Notifikasi in-app

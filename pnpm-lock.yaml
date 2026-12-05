@@ -202,6 +202,9 @@ importers:
       '@node-rs/argon2':
         specifier: ^2.2.2
         version: 2.2.2
+      '@tes123id/notif-sdk':
+        specifier: file:vendor/tes123id-notif-sdk-1.0.0.tgz
+        version: file:apps/api/vendor/tes123id-notif-sdk-1.0.0.tgz
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
@@ -1514,6 +1517,11 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  '@tes123id/notif-sdk@file:apps/api/vendor/tes123id-notif-sdk-1.0.0.tgz':
+    resolution: {integrity: sha512-jcPQ62wBjtw9y16kf7LZ2Y8/DpPAllpTN7fuHIL89Y9xRGSw5r0CpHTuX936dQ5rX03RkxQ1/BBqQE5aJVpe8g==, tarball: file:apps/api/vendor/tes123id-notif-sdk-1.0.0.tgz}
+    version: 1.0.0
+    engines: {node: '>=18'}
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -4699,6 +4707,8 @@ snapshots:
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.3
+
+  '@tes123id/notif-sdk@file:apps/api/vendor/tes123id-notif-sdk-1.0.0.tgz': {}
 
   '@types/babel__core@7.20.5':
     dependencies:

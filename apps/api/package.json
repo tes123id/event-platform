@@ -19,6 +19,7 @@
   "dependencies": {
     "@event-platform/shared": "workspace:*",
     "@node-rs/argon2": "^2.2.2",
+    "@tes123id/notif-sdk": "file:vendor/tes123id-notif-sdk-1.0.0.tgz",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "csv-parse": "^7.0.3",

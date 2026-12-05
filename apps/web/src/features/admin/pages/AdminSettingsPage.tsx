@@ -1,6 +1,6 @@
 import type { PlatformSettings } from '@event-platform/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LoaderCircle, Save, Settings2 } from 'lucide-react';
+import { LoaderCircle, MessageCircle, Save, Settings2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -55,6 +55,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const [supportEmail, setSupportEmail] = useState(settings.supportEmail);
   const [timezone, setTimezone] = useState(settings.defaultEventTimezone);
   const [registrationEnabled, setRegistrationEnabled] = useState(settings.registrationEnabled);
+  const [whatsappEnabled, setWhatsappEnabled] = useState(settings.whatsappEnabled);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +90,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
       supportEmail: supportEmail.trim(),
       defaultEventTimezone: timezone,
       registrationEnabled,
+      whatsappEnabled,
     });
   }
 
@@ -139,6 +141,26 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
               </span>
               <span className="mt-0.5 block text-xs leading-5 text-slate-500">
                 Flag operasional untuk menutup registrasi publik saat maintenance.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={whatsappEnabled}
+              onChange={(event) => setWhatsappEnabled(event.target.checked)}
+              className="mt-0.5 size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+            />
+            <span className="flex items-start gap-2">
+              <MessageCircle className="mt-0.5 size-4 text-emerald-600" aria-hidden="true" />
+              <span>
+                <span className="block text-sm font-medium text-slate-900">
+                  Notifikasi WhatsApp aktif
+                </span>
+                <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+                  Kirim notifikasi transaksional dan pengumuman WhatsApp jika integrasi Notif System
+                  dikonfigurasi di server.
+                </span>
               </span>
             </span>
           </label>

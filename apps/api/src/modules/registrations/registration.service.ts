@@ -27,6 +27,7 @@ import {
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
 import { logger } from '../../lib/logger';
 import { sendRegistrationStatusEmail } from '../../lib/mailer';
+import { registrationWhatsAppMessage, sendWhatsAppMessage } from '../../lib/whatsapp';
 import { ensureEventWritable, eventAuditValues, type EventAccess } from '../events/event.service';
 import { generateQrPayload, getActiveTicketUrl, getRegistrationQr } from './qr.service';
 
@@ -115,14 +116,13 @@ async function notifyRegistrationStatus(
   access: EventAccess,
   detail: RegistrationDetail,
 ): Promise<void> {
-  if (!detail.participantEmail) {
+  if (!detail.participantEmail && !detail.participantPhone) {
     return;
   }
 
   const ticketUrl = detail.status === 'confirmed' ? await getActiveTicketUrl(detail.id) : null;
-
-  await sendRegistrationStatusEmail({
-    to: detail.participantEmail,
+  const reason = detail.rejectionReason ?? detail.cancelReason;
+  const whatsappMessage = registrationWhatsAppMessage({
     participantName: detail.participantName,
     eventName: access.event.name,
     eventStartsAt: access.event.startsAt,
@@ -130,8 +130,27 @@ async function notifyRegistrationStatus(
     registrationNumber: detail.registrationNumber,
     status: detail.status,
     ticketUrl,
-    reason: detail.rejectionReason ?? detail.cancelReason,
+    reason,
   });
+
+  await Promise.all([
+    detail.participantEmail
+      ? sendRegistrationStatusEmail({
+          to: detail.participantEmail,
+          participantName: detail.participantName,
+          eventName: access.event.name,
+          eventStartsAt: access.event.startsAt,
+          timezone: access.event.timezone,
+          registrationNumber: detail.registrationNumber,
+          status: detail.status,
+          ticketUrl,
+          reason,
+        })
+      : Promise.resolve(false),
+    detail.participantPhone
+      ? sendWhatsAppMessage({ to: detail.participantPhone, message: whatsappMessage })
+      : Promise.resolve(false),
+  ]);
 }
 
 async function promoteWaitlistedRegistration(

@@ -96,6 +96,26 @@ VITE_TURNSTILE_SITE_KEY=
 
 Jika kedua nilai kosong, captcha tidak ditampilkan dan registrasi tetap berjalan normal.
 
+Notifikasi WhatsApp memakai `@tes123id/notif-sdk` dan Notif System:
+
+```env
+NOTIF_API_URL=https://notif.example.com
+NOTIF_API_KEY=ns_xxxxxxxx
+# Opsional; SDK memilih session WHATSAPP yang CONNECTED.
+NOTIF_SESSION_ID=
+WHATSAPP_DEFAULT_COUNTRY_CODE=62
+```
+
+Jika `NOTIF_API_URL` atau `NOTIF_API_KEY` kosong, notifikasi WhatsApp otomatis dilewati tanpa mengganggu email atau alur registrasi. Super Admin juga dapat menonaktifkannya dari **System settings**.
+
+SDK `@tes123id/notif-sdk@1.0.0` disimpan sebagai tarball di `apps/api/vendor/` agar build CI dan Docker tidak memerlukan token GitHub Packages. Untuk upgrade, unduh tarball versi baru dari GitHub Packages, ganti file di folder tersebut, lalu perbarui dependency:
+
+```bash
+pnpm --dir apps/api add file:vendor/tes123id-notif-sdk-<versi>.tgz
+```
+
+Jangan pernah menaruh `NOTIF_API_KEY` di frontend.
+
 ### 3. Database
 
 Dengan PostgreSQL lokal:
@@ -340,7 +360,7 @@ Sertifikat menyimpan snapshot nama peserta, event, organisasi, dan penanda tanga
 | GET    | `/api/v1/events/:eventId/announcements` | Tersedia |
 | POST   | `/api/v1/events/:eventId/announcements` | Tersedia |
 
-Pengumuman dikirim melalui email kepada peserta confirmed, pending, atau yang sudah check-in. Maksimal 200 penerima per pengiriman.
+Pengumuman dapat dikirim melalui email dan/atau WhatsApp kepada peserta confirmed, pending, atau yang sudah check-in. Maksimal 200 penerima per pengiriman. Channel WhatsApp memerlukan integrasi Notif System yang aktif.
 
 ### Participants, registrations, import, dan QR
 
@@ -509,10 +529,10 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | 2FA Super Admin dengan recovery codes          | Selesai             |
 | SSR meta dan konten publik + sitemap           | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
+| Notifikasi WhatsApp transaksional + pengumuman | Selesai             |
 
 ## Belum termasuk MVP
 
-- Notifikasi WhatsApp otomatis dan preferensi notifikasi.
 - Pembayaran dan ticketing berbayar (di luar scope PRD MVP).
 - External penetration test dan WAF/anti-bot.
 - Multi-instance rate limit store (Redis) dan object storage S3 untuk upload production.

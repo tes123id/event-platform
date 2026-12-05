@@ -1,5 +1,10 @@
-import type { AuthUser, EventAnnouncement, EventAnnouncementRequest } from '@event-platform/shared';
-import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import type {
+  AnnouncementChannel,
+  AuthUser,
+  EventAnnouncement,
+  EventAnnouncementRequest,
+} from '@event-platform/shared';
+import { and, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
 import {
@@ -13,6 +18,12 @@ import {
 } from '../../db/schema';
 import { AppError } from '../../lib/app-error';
 import { sendEventAnnouncementEmail } from '../../lib/mailer';
+import {
+  announcementWhatsAppMessage,
+  isWhatsAppEnabled,
+  normalizeWhatsAppTarget,
+  sendWhatsAppBulk,
+} from '../../lib/whatsapp';
 import {
   ensureOrganizationActive,
   eventAuditValues,
@@ -33,6 +44,7 @@ function toEventAnnouncement(
     message: row.message,
     audience: row.audience,
     sessionId: row.sessionId,
+    channels: row.channels as AnnouncementChannel[],
     recipientCount: row.recipientCount,
     sentCount: row.sentCount,
     failedCount: row.failedCount,
@@ -71,6 +83,16 @@ export async function sendEventAnnouncement(
     );
   }
 
+  const channels = new Set<AnnouncementChannel>(input.channels);
+
+  if (channels.has('whatsapp') && !(await isWhatsAppEnabled())) {
+    throw new AppError(
+      409,
+      'WHATSAPP_NOT_AVAILABLE',
+      'Notifikasi WhatsApp belum dikonfigurasi atau dinonaktifkan oleh admin platform.',
+    );
+  }
+
   if (input.audience === 'checked_in' && input.sessionId) {
     const sessionRows = await db
       .select({ id: eventSessions.id })
@@ -87,8 +109,10 @@ export async function sendEventAnnouncement(
     input.audience === 'checked_in'
       ? await db
           .selectDistinct({
+            participantId: participants.id,
             name: participants.name,
             email: participants.email,
+            phone: participants.phone,
           })
           .from(registrations)
           .innerJoin(participants, eq(registrations.participantId, participants.id))
@@ -100,14 +124,16 @@ export async function sendEventAnnouncement(
               eq(registrations.status, 'confirmed'),
               eq(eventSessions.eventId, access.event.id),
               isNull(attendances.revokedAt),
-              isNotNull(participants.email),
+              or(isNotNull(participants.email), isNotNull(participants.phone))!,
               input.sessionId ? eq(attendances.sessionId, input.sessionId) : undefined,
             ),
           )
       : await db
           .selectDistinct({
+            participantId: participants.id,
             name: participants.name,
             email: participants.email,
+            phone: participants.phone,
           })
           .from(registrations)
           .innerJoin(participants, eq(registrations.participantId, participants.id))
@@ -118,27 +144,40 @@ export async function sendEventAnnouncement(
                 registrations.status,
                 input.audience === 'pending' ? ['pending'] : ['confirmed'],
               ),
-              isNotNull(participants.email),
+              or(isNotNull(participants.email), isNotNull(participants.phone))!,
             ),
           );
 
-  const recipients = [
-    ...new Map(
-      recipientRows
-        .filter((row): row is { name: string; email: string } => Boolean(row.email))
-        .map((row) => [row.email.toLowerCase(), row]),
-    ).values(),
-  ];
+  const emailRecipients = new Map<string, { name: string; email: string }>();
+  const whatsappRecipients = new Map<string, { name: string; target: string }>();
+  const recipientIds = new Set<string>();
 
-  if (recipients.length === 0) {
+  for (const row of recipientRows) {
+    const email = row.email?.trim().toLowerCase();
+    const whatsappTarget = normalizeWhatsAppTarget(row.phone);
+
+    if (channels.has('email') && email) {
+      emailRecipients.set(email, { name: row.name, email });
+      recipientIds.add(row.participantId);
+    }
+
+    if (channels.has('whatsapp') && whatsappTarget) {
+      whatsappRecipients.set(whatsappTarget, { name: row.name, target: whatsappTarget });
+      recipientIds.add(row.participantId);
+    }
+  }
+
+  const recipientCount = recipientIds.size;
+
+  if (recipientCount === 0) {
     throw new AppError(
       422,
       'NO_RECIPIENTS',
-      'Tidak ada peserta dengan email yang sesuai dengan audiens tersebut.',
+      'Tidak ada peserta dengan kontak yang sesuai dengan channel dan audiens tersebut.',
     );
   }
 
-  if (recipients.length > MAX_ANNOUNCEMENT_RECIPIENTS) {
+  if (recipientCount > MAX_ANNOUNCEMENT_RECIPIENTS) {
     throw new AppError(
       422,
       'ANNOUNCEMENT_TOO_LARGE',
@@ -154,7 +193,8 @@ export async function sendEventAnnouncement(
       subject: input.subject,
       message: input.message,
       audience: input.audience,
-      recipientCount: recipients.length,
+      channels: input.channels,
+      recipientCount,
       createdBy: actor.id,
     })
     .returning();
@@ -167,7 +207,7 @@ export async function sendEventAnnouncement(
   let sentCount = 0;
   let failedCount = 0;
 
-  for (const recipient of recipients) {
+  for (const recipient of emailRecipients.values()) {
     const sent = await sendEventAnnouncementEmail({
       to: recipient.email,
       participantName: recipient.name,
@@ -182,6 +222,24 @@ export async function sendEventAnnouncement(
       failedCount += 1;
     }
   }
+
+  const whatsappResult =
+    channels.has('whatsapp') && whatsappRecipients.size > 0
+      ? await sendWhatsAppBulk(
+          [...whatsappRecipients.values()].map((recipient) => ({
+            to: recipient.target,
+            message: announcementWhatsAppMessage({
+              participantName: recipient.name,
+              eventName: access.event.name,
+              subject: input.subject,
+              message: input.message,
+            }),
+          })),
+        )
+      : { sent: 0, failed: 0, skipped: 0 };
+
+  sentCount += whatsappResult.sent;
+  failedCount += whatsappResult.failed + whatsappResult.skipped;
 
   const updatedRows = await db
     .update(eventAnnouncements)
@@ -201,7 +259,8 @@ export async function sendEventAnnouncement(
         subject: input.subject,
         audience: input.audience,
         sessionId: input.sessionId ?? null,
-        recipientCount: recipients.length,
+        channels: input.channels,
+        recipientCount,
         sentCount,
         failedCount,
       },

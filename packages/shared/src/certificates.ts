@@ -34,6 +34,7 @@ export const certificateCandidateSchema = z.object({
   registrationId: z.string(),
   participantName: z.string(),
   participantEmail: z.string().nullable(),
+  participantPhone: z.string().nullable(),
   registrationNumber: z.string(),
   attendedSessions: z.number().int().nonnegative(),
   requiredSessions: z.number().int().nonnegative(),

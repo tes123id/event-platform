@@ -146,6 +146,7 @@ describe('event announcements', () => {
     expect(response.body.data.announcement).toMatchObject({
       subject: 'Informasi check-in',
       audience: 'confirmed',
+      channels: ['email'],
       recipientCount: 2,
     });
     expect(
@@ -186,6 +187,18 @@ describe('event announcements', () => {
 
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe('NO_RECIPIENTS');
+  });
+
+  it('rejects WhatsApp when the integration is not configured', async () => {
+    const response = await ownerAgent.post(`/api/v1/events/${eventId}/announcements`).send({
+      subject: 'Pengumuman WhatsApp',
+      message: 'Pesan ini membutuhkan integrasi WhatsApp.',
+      audience: 'confirmed',
+      channels: ['whatsapp'],
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('WHATSAPP_NOT_AVAILABLE');
   });
 
   it('returns announcement history with delivery counts', async () => {

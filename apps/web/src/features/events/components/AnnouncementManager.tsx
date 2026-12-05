@@ -1,6 +1,11 @@
-import type { AnnouncementAudience, EventAnnouncement, EventDetail } from '@event-platform/shared';
+import type {
+  AnnouncementAudience,
+  AnnouncementChannel,
+  EventAnnouncement,
+  EventDetail,
+} from '@event-platform/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LoaderCircle, Mail, Megaphone, RefreshCw, Send } from 'lucide-react';
+import { LoaderCircle, Mail, Megaphone, MessageCircle, RefreshCw, Send } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -22,6 +27,11 @@ const audienceLabels: Record<AnnouncementAudience, string> = {
   checked_in: 'Peserta yang sudah check-in',
 };
 
+const channelLabels: Record<AnnouncementChannel, string> = {
+  email: 'Email',
+  whatsapp: 'WhatsApp',
+};
+
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat('id-ID', {
     day: '2-digit',
@@ -38,6 +48,7 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
   const [sessionId, setSessionId] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [channels, setChannels] = useState<AnnouncementChannel[]>(['email']);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -62,6 +73,7 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
             message: message.trim(),
             audience,
             sessionId: audience === 'checked_in' && sessionId ? sessionId : null,
+            channels,
           }),
         },
       );
@@ -72,7 +84,7 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
       setSubject('');
       setMessage('');
       setNotice(
-        `Pengumuman dikirim ke ${announcement.recipientCount} penerima: ${announcement.sentCount} terkirim, ${announcement.failedCount} gagal.`,
+        `Pengumuman diproses untuk ${announcement.recipientCount} penerima: ${announcement.sentCount} pengiriman berhasil, ${announcement.failedCount} gagal.`,
       );
       void queryClient.invalidateQueries({
         queryKey: ['event', event.id, 'announcements'],
@@ -81,13 +93,22 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
   });
 
   const activeSessions = event.sessions.filter((session) => session.status !== 'archived');
-  const formValid = subject.trim().length >= 3 && message.trim().length >= 10;
+  const formValid =
+    subject.trim().length >= 3 && message.trim().length >= 10 && channels.length > 0;
   const sendError =
     sendMutation.error instanceof ApiError
       ? sendMutation.error.message
       : sendMutation.error
         ? 'Gagal mengirim pengumuman.'
         : null;
+
+  function toggleChannel(channel: AnnouncementChannel) {
+    setChannels((current) =>
+      current.includes(channel)
+        ? current.filter((item) => item !== channel)
+        : [...current, channel],
+    );
+  }
 
   function submit(eventForm: FormEvent<HTMLFormElement>) {
     eventForm.preventDefault();
@@ -115,8 +136,8 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
           <div>
             <h2 className="text-base font-semibold text-slate-900">Kirim pengumuman</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Kirim email kepada peserta terpilih. Maksimal 200 penerima per pengiriman dan hanya
-              peserta dengan alamat email yang dihubungi.
+              Kirim email dan/atau WhatsApp kepada peserta terpilih. Maksimal 200 penerima per
+              pengiriman; hanya peserta dengan kontak pada channel yang dipilih yang dihubungi.
             </p>
           </div>
         </div>
@@ -161,6 +182,35 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
           ) : (
             <div className="hidden lg:block" />
           )}
+
+          <div className="lg:col-span-2">
+            <span className="block text-sm font-medium text-slate-700">Channel pengiriman</span>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(['email', 'whatsapp'] as AnnouncementChannel[]).map((channel) => (
+                <label
+                  key={channel}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
+                    channels.includes(channel)
+                      ? 'border-brand-200 bg-brand-50 text-brand-800'
+                      : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={channels.includes(channel)}
+                    onChange={() => toggleChannel(channel)}
+                    className="size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                  />
+                  {channel === 'email' ? (
+                    <Mail className="size-4" aria-hidden="true" />
+                  ) : (
+                    <MessageCircle className="size-4" aria-hidden="true" />
+                  )}
+                  {channelLabels[channel]}
+                </label>
+              ))}
+            </div>
+          </div>
 
           <div className="lg:col-span-2">
             <Input
@@ -238,6 +288,7 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
                   <th className="px-4 py-3 font-medium">Tanggal</th>
                   <th className="px-4 py-3 font-medium">Subjek</th>
                   <th className="px-4 py-3 font-medium">Audiens</th>
+                  <th className="px-4 py-3 font-medium">Channel</th>
                   <th className="px-4 py-3 font-medium">Penerima</th>
                   <th className="px-4 py-3 font-medium">Terkirim</th>
                   <th className="px-4 py-3 font-medium">Gagal</th>
@@ -257,6 +308,15 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
                       {audienceLabels[announcement.audience]}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {announcement.channels.map((channel) => (
+                          <Badge key={channel} variant="neutral">
+                            {channelLabels[channel]}
+                          </Badge>
+                        ))}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
                       {announcement.recipientCount}
@@ -285,7 +345,11 @@ export function AnnouncementManager({ event }: AnnouncementManagerProps) {
       <ConfirmDialog
         open={confirmOpen}
         title="Kirim pengumuman?"
-        description={`Pengumuman akan dikirim melalui email kepada ${audienceLabels[audience].toLowerCase()}. Pastikan subjek dan pesan sudah benar.`}
+        description={`Pengumuman akan dikirim melalui ${channels
+          .map((channel) => channelLabels[channel])
+          .join(
+            ' dan ',
+          )} kepada ${audienceLabels[audience].toLowerCase()}. Pastikan subjek dan pesan sudah benar.`}
         confirmLabel="Kirim"
         busy={sendMutation.isPending}
         error={sendError}

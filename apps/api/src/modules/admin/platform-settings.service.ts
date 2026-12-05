@@ -9,6 +9,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   supportEmail: 'support@eventplatform.id',
   defaultEventTimezone: 'Asia/Jakarta',
   registrationEnabled: true,
+  whatsappEnabled: true,
 };
 
 const settingKeys = {
@@ -16,6 +17,7 @@ const settingKeys = {
   supportEmail: 'support_email',
   defaultEventTimezone: 'default_event_timezone',
   registrationEnabled: 'registration_enabled',
+  whatsappEnabled: 'whatsapp_enabled',
 } as const;
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {
@@ -43,6 +45,10 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       typeof byKey.get(settingKeys.registrationEnabled) === 'boolean'
         ? (byKey.get(settingKeys.registrationEnabled) as boolean)
         : DEFAULT_PLATFORM_SETTINGS.registrationEnabled,
+    whatsappEnabled:
+      typeof byKey.get(settingKeys.whatsappEnabled) === 'boolean'
+        ? (byKey.get(settingKeys.whatsappEnabled) as boolean)
+        : DEFAULT_PLATFORM_SETTINGS.whatsappEnabled,
   };
 }
 
@@ -57,6 +63,7 @@ export async function updatePlatformSettings(
     { key: settingKeys.supportEmail, value: input.supportEmail },
     { key: settingKeys.defaultEventTimezone, value: input.defaultEventTimezone },
     { key: settingKeys.registrationEnabled, value: input.registrationEnabled },
+    { key: settingKeys.whatsappEnabled, value: input.whatsappEnabled },
   ];
 
   await db.transaction(async (tx) => {

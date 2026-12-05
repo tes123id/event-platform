@@ -1,3 +1,4 @@
+import type { AnnouncementChannel } from '@event-platform/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -245,6 +246,10 @@ export const eventAnnouncements = pgTable(
     subject: text('subject').notNull(),
     message: text('message').notNull(),
     audience: announcementAudienceEnum('audience').notNull(),
+    channels: jsonb('channels')
+      .$type<AnnouncementChannel[]>()
+      .notNull()
+      .default(sql`'["email"]'::jsonb`),
     recipientCount: integer('recipient_count').notNull().default(0),
     sentCount: integer('sent_count').notNull().default(0),
     failedCount: integer('failed_count').notNull().default(0),

@@ -4781,7 +4781,8 @@ components:
           $ref: '#/components/schemas/PaginationMeta'
     PlatformSettings:
       type: object
-      required: [platformName, supportEmail, defaultEventTimezone, registrationEnabled]
+      required:
+        [platformName, supportEmail, defaultEventTimezone, registrationEnabled, whatsappEnabled]
       properties:
         platformName:
           type: string
@@ -4792,6 +4793,9 @@ components:
           type: string
         registrationEnabled:
           type: boolean
+        whatsappEnabled:
+          type: boolean
+          description: Flag platform untuk notifikasi WhatsApp; integrasi tetap memerlukan konfigurasi server.
     AdminDashboard:
       type: object
       required:

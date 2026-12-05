@@ -29,6 +29,22 @@ const envSchema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
   TURNSTILE_SECRET_KEY: z.string().optional(),
+  NOTIF_API_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().url().optional(),
+  ),
+  NOTIF_API_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  NOTIF_SESSION_ID: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  WHATSAPP_DEFAULT_COUNTRY_CODE: z
+    .string()
+    .regex(/^\d{1,4}$/)
+    .default('62'),
 });
 
 const parsed = envSchema.safeParse(process.env);

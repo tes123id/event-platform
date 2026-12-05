@@ -63,6 +63,7 @@ export const platformSettingsSchema = z.object({
   supportEmail: z.string().trim().email(),
   defaultEventTimezone: z.string().trim().min(1).max(80),
   registrationEnabled: z.boolean(),
+  whatsappEnabled: z.boolean().default(true),
 });
 
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;

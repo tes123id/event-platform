@@ -24,6 +24,7 @@ import {
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
 import { sendRegistrationStatusEmail } from '../../lib/mailer';
+import { registrationWhatsAppMessage, sendWhatsAppMessage } from '../../lib/whatsapp';
 import { generateQrPayload, getActiveTicketUrl } from './qr.service';
 import { validateAnswers } from './registration.service';
 import { toEventSession } from '../events/event.mappers';
@@ -489,7 +490,22 @@ export async function registerPublicParticipant(
     };
   });
 
-  await sendRegistrationStatusEmail(result.emailContext);
+  const statusMessage = registrationWhatsAppMessage({
+    participantName: result.emailContext.participantName,
+    eventName: result.emailContext.eventName,
+    eventStartsAt: result.emailContext.eventStartsAt,
+    timezone: result.emailContext.timezone,
+    registrationNumber: result.emailContext.registrationNumber,
+    status: result.emailContext.status,
+    ticketUrl: result.emailContext.ticketUrl,
+  });
+
+  await Promise.all([
+    sendRegistrationStatusEmail(result.emailContext),
+    normalizedPhone
+      ? sendWhatsAppMessage({ to: normalizedPhone, message: statusMessage })
+      : Promise.resolve(false),
+  ]);
 
   return result.result;
 }
