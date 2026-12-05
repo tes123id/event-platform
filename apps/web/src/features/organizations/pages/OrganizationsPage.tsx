@@ -18,6 +18,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Textarea } from '../../../components/ui/Textarea';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { displayRoleName, organizationStatusLabel, organizationStatusVariant } from '../labels';
@@ -28,6 +29,7 @@ export function OrganizationsPage() {
   const { user } = useAuth();
   const canCreateOrganization = Boolean(user?.isSuperAdmin || user?.canCreateOrganization);
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [showCreate, setShowCreate] = useState(
     () => canCreateOrganization && searchParams.get('create') === '1',
   );
@@ -57,6 +59,7 @@ export function OrganizationsPage() {
       return response.data.organization;
     },
     onSuccess: (organization) => {
+      toast.success('Organisasi berhasil dibuat.');
       void queryClient.invalidateQueries({ queryKey: ['organizations'] });
       navigate(`/app/organizations/${organization.id}`);
     },

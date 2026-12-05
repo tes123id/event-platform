@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 
@@ -26,6 +27,7 @@ const statusVariants: Record<OrganizationStatus, BadgeVariant> = {
 };
 
 export function AdminOrganizationsPage() {
+  const toast = useToast();
   const updateFilters = useQueryFilters();
   const [searchParam] = useQueryState('search');
   const [statusParam] = useQueryState('status');
@@ -68,6 +70,7 @@ export function AdminOrganizationsPage() {
     },
     onSuccess: () => {
       setSuspendTarget(null);
+      toast.success('Organisasi berhasil disuspend.');
       refresh();
     },
   });
@@ -78,6 +81,7 @@ export function AdminOrganizationsPage() {
     },
     onSuccess: () => {
       setReactivateTarget(null);
+      toast.success('Organisasi berhasil diaktifkan kembali.');
       refresh();
     },
   });

@@ -105,6 +105,20 @@ afterAll(async () => {
 });
 
 describe('permanent deletion', () => {
+  it('archives and restores a session', async () => {
+    const archived = await ownerAgent.post(
+      `/api/v1/events/${eventId}/sessions/${sessionOneId}/archive`,
+    );
+    expect(archived.status).toBe(200);
+    expect(archived.body.data.session.status).toBe('archived');
+
+    const restored = await ownerAgent.post(
+      `/api/v1/events/${eventId}/sessions/${sessionOneId}/unarchive`,
+    );
+    expect(restored.status).toBe(200);
+    expect(restored.body.data.session.status).toBe('scheduled');
+  });
+
   it('deletes a session with attendance and its attendance records', async () => {
     await db.insert(attendances).values({
       sessionId: sessionOneId!,

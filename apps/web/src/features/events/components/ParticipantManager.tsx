@@ -128,6 +128,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
       });
     },
     onSuccess: (_data, registrationId) => {
+      toast.success('Registrasi berhasil disetujui.');
       setSelectedIds((current) => current.filter((id) => id !== registrationId));
       refresh();
     },
@@ -146,6 +147,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
       });
     },
     onSuccess: (_data, input) => {
+      toast.success('Registrasi berhasil ditolak.');
       setReasonAction(null);
       setSelectedIds((current) => current.filter((id) => id !== input.registrationId));
       refresh();
@@ -165,6 +167,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
       });
     },
     onSuccess: (_data, input) => {
+      toast.success('Registrasi berhasil dibatalkan.');
       setReasonAction(null);
       setSelectedIds((current) => current.filter((id) => id !== input.registrationId));
       refresh();
@@ -183,6 +186,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
       });
     },
     onSuccess: () => {
+      toast.success('QR berhasil diterbitkan ulang.');
       refresh();
       setReissueTarget(null);
       setError(null);

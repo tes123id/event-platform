@@ -31,6 +31,7 @@ import {
   archiveEventSession,
   createEventSession,
   deleteEventSession,
+  unarchiveEventSession,
   listEventSessions,
   reorderEventSessions,
   updateEventSession,
@@ -236,6 +237,24 @@ eventRouter.post(
   requireEventWritable,
   asyncHandler(async (req, res) => {
     const session = await archiveEventSession(
+      req.user!,
+      req.eventAccess!,
+      getRouteParam(req, 'sessionId'),
+      req,
+    );
+
+    res.json({
+      success: true,
+      data: { session },
+    });
+  }),
+);
+
+eventRouter.post(
+  '/:eventId/sessions/:sessionId/unarchive',
+  requireEventAccess(PERMISSION_KEYS.SESSION_MANAGE),
+  asyncHandler(async (req, res) => {
+    const session = await unarchiveEventSession(
       req.user!,
       req.eventAccess!,
       getRouteParam(req, 'sessionId'),

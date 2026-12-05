@@ -19,6 +19,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 import type { AdminDashboardData, AdminUserListData, ModerationAction } from '../types';
@@ -51,6 +52,13 @@ const actionConfirmLabels: Record<ModerationAction, string> = {
   reactivate: 'Aktifkan',
 };
 
+const actionSuccessMessages: Record<ModerationAction, string> = {
+  approve: 'Akun berhasil disetujui.',
+  reject: 'Akun berhasil ditolak.',
+  suspend: 'Akun berhasil ditangguhkan.',
+  reactivate: 'Akun berhasil diaktifkan kembali.',
+};
+
 function requiresReason(action: ModerationAction) {
   return action === 'reject' || action === 'suspend';
 }
@@ -64,6 +72,7 @@ function initials(name: string) {
 }
 
 export function AdminUsersPage() {
+  const toast = useToast();
   const updateFilters = useQueryFilters();
   const [statusParam] = useQueryState('status');
   const [searchParam] = useQueryState('search');
@@ -130,7 +139,8 @@ export function AdminUsersPage() {
 
       return response.data.user;
     },
-    onSuccess: () => {
+    onSuccess: (_user, input) => {
+      toast.success(actionSuccessMessages[input.action]);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
       void queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
       setDialog(null);
@@ -159,7 +169,12 @@ export function AdminUsersPage() {
 
       return response.data.user;
     },
-    onSuccess: () => {
+    onSuccess: (_user, input) => {
+      toast.success(
+        input.canCreateOrganization
+          ? 'Izin membuat organisasi diberikan.'
+          : 'Izin membuat organisasi dicabut.',
+      );
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
       setPermissionDialog(null);
     },

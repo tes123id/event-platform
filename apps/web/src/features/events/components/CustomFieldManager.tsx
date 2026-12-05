@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 interface CustomFieldManagerProps {
@@ -28,6 +29,7 @@ const fieldTypeLabels: Record<string, string> = {
 
 export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const writable = canManage && !['completed', 'cancelled', 'archived'].includes(event.status);
   const [formOpen, setFormOpen] = useState(false);
   const [label, setLabel] = useState('');
@@ -86,6 +88,7 @@ export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps
       });
     },
     onSuccess: () => {
+      toast.success('Custom field berhasil dibuat.');
       setFormOpen(false);
       setLabel('');
       setFieldKey('');
@@ -113,6 +116,7 @@ export function CustomFieldManager({ event, canManage }: CustomFieldManagerProps
       });
     },
     onSuccess: () => {
+      toast.success('Custom field berhasil diarsipkan.');
       setArchiveTarget(null);
       refresh();
     },

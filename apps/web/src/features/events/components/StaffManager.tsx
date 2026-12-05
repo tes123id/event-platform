@@ -14,6 +14,7 @@ import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { eventRoleLabel, formatEventDateTime } from '../event-utils';
 
@@ -24,6 +25,7 @@ interface StaffManagerProps {
 
 export function StaffManager({ event, canManage }: StaffManagerProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const writable = canManage && !['completed', 'cancelled', 'archived'].includes(event.status);
   const [userId, setUserId] = useState('');
   const [roleKey, setRoleKey] = useState<EventStaffRoleKey>('event_staff');
@@ -85,6 +87,7 @@ export function StaffManager({ event, canManage }: StaffManagerProps) {
       });
     },
     onSuccess: () => {
+      toast.success('Staff berhasil ditugaskan.');
       setUserId('');
       setAllSessions(true);
       setSessionIds([]);
@@ -107,6 +110,7 @@ export function StaffManager({ event, canManage }: StaffManagerProps) {
       await apiFetch(`/events/${event.id}/staff/${staffId}`, { method: 'DELETE' });
     },
     onSuccess: () => {
+      toast.success('Staff berhasil dihapus dari event.');
       setRemoveTarget(null);
       refresh();
     },

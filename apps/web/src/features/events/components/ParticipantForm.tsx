@@ -7,6 +7,7 @@ import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { Textarea } from '../../../components/ui/Textarea';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 interface ParticipantFormProps {
@@ -25,6 +26,7 @@ function isEmpty(value: AnswerValue | undefined): boolean {
 }
 
 export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFormProps) {
+  const toast = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -85,6 +87,7 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
       return response.data.registration;
     },
     onSuccess: () => {
+      toast.success('Peserta berhasil ditambahkan.');
       setError(null);
       onSuccess();
     },

@@ -315,33 +315,34 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 
 ### Events, sessions, staff, dan custom fields
 
-| Method | Endpoint                                              | Status   |
-| ------ | ----------------------------------------------------- | -------- |
-| GET    | `/api/v1/organizations/:orgId/events`                 | Tersedia |
-| POST   | `/api/v1/organizations/:orgId/events`                 | Tersedia |
-| GET    | `/api/v1/events/:eventId`                             | Tersedia |
-| PATCH  | `/api/v1/events/:eventId`                             | Tersedia |
-| DELETE | `/api/v1/events/:eventId`                             | Tersedia |
-| POST   | `/api/v1/events/:eventId/publish`                     | Tersedia |
-| POST   | `/api/v1/events/:eventId/unpublish`                   | Tersedia |
-| POST   | `/api/v1/events/:eventId/cancel`                      | Tersedia |
-| POST   | `/api/v1/events/:eventId/archive`                     | Tersedia |
-| POST   | `/api/v1/events/:eventId/duplicate`                   | Tersedia |
-| GET    | `/api/v1/events/:eventId/sessions`                    | Tersedia |
-| POST   | `/api/v1/events/:eventId/sessions`                    | Tersedia |
-| PATCH  | `/api/v1/events/:eventId/sessions/:sessionId`         | Tersedia |
-| DELETE | `/api/v1/events/:eventId/sessions/:sessionId`         | Tersedia |
-| POST   | `/api/v1/events/:eventId/sessions/reorder`            | Tersedia |
-| POST   | `/api/v1/events/:eventId/sessions/:sessionId/archive` | Tersedia |
-| GET    | `/api/v1/events/:eventId/staff`                       | Tersedia |
-| GET    | `/api/v1/events/:eventId/staff/candidates`            | Tersedia |
-| POST   | `/api/v1/events/:eventId/staff`                       | Tersedia |
-| PATCH  | `/api/v1/events/:eventId/staff/:staffId`              | Tersedia |
-| DELETE | `/api/v1/events/:eventId/staff/:staffId`              | Tersedia |
-| GET    | `/api/v1/events/:eventId/custom-fields`               | Tersedia |
-| POST   | `/api/v1/events/:eventId/custom-fields`               | Tersedia |
-| PATCH  | `/api/v1/events/:eventId/custom-fields/:fieldId`      | Tersedia |
-| DELETE | `/api/v1/events/:eventId/custom-fields/:fieldId`      | Tersedia |
+| Method | Endpoint                                                | Status   |
+| ------ | ------------------------------------------------------- | -------- |
+| GET    | `/api/v1/organizations/:orgId/events`                   | Tersedia |
+| POST   | `/api/v1/organizations/:orgId/events`                   | Tersedia |
+| GET    | `/api/v1/events/:eventId`                               | Tersedia |
+| PATCH  | `/api/v1/events/:eventId`                               | Tersedia |
+| DELETE | `/api/v1/events/:eventId`                               | Tersedia |
+| POST   | `/api/v1/events/:eventId/publish`                       | Tersedia |
+| POST   | `/api/v1/events/:eventId/unpublish`                     | Tersedia |
+| POST   | `/api/v1/events/:eventId/cancel`                        | Tersedia |
+| POST   | `/api/v1/events/:eventId/archive`                       | Tersedia |
+| POST   | `/api/v1/events/:eventId/duplicate`                     | Tersedia |
+| GET    | `/api/v1/events/:eventId/sessions`                      | Tersedia |
+| POST   | `/api/v1/events/:eventId/sessions`                      | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/sessions/:sessionId`           | Tersedia |
+| DELETE | `/api/v1/events/:eventId/sessions/:sessionId`           | Tersedia |
+| POST   | `/api/v1/events/:eventId/sessions/reorder`              | Tersedia |
+| POST   | `/api/v1/events/:eventId/sessions/:sessionId/archive`   | Tersedia |
+| POST   | `/api/v1/events/:eventId/sessions/:sessionId/unarchive` | Tersedia |
+| GET    | `/api/v1/events/:eventId/staff`                         | Tersedia |
+| GET    | `/api/v1/events/:eventId/staff/candidates`              | Tersedia |
+| POST   | `/api/v1/events/:eventId/staff`                         | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/staff/:staffId`                | Tersedia |
+| DELETE | `/api/v1/events/:eventId/staff/:staffId`                | Tersedia |
+| GET    | `/api/v1/events/:eventId/custom-fields`                 | Tersedia |
+| POST   | `/api/v1/events/:eventId/custom-fields`                 | Tersedia |
+| PATCH  | `/api/v1/events/:eventId/custom-fields/:fieldId`        | Tersedia |
+| DELETE | `/api/v1/events/:eventId/custom-fields/:fieldId`        | Tersedia |
 
 ### Sertifikat event
 

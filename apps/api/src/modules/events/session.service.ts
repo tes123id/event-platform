@@ -326,6 +326,50 @@ export async function reorderEventSessions(
   return listEventSessions(access.event.id);
 }
 
+export async function unarchiveEventSession(
+  actor: AuthUser,
+  access: EventAccess,
+  sessionId: string,
+  request?: Request,
+): Promise<EventSession> {
+  ensureOrganizationActive(access.organization.status);
+  const session = await findSession(access.event.id, sessionId);
+
+  if (session.status !== 'archived') {
+    throw new ConflictError('SESSION_NOT_ARCHIVED', 'Sesi belum diarsipkan.');
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(eventSessions)
+      .set({ status: 'scheduled', archivedAt: null, updatedAt: new Date() })
+      .where(eq(eventSessions.id, session.id))
+      .returning();
+    const restored = rows[0];
+
+    if (!restored) {
+      throw new NotFoundError('Sesi tidak ditemukan.');
+    }
+
+    await tx.insert(auditLogs).values(
+      eventAuditValues({
+        actorId: actor.id,
+        organizationId: access.event.organizationId,
+        entityType: 'event_session',
+        entityId: restored.id,
+        action: 'event.session.unarchive',
+        beforeData: { status: 'archived' },
+        afterData: { status: restored.status },
+        request,
+      }),
+    );
+
+    return restored;
+  });
+
+  return toEventSession(updated);
+}
+
 export async function deleteEventSession(
   actor: AuthUser,
   access: EventAccess,

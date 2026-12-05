@@ -36,6 +36,7 @@ Sidebar berubah mengikuti konteks:
 - **Approve terpilih** menerbitkan tiket dan mengirim email; **Reject terpilih** meminta satu alasan untuk semua registrasi yang dipilih.
 - Gunakan tombol **Duplikasi** pada detail event untuk membuat draft baru berisi sesi, custom field, dan pengaturan. Peserta, staff, dan attendance tidak disalin.
 - Gunakan **Arsipkan** untuk menyembunyikan data tanpa menghapus, atau **Hapus** untuk menghapus permanen event/sesi beserta data terkait. Penghapusan memerlukan konfirmasi dan alasan.
+- Sesi yang sudah diarsipkan tidak dapat diedit dan tidak menampilkan tombol arsip; gunakan tombol **Keluarkan dari arsip** untuk mengaktifkannya kembali.
 
 ### Role kustom
 

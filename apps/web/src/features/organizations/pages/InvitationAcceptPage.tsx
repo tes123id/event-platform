@@ -6,6 +6,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Logo } from '../../../components/ui/Logo';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { displayRoleName } from '../labels';
@@ -13,6 +14,7 @@ import { displayRoleName } from '../labels';
 export function InvitationAcceptPage() {
   const { token } = useParams<{ token: string }>();
   const { user, isLoading } = useAuth();
+  const toast = useToast();
 
   const acceptMutation = useMutation({
     mutationFn: async (): Promise<OrganizationDetail> => {
@@ -21,6 +23,9 @@ export function InvitationAcceptPage() {
         { method: 'POST' },
       );
       return response.data.organization;
+    },
+    onSuccess: (organization) => {
+      toast.success(`Anda bergabung dengan ${organization.name}.`);
     },
   });
 

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { EventDetail, EventSession } from '@event-platform/shared';
 import {
   Archive,
+  ArchiveRestore,
   CalendarDays,
   ChevronDown,
   ChevronUp,
@@ -118,6 +119,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
       return response.data.session;
     },
     onSuccess: () => {
+      toast.success(editing ? 'Sesi berhasil diperbarui.' : 'Sesi berhasil dibuat.');
       setFormOpen(false);
       setEditing(null);
       setError(null);
@@ -152,6 +154,25 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
     },
   });
 
+  const unarchiveMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      await apiFetch(`/events/${event.id}/sessions/${sessionId}/unarchive`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      toast.success('Sesi dikeluarkan dari arsip.');
+      refresh();
+    },
+    onError: (mutationError) => {
+      setError(
+        mutationError instanceof ApiError
+          ? mutationError.message
+          : 'Gagal mengeluarkan sesi dari arsip.',
+      );
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: async (input: { sessionId: string; reason: string }) => {
       await apiFetch(`/events/${event.id}/sessions/${input.sessionId}`, {
@@ -176,7 +197,10 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
         body: JSON.stringify({ sessionIds }),
       });
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      toast.success('Urutan sesi diperbarui.');
+      refresh();
+    },
     onError: (mutationError) => {
       setError(
         mutationError instanceof ApiError ? mutationError.message : 'Gagal mengurutkan sesi.',
@@ -234,6 +258,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
   const busy =
     saveMutation.isPending ||
     archiveMutation.isPending ||
+    unarchiveMutation.isPending ||
     deleteMutation.isPending ||
     reorderMutation.isPending;
 
@@ -418,7 +443,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
 
                   {canManage ? (
                     <div className="flex shrink-0 items-center gap-1">
-                      {writable ? (
+                      {writable && session.status !== 'archived' ? (
                         <>
                           <button
                             type="button"
@@ -443,6 +468,7 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
                             onClick={() => openEdit(session)}
                             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                             aria-label={`Edit ${session.name}`}
+                            title="Edit sesi"
                           >
                             <Pencil className="size-4" />
                           </button>
@@ -451,10 +477,23 @@ export function SessionManager({ event, canManage }: SessionManagerProps) {
                             onClick={() => setArchiveTarget(session)}
                             className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-50 hover:text-amber-700"
                             aria-label={`Arsipkan ${session.name}`}
+                            title="Arsipkan sesi"
                           >
                             <Archive className="size-4" />
                           </button>
                         </>
+                      ) : null}
+                      {session.status === 'archived' ? (
+                        <button
+                          type="button"
+                          onClick={() => unarchiveMutation.mutate(session.id)}
+                          disabled={busy}
+                          className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-30"
+                          aria-label={`Keluarkan ${session.name} dari arsip`}
+                          title="Keluarkan dari arsip"
+                        >
+                          <ArchiveRestore className="size-4" />
+                        </button>
                       ) : null}
                       <button
                         type="button"

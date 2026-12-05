@@ -9,6 +9,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 
 const typeLabels: Record<ExportJobRequest['type'], string> = {
@@ -35,6 +36,7 @@ const controlClass =
 
 export function AdminExportsPage() {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [type, setType] = useState<ExportJobRequest['type']>('admin_report');
   const [format, setFormat] = useState<ExportJobRequest['format']>('csv');
   const [dateFrom, setDateFrom] = useState('');
@@ -67,6 +69,7 @@ export function AdminExportsPage() {
       return response.data.job;
     },
     onSuccess: () => {
+      toast.success('Export job dibuat dan sedang diproses.');
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'exports'] });
     },

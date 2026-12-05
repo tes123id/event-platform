@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiUpload, apiFetch, ApiError } from '../../../lib/api';
 
 interface ImportPanelProps {
@@ -22,6 +23,7 @@ const rowStatusVariant: Record<string, 'success' | 'warning' | 'danger' | 'neutr
 };
 
 export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps) {
+  const toast = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [detail, setDetail] = useState<ImportDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +43,7 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
       return response.data.import;
     },
     onSuccess: (data) => {
+      toast.success('File import berhasil diunggah dan divalidasi.');
       setDetail(data);
       setError(null);
     },
@@ -67,6 +70,7 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
       return response.data.import;
     },
     onSuccess: (data) => {
+      toast.success('Import peserta berhasil diselesaikan.');
       setDetail(data);
       setError(null);
       onCommitted();

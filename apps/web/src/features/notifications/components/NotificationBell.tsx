@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { cn } from '../../../lib/cn';
 
@@ -36,6 +37,7 @@ function relativeTime(value: string): string {
 
 export function NotificationBell() {
   const navigate = useNavigate();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -64,6 +66,7 @@ export function NotificationBell() {
       await apiFetch('/notifications/read-all', { method: 'POST' });
     },
     onSuccess: () => {
+      toast.success('Semua notifikasi ditandai sudah dibaca.');
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });

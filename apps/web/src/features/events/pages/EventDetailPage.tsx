@@ -27,6 +27,7 @@ import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { AttendancePanel } from '../components/AttendancePanel';
 import { AnnouncementManager } from '../components/AnnouncementManager';
@@ -72,6 +73,7 @@ export function EventDetailPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const paramTab = searchParams.get('tab');
   const tab: EventTab =
     paramTab === 'sessions' ||
@@ -111,6 +113,7 @@ export function EventDetailPage() {
       await apiFetch(`/events/${eventId}/publish`, { method: 'POST' });
     },
     onSuccess: () => {
+      toast.success('Event berhasil dipublish.');
       setActionError(null);
       refresh();
     },
@@ -124,6 +127,7 @@ export function EventDetailPage() {
       await apiFetch(`/events/${eventId}/unpublish`, { method: 'POST' });
     },
     onSuccess: () => {
+      toast.success('Event berhasil di-unpublish.');
       setActionError(null);
       refresh();
     },
@@ -140,6 +144,7 @@ export function EventDetailPage() {
       });
     },
     onSuccess: () => {
+      toast.success('Event berhasil dibatalkan.');
       setActionError(null);
       setCancelDialogOpen(false);
       refresh();
@@ -154,6 +159,7 @@ export function EventDetailPage() {
       await apiFetch(`/events/${eventId}/archive`, { method: 'POST' });
     },
     onSuccess: () => {
+      toast.success('Event berhasil diarsipkan.');
       setActionError(null);
       setArchiveDialogOpen(false);
       refresh();
@@ -171,6 +177,7 @@ export function EventDetailPage() {
       });
     },
     onSuccess: () => {
+      toast.success('Event berhasil dihapus permanen.');
       setActionError(null);
       setDeleteDialogOpen(false);
       void queryClient.invalidateQueries({ queryKey: ['events'] });
@@ -190,6 +197,7 @@ export function EventDetailPage() {
       return response.data.event;
     },
     onSuccess: (event) => {
+      toast.success('Event berhasil diduplikasi.');
       setDuplicateDialogOpen(false);
       void queryClient.invalidateQueries({ queryKey: ['events'] });
       navigate(`/app/events/${event.id}`);

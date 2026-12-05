@@ -5,6 +5,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { formatDate, invitationStatusLabel, invitationStatusVariant } from '../labels';
 
@@ -18,6 +19,7 @@ export function OrganizationInvitationsPanel({
   writable,
 }: OrganizationInvitationsPanelProps) {
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   const invitationsQuery = useQuery({
     queryKey: ['organization', organizationId, 'invitations'],
@@ -36,6 +38,7 @@ export function OrganizationInvitationsPanel({
       });
     },
     onSuccess: () => {
+      toast.success('Undangan berhasil dicabut.');
       void queryClient.invalidateQueries({
         queryKey: ['organization', organizationId, 'invitations'],
       });

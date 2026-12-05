@@ -112,6 +112,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
       });
     },
     onSuccess: () => {
+      toast.success('Role anggota berhasil diperbarui.');
       setError(null);
       void queryClient.invalidateQueries({
         queryKey: ['organization', organization.id, 'members'],
@@ -132,6 +133,7 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
     },
     onSuccess: () => {
       setRemoveTarget(null);
+      toast.success('Anggota berhasil dihapus.');
       setError(null);
       void queryClient.invalidateQueries({
         queryKey: ['organization', organization.id, 'members'],

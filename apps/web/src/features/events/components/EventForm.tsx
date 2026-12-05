@@ -13,6 +13,7 @@ import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { StickyFormActions } from '../../../components/ui/StickyFormActions';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { Textarea } from '../../../components/ui/Textarea';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { defaultDateTimeLocal, fromDateTimeLocal, toDateTimeLocal } from '../event-utils';
@@ -33,6 +34,7 @@ export function EventForm({
   initialOrganizationId,
 }: EventFormProps) {
   const navigate = useNavigate();
+  const toast = useToast();
   const initialTimezone = initialEvent?.timezone ?? 'Asia/Jakarta';
   const [organizationId, setOrganizationId] = useState(
     initialEvent?.organizationId ?? initialOrganizationId ?? organizations[0]?.id ?? '',
@@ -154,6 +156,7 @@ export function EventForm({
       return response.data.event;
     },
     onSuccess: (event) => {
+      toast.success(mode === 'create' ? 'Event berhasil dibuat.' : 'Event berhasil diperbarui.');
       navigate(`/app/events/${event.id}`);
     },
     onError: (mutationError) => {
