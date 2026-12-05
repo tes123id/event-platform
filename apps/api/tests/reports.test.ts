@@ -46,12 +46,17 @@ let registrationOneId: string | undefined;
 let registrationTwoId: string | undefined;
 
 const now = new Date();
-const todayWib = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Jakarta',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-}).format(now);
+
+function wibDate(value: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(value);
+}
+
+const todayWib = wibDate(now);
 
 function binaryParser(
   response: IncomingMessage,
@@ -345,7 +350,7 @@ describe('organization dashboard and event reports', () => {
   });
 
   it('filters organization dashboard by event date', async () => {
-    const eventDay = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
+    const eventDay = wibDate(new Date(now.getTime() - 86_400_000));
     const included = await ownerAgent.get(
       `/api/v1/organizations/${organizationId}/reports/dashboard?dateFrom=${eventDay}&dateTo=${eventDay}`,
     );

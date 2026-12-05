@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarDays,
   LoaderCircle,
+  Plus,
   RefreshCw,
   ScanLine,
   ShieldCheck,
@@ -138,10 +139,16 @@ export function DashboardPage() {
           title="Belum ada organisasi"
           description="Dashboard analitik akan aktif setelah organisasi dan event tersedia."
           className="bg-white py-16"
+          action={
+            <Link
+              to="/app/organizations?create=1"
+              className={buttonClasses({ className: 'w-fit' })}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Buat Organisasi
+            </Link>
+          }
         />
-        <Link to="/app/organizations" className={buttonClasses({ className: 'w-fit' })}>
-          Buat organisasi
-        </Link>
       </div>
     );
   }

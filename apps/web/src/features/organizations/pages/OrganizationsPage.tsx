@@ -10,7 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
@@ -24,10 +24,13 @@ import { displayRoleName, organizationStatusLabel, organizationStatusVariant } f
 
 export function OrganizationsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const canCreateOrganization = Boolean(user?.isSuperAdmin || user?.canCreateOrganization);
   const queryClient = useQueryClient();
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(
+    () => canCreateOrganization && searchParams.get('create') === '1',
+  );
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [contactEmail, setContactEmail] = useState('');
@@ -72,6 +75,26 @@ export function OrganizationsPage() {
     createMutation.reset();
     setFormError(null);
     setShowCreate(true);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set('create', '1');
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
+  function closeCreateForm() {
+    setShowCreate(false);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('create');
+        return next;
+      },
+      { replace: true },
+    );
   }
 
   function handleCreate(event: FormEvent<HTMLFormElement>) {
@@ -87,7 +110,7 @@ export function OrganizationsPage() {
         title="Organisasi"
         description="Buat organisasi, kelola profil, anggota, undangan, dan role akses."
         actions={
-          canCreateOrganization ? (
+          canCreateOrganization && !showCreate ? (
             <Button onClick={openCreateForm}>
               <Plus className="size-4" aria-hidden="true" />
               Buat Organisasi
@@ -113,7 +136,7 @@ export function OrganizationsPage() {
               <h2 className="text-base font-semibold text-slate-900">Organisasi baru</h2>
               <p className="mt-1 text-sm text-slate-500">Anda akan menjadi owner organisasi ini.</p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setShowCreate(false)}>
+            <Button variant="ghost" size="sm" onClick={closeCreateForm}>
               Tutup
             </Button>
           </div>
@@ -158,7 +181,7 @@ export function OrganizationsPage() {
             ) : null}
 
             <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" onClick={() => setShowCreate(false)}>
+              <Button variant="secondary" onClick={closeCreateForm}>
                 Batal
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
@@ -237,14 +260,6 @@ export function OrganizationsPage() {
             canCreateOrganization
               ? 'Buat organisasi pertama untuk mulai mengelola event, anggota tim, dan akses operator.'
               : 'Anda belum menjadi anggota organisasi mana pun. Hubungi Super Admin untuk mendapatkan akses membuat organisasi.'
-          }
-          action={
-            canCreateOrganization ? (
-              <Button onClick={openCreateForm}>
-                <Plus className="size-4" aria-hidden="true" />
-                Buat Organisasi
-              </Button>
-            ) : undefined
           }
         />
       )}
