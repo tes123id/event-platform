@@ -15,6 +15,7 @@ import { Logo } from '../../components/ui/Logo';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useAuth } from '../../features/auth/AuthProvider';
+import { useBranding } from '../../features/branding/BrandingProvider';
 import { DashboardContextSwitcher } from '../../features/dashboard/components/DashboardContextSwitcher';
 import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 import { GlobalSearchDialog } from '../../features/search/components/GlobalSearchDialog';
@@ -49,6 +50,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const { user, logout } = useAuth();
+  const branding = useBranding();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -298,7 +300,7 @@ export function AppShell({
         </nav>
 
         <div className="border-t border-slate-100 p-4">
-          <p className="px-3 text-[11px] text-slate-400">EventPlatform</p>
+          <p className="px-3 text-[11px] text-slate-400">{branding.platformName}</p>
         </div>
       </aside>
 

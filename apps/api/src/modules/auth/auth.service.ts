@@ -24,6 +24,7 @@ import { generateOpaqueToken, hashPassword, sha256Hex, verifyPassword } from '..
 import { sendPasswordResetEmail } from '../../lib/mailer';
 import { logger } from '../../lib/logger';
 import { generateRecoveryCodes, generateTotpSecret, totpUri, verifyTotp } from '../../lib/totp';
+import { getPlatformSettings } from '../admin/platform-settings.service';
 
 interface SessionMeta {
   ip?: string;
@@ -230,7 +231,8 @@ export async function startTwoFactorSetup(actor: AuthUser): Promise<{
     .set({ twoFactorSecret: secret, updatedAt: new Date() })
     .where(eq(users.id, user.id));
 
-  const otpauthUrl = totpUri(secret, user.email);
+  const settings = await getPlatformSettings();
+  const otpauthUrl = totpUri(secret, user.email, settings.platformName);
   const qrImageDataUrl = await QRCode.toDataURL(otpauthUrl, { margin: 1, width: 260 });
 
   return { secret, otpauthUrl, qrImageDataUrl };

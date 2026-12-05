@@ -5,6 +5,7 @@ import { buttonClasses } from '../../components/ui/Button';
 import { Logo } from '../../components/ui/Logo';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { useAuth } from '../../features/auth/AuthProvider';
+import { useBranding } from '../../features/branding/BrandingProvider';
 import { cn } from '../../lib/cn';
 
 const navItems = [
@@ -14,6 +15,7 @@ const navItems = [
 
 export function PublicLayout() {
   const { user } = useAuth();
+  const branding = useBranding();
   const [menuOpen, setMenuOpen] = useState(false);
   const dashboardPath = user?.isSuperAdmin ? '/admin' : '/app';
 
@@ -127,7 +129,7 @@ export function PublicLayout() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>© 2026 EventPlatform.</p>
+          <p>© 2026 {branding.platformName}.</p>
           <div className="flex items-center gap-5">
             <Link to="/terms" className="hover:text-slate-900">
               Ketentuan

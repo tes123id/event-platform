@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Logo } from '../../../components/ui/Logo';
 import { ThemeToggle } from '../../../components/ui/ThemeToggle';
+import { useBranding } from '../../branding/BrandingProvider';
 
 interface AuthShellProps {
   eyebrow: string;
@@ -32,6 +33,8 @@ const highlights = [
 ];
 
 export function AuthShell({ eyebrow, title, description, children, footer }: AuthShellProps) {
+  const branding = useBranding();
+
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.02fr_1fr]">
       <div className="fixed right-4 top-4 z-20">
@@ -111,7 +114,7 @@ export function AuthShell({ eyebrow, title, description, children, footer }: Aut
         </div>
 
         <div className="flex items-center justify-between border-t border-slate-100 pt-5 text-xs text-slate-400">
-          <span>© 2026 EventPlatform</span>
+          <span>© 2026 {branding.platformName}</span>
           <div className="flex items-center gap-4">
             <Link to="/terms" className="hover:text-slate-700">
               Ketentuan

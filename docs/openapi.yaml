@@ -1809,6 +1809,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RegistrationQrEnvelope'
+  /api/v1/public/branding:
+    get:
+      tags: [Public]
+      summary: Branding platform publik
+      description: Nama platform, logo terang/gelap, dan favicon untuk halaman publik dan login.
+      operationId: getPublicBranding
+      responses:
+        '200':
+          description: Branding platform
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/PublicBranding'
   /api/v1/public/categories:
     get:
       tags: [Public]
@@ -4782,7 +4802,16 @@ components:
     PlatformSettings:
       type: object
       required:
-        [platformName, supportEmail, defaultEventTimezone, registrationEnabled, whatsappEnabled]
+        [
+          platformName,
+          supportEmail,
+          defaultEventTimezone,
+          registrationEnabled,
+          whatsappEnabled,
+          logoLightUrl,
+          logoDarkUrl,
+          faviconUrl,
+        ]
       properties:
         platformName:
           type: string
@@ -4796,6 +4825,27 @@ components:
         whatsappEnabled:
           type: boolean
           description: Flag platform untuk notifikasi WhatsApp; integrasi tetap memerlukan konfigurasi server.
+        logoLightUrl:
+          type: string
+          description: URL atau data URL logo untuk latar terang.
+        logoDarkUrl:
+          type: string
+          description: URL atau data URL logo untuk latar gelap.
+        faviconUrl:
+          type: string
+          description: URL atau data URL favicon.
+    PublicBranding:
+      type: object
+      required: [platformName, logoLightUrl, logoDarkUrl, faviconUrl]
+      properties:
+        platformName:
+          type: string
+        logoLightUrl:
+          type: string
+        logoDarkUrl:
+          type: string
+        faviconUrl:
+          type: string
     AdminDashboard:
       type: object
       required:

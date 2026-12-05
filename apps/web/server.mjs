@@ -55,12 +55,16 @@ function replaceMeta(html, meta) {
 
   const tags = [
     `<meta property="og:type" content="${meta.type ?? 'website'}" />`,
+    meta.platformName
+      ? `<meta property="og:site_name" content="${escapeHtml(meta.platformName)}" />`
+      : '',
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
     `<meta property="og:url" content="${escapeHtml(meta.url)}" />`,
     meta.image ? `<meta property="og:image" content="${escapeHtml(meta.image)}" />` : '',
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<link rel="canonical" href="${escapeHtml(meta.url)}" />`,
+    meta.faviconUrl ? `<link rel="icon" href="${escapeHtml(meta.faviconUrl)}" />` : '',
     meta.noindex ? '<meta name="robots" content="noindex, nofollow" />' : '',
     meta.jsonLd
       ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd).replaceAll('<', '\\u003c')}</script>`
@@ -109,16 +113,40 @@ async function fetchJson(url) {
   }
 }
 
+let brandingCache = { platformName: 'EventPlatform', faviconUrl: '', expiresAt: 0 };
+
+async function getBranding() {
+  if (Date.now() < brandingCache.expiresAt) {
+    return brandingCache;
+  }
+
+  const payload = await fetchJson(`${apiInternalUrl}/api/v1/public/branding`);
+  const branding = payload?.data ?? {};
+  brandingCache = {
+    platformName:
+      typeof branding.platformName === 'string' && branding.platformName.trim().length > 0
+        ? branding.platformName
+        : 'EventPlatform',
+    faviconUrl: typeof branding.faviconUrl === 'string' ? branding.faviconUrl : '',
+    expiresAt: Date.now() + 60_000,
+  };
+
+  return brandingCache;
+}
+
 async function renderHtml(requestUrl) {
   const url = new URL(requestUrl, appOrigin);
   const pathname = decodeURIComponent(url.pathname);
   const canonicalUrl = `${appOrigin}${url.pathname}`;
+  const branding = await getBranding();
+  const platformName = branding.platformName;
   const baseMeta = {
-    title: 'EventPlatform — Event Management Platform',
-    description:
-      'EventPlatform — kelola event, peserta, registrasi, QR check-in, dan laporan dalam satu platform.',
+    title: `${platformName} — Event Management Platform`,
+    description: `${platformName} — kelola event, peserta, registrasi, QR check-in, dan laporan dalam satu platform.`,
     url: canonicalUrl,
     type: 'website',
+    platformName,
+    faviconUrl: branding.faviconUrl,
   };
 
   if (
@@ -128,10 +156,10 @@ async function renderHtml(requestUrl) {
     pathname === '/privacy'
   ) {
     const titles = {
-      '/': 'EventPlatform — Event Management Platform',
-      '/events': 'Katalog Event — EventPlatform',
-      '/terms': 'Ketentuan Penggunaan — EventPlatform',
-      '/privacy': 'Kebijakan Privasi — EventPlatform',
+      '/': `${platformName} — Event Management Platform`,
+      '/events': `Katalog Event — ${platformName}`,
+      '/terms': `Ketentuan Penggunaan — ${platformName}`,
+      '/privacy': `Kebijakan Privasi — ${platformName}`,
     };
     return replaceMeta(baseHtml, { ...baseMeta, title: titles[pathname] });
   }
@@ -143,7 +171,7 @@ async function renderHtml(requestUrl) {
   if (pathname.startsWith('/q/') || pathname.startsWith('/certificates/')) {
     return replaceMeta(baseHtml, {
       ...baseMeta,
-      title: 'Tiket / Sertifikat — EventPlatform',
+      title: `Tiket / Sertifikat — ${platformName}`,
       noindex: true,
     });
   }
@@ -157,8 +185,8 @@ async function renderHtml(requestUrl) {
     return replaceMeta(baseHtml, {
       ...baseMeta,
       title: event
-        ? `Registrasi ${event.name} — EventPlatform`
-        : 'Registrasi Event — EventPlatform',
+        ? `Registrasi ${event.name} — ${platformName}`
+        : `Registrasi Event — ${platformName}`,
       description: event?.description ?? baseMeta.description,
       noindex: true,
     });
@@ -179,7 +207,7 @@ async function renderHtml(requestUrl) {
         }).format(new Date(event.startsAt))}.`;
       return replaceMeta(baseHtml, {
         ...baseMeta,
-        title: `${event.name} — EventPlatform`,
+        title: `${event.name} — ${platformName}`,
         description,
         image: event.posterUrl ?? undefined,
         fallbackHtml: eventFallbackHtml(event),

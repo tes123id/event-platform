@@ -1,5 +1,6 @@
 import { Badge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
+import { useBranding } from '../../branding/BrandingProvider';
 
 interface LegalPageProps {
   kind: 'terms' | 'privacy';
@@ -63,13 +64,15 @@ const content = {
 } as const;
 
 export function LegalPage({ kind }: LegalPageProps) {
+  const { platformName } = useBranding();
   const page = content[kind];
+  const description = page.description.replaceAll('EventPlatform', platformName);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
       <Badge variant="brand">Ketentuan platform</Badge>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">{page.title}</h1>
-      <p className="mt-2 text-base leading-7 text-slate-600">{page.description}</p>
+      <p className="mt-2 text-base leading-7 text-slate-600">{description}</p>
 
       <Card className="mt-8 divide-y divide-slate-100">
         {page.sections.map((section) => (

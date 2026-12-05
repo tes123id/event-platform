@@ -87,8 +87,7 @@ export function verifyTotp(secret: string, token: string, window = 1): boolean {
   return false;
 }
 
-export function totpUri(secret: string, email: string): string {
-  const issuer = 'EventPlatform';
+export function totpUri(secret: string, email: string, issuer = 'EventPlatform'): string {
   const label = encodeURIComponent(`${issuer}:${email}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

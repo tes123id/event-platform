@@ -431,6 +431,7 @@ Bulk approve/reject memproses maksimal 50 registrasi per permintaan. Hanya regis
 
 | Method | Endpoint                                        | Status   |
 | ------ | ----------------------------------------------- | -------- |
+| GET    | `/api/v1/public/branding`                       | Tersedia |
 | GET    | `/api/v1/public/categories`                     | Tersedia |
 | GET    | `/api/v1/public/events`                         | Tersedia |
 | GET    | `/api/v1/public/events/:slug`                   | Tersedia |
@@ -439,7 +440,7 @@ Bulk approve/reject memproses maksimal 50 registrasi per permintaan. Hanya regis
 | POST   | `/api/v1/public/registrations/lookup`           | Tersedia |
 | GET    | `/api/v1/public/tickets/:token`                 | Tersedia |
 
-Event public dan unlisted dapat diakses lewat slug; private tidak memiliki halaman publik. Open registration memakai row lock event, validasi kuota, deduplikasi email/telepon, dan rate limit. Job status event berjalan setiap 5 menit untuk transisi `published → ongoing → completed`.
+Branding publik (nama platform, logo, favicon) tersedia tanpa autentikasi agar dapat dipakai halaman login dan publik. Event public dan unlisted dapat diakses lewat slug; private tidak memiliki halaman publik. Open registration memakai row lock event, validasi kuota, deduplikasi email/telepon, dan rate limit. Job status event berjalan setiap 5 menit untuk transisi `published → ongoing → completed`.
 
 ### Admin
 
@@ -459,6 +460,8 @@ Event public dan unlisted dapat diakses lewat slug; private tidak memiliki halam
 | GET    | `/api/v1/admin/events`                            | Tersedia |
 | GET    | `/api/v1/admin/settings`                          | Tersedia |
 | PATCH  | `/api/v1/admin/settings`                          | Tersedia |
+
+Pengaturan platform mencakup nama aplikasi, logo untuk latar terang/gelap, favicon, email support, timezone default, flag registrasi publik, dan notifikasi WhatsApp. Logo/favicon menerima URL atau file gambar yang disimpan sebagai data URL; perubahan langsung dipakai aplikasi, email, dan metadata halaman publik.
 
 Semua respons memakai envelope:
 
@@ -530,6 +533,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | SSR meta dan konten publik + sitemap           | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 | Notifikasi WhatsApp transaksional + pengumuman | Selesai             |
+| Branding platform: nama, logo, dan favicon     | Selesai             |
 
 ## Belum termasuk MVP
 

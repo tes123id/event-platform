@@ -142,7 +142,17 @@ Sidebar berubah mengikuti konteks:
 - Gunakan ikon matahari/bulan di topbar untuk beralih mode terang/gelap. Preferensi disimpan di browser.
 - Super Admin dapat mengaktifkan **2FA** di **Profil dan keamanan**: scan QR dengan aplikasi authenticator, verifikasi kode 6 digit, dan simpan recovery codes. Saat login, Super Admin diminta kode 2FA.
 
-## 7. Troubleshooting
+## 7. Branding platform
+
+- Buka **Admin → Pengaturan** sebagai Super Admin.
+- Ubah **Nama platform**. Nama ini dipakai di logo teks, footer, judul tab browser, email, dan metadata halaman publik.
+- **Logo latar terang** tampil pada tema terang; **Logo latar gelap** tampil pada tema gelap dan panel gelap.
+- **Favicon** tampil sebagai ikon tab browser.
+- Setiap gambar dapat diisi dengan URL `https://...` atau diunggah dari perangkat. Pratinjau tampil langsung sebelum disimpan.
+- Format gambar yang didukung: PNG, JPG, WebP, GIF, SVG, atau ICO; ukuran file maksimal 200 KB.
+- Klik **Simpan pengaturan**. Branding langsung diperbarui tanpa perlu deploy ulang.
+
+## 8. Troubleshooting
 
 | Masalah                          | Tindakan                                                       |
 | -------------------------------- | -------------------------------------------------------------- |

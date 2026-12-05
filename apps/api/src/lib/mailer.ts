@@ -2,6 +2,7 @@ import type { RegistrationStatus } from '@event-platform/shared';
 import nodemailer from 'nodemailer';
 import { env, isProduction } from '../config/env';
 import { logger } from './logger';
+import { getPlatformSettings } from '../modules/admin/platform-settings.service';
 
 const transporter = env.SMTP_HOST
   ? nodemailer.createTransport({
@@ -26,21 +27,40 @@ interface MailMessage {
 }
 
 async function sendMail(message: MailMessage): Promise<boolean> {
+  let platformName = 'EventPlatform';
+
+  try {
+    platformName = (await getPlatformSettings()).platformName;
+  } catch (error) {
+    logger.error({ err: error }, 'platform_branding_read_failed');
+  }
+
+  const brandedMessage: MailMessage = {
+    ...message,
+    subject: message.subject.replaceAll('EventPlatform', platformName),
+    text: message.text.replaceAll('EventPlatform', platformName),
+    html: message.html.replaceAll('EventPlatform', platformName),
+  };
+
   if (!transporter) {
     if (isProduction) {
       logger.error(
-        { email: message.to, subject: message.subject },
+        { email: brandedMessage.to, subject: brandedMessage.subject },
         'smtp_not_configured_email_not_sent',
       );
       return false;
     }
 
     logger.warn(
-      { email: message.to, subject: message.subject },
+      { email: brandedMessage.to, subject: brandedMessage.subject },
       'smtp_not_configured_email_not_sent',
     );
     logger.debug(
-      { email: message.to, subject: message.subject, preview: message.text },
+      {
+        email: brandedMessage.to,
+        subject: brandedMessage.subject,
+        preview: brandedMessage.text,
+      },
       'smtp_not_configured_email_preview',
     );
     return false;
@@ -48,16 +68,19 @@ async function sendMail(message: MailMessage): Promise<boolean> {
 
   try {
     await transporter.sendMail({
-      from: env.SMTP_FROM,
-      to: message.to,
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
+      from: env.SMTP_FROM.replaceAll('EventPlatform', platformName),
+      to: brandedMessage.to,
+      subject: brandedMessage.subject,
+      text: brandedMessage.text,
+      html: brandedMessage.html,
     });
-    logger.info({ email: message.to, subject: message.subject }, 'email_sent');
+    logger.info({ email: brandedMessage.to, subject: brandedMessage.subject }, 'email_sent');
     return true;
   } catch (error) {
-    logger.error({ err: error, email: message.to, subject: message.subject }, 'email_send_failed');
+    logger.error(
+      { err: error, email: brandedMessage.to, subject: brandedMessage.subject },
+      'email_send_failed',
+    );
     return false;
   }
 }

@@ -213,6 +213,10 @@ describe('admin organization and event monitoring', () => {
       supportEmail: 'support-test@example.com',
       defaultEventTimezone: 'Asia/Makassar',
       registrationEnabled: true,
+      whatsappEnabled: true,
+      logoLightUrl: '',
+      logoDarkUrl: '',
+      faviconUrl: '',
     });
     expect(updated.status).toBe(200);
     expect(updated.body.data.settings).toMatchObject({
@@ -220,11 +224,38 @@ describe('admin organization and event monitoring', () => {
       supportEmail: 'support-test@example.com',
       defaultEventTimezone: 'Asia/Makassar',
       registrationEnabled: true,
+      whatsappEnabled: true,
+      logoLightUrl: '',
+      logoDarkUrl: '',
+      faviconUrl: '',
     });
 
     const audit = await adminAgent.get('/api/v1/admin/audit-logs?action=platform.settings.update');
     expect(audit.status).toBe(200);
     expect(audit.body.data.items.length).toBeGreaterThan(0);
+  });
+
+  it('exposes platform branding publicly', async () => {
+    const response = await request(app).get('/api/v1/public/branding');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      platformName: expect.any(String),
+      logoLightUrl: expect.any(String),
+      logoDarkUrl: expect.any(String),
+      faviconUrl: expect.any(String),
+    });
+  });
+
+  it('rejects an unsafe branding asset URL', async () => {
+    const before = await adminAgent.get('/api/v1/admin/settings');
+    const response = await adminAgent.patch('/api/v1/admin/settings').send({
+      ...before.body.data.settings,
+      logoLightUrl: 'javascript:alert(1)',
+    });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('exports filtered audit logs as CSV', async () => {

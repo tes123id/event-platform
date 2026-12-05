@@ -1,11 +1,11 @@
-import type { PlatformSettings } from '@event-platform/shared';
+import { DEFAULT_BRANDING, type PlatformSettings } from '@event-platform/shared';
 import { inArray } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
 import { auditLogs, platformSettings } from '../../db/schema';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
-  platformName: 'EventPlatform',
+  ...DEFAULT_BRANDING,
   supportEmail: 'support@eventplatform.id',
   defaultEventTimezone: 'Asia/Jakarta',
   registrationEnabled: true,
@@ -18,7 +18,22 @@ const settingKeys = {
   defaultEventTimezone: 'default_event_timezone',
   registrationEnabled: 'registration_enabled',
   whatsappEnabled: 'whatsapp_enabled',
+  logoLightUrl: 'branding_logo_light_url',
+  logoDarkUrl: 'branding_logo_dark_url',
+  faviconUrl: 'branding_favicon_url',
 } as const;
+
+function sanitizeBrandingForAudit(settings: PlatformSettings): PlatformSettings {
+  const summarize = (value: string) =>
+    value.startsWith('data:') ? `[embedded image ${value.length} karakter]` : value;
+
+  return {
+    ...settings,
+    logoLightUrl: summarize(settings.logoLightUrl),
+    logoDarkUrl: summarize(settings.logoDarkUrl),
+    faviconUrl: summarize(settings.faviconUrl),
+  };
+}
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {
   const rows = await db
@@ -49,6 +64,18 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       typeof byKey.get(settingKeys.whatsappEnabled) === 'boolean'
         ? (byKey.get(settingKeys.whatsappEnabled) as boolean)
         : DEFAULT_PLATFORM_SETTINGS.whatsappEnabled,
+    logoLightUrl:
+      typeof byKey.get(settingKeys.logoLightUrl) === 'string'
+        ? (byKey.get(settingKeys.logoLightUrl) as string)
+        : DEFAULT_PLATFORM_SETTINGS.logoLightUrl,
+    logoDarkUrl:
+      typeof byKey.get(settingKeys.logoDarkUrl) === 'string'
+        ? (byKey.get(settingKeys.logoDarkUrl) as string)
+        : DEFAULT_PLATFORM_SETTINGS.logoDarkUrl,
+    faviconUrl:
+      typeof byKey.get(settingKeys.faviconUrl) === 'string'
+        ? (byKey.get(settingKeys.faviconUrl) as string)
+        : DEFAULT_PLATFORM_SETTINGS.faviconUrl,
   };
 }
 
@@ -64,6 +91,9 @@ export async function updatePlatformSettings(
     { key: settingKeys.defaultEventTimezone, value: input.defaultEventTimezone },
     { key: settingKeys.registrationEnabled, value: input.registrationEnabled },
     { key: settingKeys.whatsappEnabled, value: input.whatsappEnabled },
+    { key: settingKeys.logoLightUrl, value: input.logoLightUrl },
+    { key: settingKeys.logoDarkUrl, value: input.logoDarkUrl },
+    { key: settingKeys.faviconUrl, value: input.faviconUrl },
   ];
 
   await db.transaction(async (tx) => {
@@ -92,8 +122,8 @@ export async function updatePlatformSettings(
       entityType: 'platform_settings',
       entityId: 'global',
       action: 'platform.settings.update',
-      beforeData: before,
-      afterData: input,
+      beforeData: sanitizeBrandingForAudit(before),
+      afterData: sanitizeBrandingForAudit(input),
       ip: request.ip ?? null,
       userAgent: request.get('user-agent') ?? null,
     });

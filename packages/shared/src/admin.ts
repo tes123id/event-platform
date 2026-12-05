@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { brandingAssetSchema, platformNameSchema } from './branding';
 import { EVENT_STATUSES, ORGANIZATION_STATUSES } from './constants';
 import { paginationMetaSchema, paginationQuerySchema } from './schemas';
 
@@ -59,11 +60,14 @@ export interface AdminEventsResult {
 }
 
 export const platformSettingsSchema = z.object({
-  platformName: z.string().trim().min(2).max(100),
+  platformName: platformNameSchema,
   supportEmail: z.string().trim().email(),
   defaultEventTimezone: z.string().trim().min(1).max(80),
   registrationEnabled: z.boolean(),
   whatsappEnabled: z.boolean().default(true),
+  logoLightUrl: brandingAssetSchema,
+  logoDarkUrl: brandingAssetSchema,
+  faviconUrl: brandingAssetSchema,
 });
 
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;

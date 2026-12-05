@@ -1486,6 +1486,7 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - SSR meta dan konten event publik, JSON-LD, sitemap, dan robots.txt.
 - Role kustom per organisasi dengan permission granular dan proteksi role yang masih dipakai.
 - Notifikasi WhatsApp transaksional dan pengumuman melalui Notif System.
+- Branding platform: nama aplikasi, logo terang/gelap, dan favicon dengan pratinjau.
 - Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
