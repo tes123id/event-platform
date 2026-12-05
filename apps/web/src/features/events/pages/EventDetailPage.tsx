@@ -12,6 +12,7 @@ import {
   ListChecks,
   LoaderCircle,
   MapPin,
+  Megaphone,
   Pencil,
   ScanLine,
   Settings2,
@@ -26,6 +27,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { AttendancePanel } from '../components/AttendancePanel';
+import { AnnouncementManager } from '../components/AnnouncementManager';
 import { CertificateManager } from '../components/CertificateManager';
 import { CustomFieldManager } from '../components/CustomFieldManager';
 import { ParticipantManager } from '../components/ParticipantManager';
@@ -40,7 +42,14 @@ import {
 } from '../event-utils';
 
 type EventTab =
-  'overview' | 'sessions' | 'participants' | 'attendance' | 'staff' | 'fields' | 'certificates';
+  | 'overview'
+  | 'sessions'
+  | 'participants'
+  | 'attendance'
+  | 'staff'
+  | 'fields'
+  | 'certificates'
+  | 'announcements';
 
 const tabLabels: Record<EventTab, string> = {
   overview: 'Overview Event',
@@ -50,6 +59,7 @@ const tabLabels: Record<EventTab, string> = {
   staff: 'Staff',
   fields: 'Custom field',
   certificates: 'Sertifikat',
+  announcements: 'Pengumuman',
 };
 
 export function EventDetailPage() {
@@ -65,6 +75,7 @@ export function EventDetailPage() {
     paramTab === 'staff' ||
     paramTab === 'fields' ||
     paramTab === 'certificates' ||
+    paramTab === 'announcements' ||
     paramTab === 'overview'
       ? paramTab
       : 'overview';
@@ -199,6 +210,7 @@ export function EventDetailPage() {
   const canManageStaff = event.permissions.includes(PERMISSION_KEYS.STAFF_MANAGE);
   const canManageFields = event.permissions.includes(PERMISSION_KEYS.CUSTOM_FIELD_MANAGE);
   const canManageCertificates = event.permissions.includes(PERMISSION_KEYS.CERTIFICATE_MANAGE);
+  const canManageAnnouncements = event.permissions.includes(PERMISSION_KEYS.ANNOUNCEMENT_MANAGE);
   const canDuplicate = event.permissions.includes(PERMISSION_KEYS.EVENT_CREATE);
   const busy =
     publishMutation.isPending ||
@@ -222,6 +234,9 @@ export function EventDetailPage() {
       : []),
     ...(canManageCertificates
       ? [{ id: 'certificates' as const, label: 'Sertifikat', icon: Award }]
+      : []),
+    ...(canManageAnnouncements
+      ? [{ id: 'announcements' as const, label: 'Pengumuman', icon: Megaphone }]
       : []),
   ];
   const activeTab = tabs.some((item) => item.id === tab) ? tab : 'overview';
@@ -473,6 +488,10 @@ export function EventDetailPage() {
 
       {activeTab === 'certificates' && canManageCertificates ? (
         <CertificateManager event={event} />
+      ) : null}
+
+      {activeTab === 'announcements' && canManageAnnouncements ? (
+        <AnnouncementManager event={event} />
       ) : null}
 
       <ConfirmDialog

@@ -280,6 +280,36 @@ export async function sendCertificateIssuedEmail(input: {
   });
 }
 
+export async function sendEventAnnouncementEmail(input: {
+  to: string;
+  participantName: string;
+  eventName: string;
+  subject: string;
+  message: string;
+}): Promise<boolean> {
+  const messageHtml = escapeHtml(input.message).replace(/\n/g, '<br />');
+
+  return sendMail({
+    to: input.to,
+    subject: `${input.subject} — ${input.eventName}`,
+    text: [
+      `Halo ${input.participantName},`,
+      '',
+      input.message,
+      '',
+      `Event: ${input.eventName}`,
+    ].join('\n'),
+    html: emailLayout({
+      title: input.subject,
+      body: `
+        <p style="margin:0 0 14px;line-height:1.7;">Halo ${escapeHtml(input.participantName)},</p>
+        <p style="margin:0 0 14px;line-height:1.7;">${messageHtml}</p>
+        <p style="margin:0;line-height:1.7;color:#475569;">Event: <strong>${escapeHtml(input.eventName)}</strong></p>
+      `,
+    }),
+  });
+}
+
 function registrationEmailContent(status: RegistrationStatus): {
   subject: string;
   title: string;

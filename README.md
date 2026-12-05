@@ -110,9 +110,9 @@ pnpm db:seed
 
 Seed membuat:
 
-- 24 permission.
+- 25 permission.
 - 5 role sistem: `super_admin`, `org_owner`, `org_manager`, `event_staff`, `checkin_operator`.
-- 51 role-permission mapping.
+- 53 role-permission mapping.
 - 6 kategori event.
 - Super admin dari `SUPER_ADMIN_EMAIL` dan `SUPER_ADMIN_PASSWORD`.
 
@@ -313,6 +313,15 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 
 Sertifikat menyimpan snapshot nama peserta, event, organisasi, dan penanda tangan saat diterbitkan. Kode verifikasi dapat dibuka publik dan sertifikat dapat dicetak atau disimpan sebagai PDF melalui browser.
 
+### Pengumuman event
+
+| Method | Endpoint                                | Status   |
+| ------ | --------------------------------------- | -------- |
+| GET    | `/api/v1/events/:eventId/announcements` | Tersedia |
+| POST   | `/api/v1/events/:eventId/announcements` | Tersedia |
+
+Pengumuman dikirim melalui email kepada peserta confirmed, pending, atau yang sudah check-in. Maksimal 200 penerima per pengiriman.
+
 ### Participants, registrations, import, dan QR
 
 | Method | Endpoint                                                           | Status   |
@@ -462,6 +471,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Bulk approve/reject registrasi                 | Selesai             |
 | Duplikasi event                                | Selesai             |
 | Sertifikat event dan verifikasi publik         | Selesai             |
+| Pengumuman peserta via email                   | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP

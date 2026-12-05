@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { optionalAuth } from './middlewares/auth';
 import { adminRouter } from './modules/admin/admin.routes';
+import { announcementRouter } from './modules/announcements/announcement.routes';
 import { attendanceRouter } from './modules/attendance/attendance.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { certificateRouter } from './modules/certificates/certificate.routes';
@@ -41,6 +42,7 @@ apiRouter.use('/public/tickets', publicTicketRouter);
 apiRouter.use('/organizations', organizationRouter);
 apiRouter.use('/organizations/:orgId/events', organizationEventRouter);
 apiRouter.use('/invitations', invitationRouter);
+apiRouter.use('/events/:eventId/announcements', announcementRouter);
 apiRouter.use('/events/:eventId/certificates', certificateRouter);
 apiRouter.use('/events/:eventId/reports', eventReportRouter);
 apiRouter.use('/events', eventRouter);

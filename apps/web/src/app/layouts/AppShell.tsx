@@ -67,6 +67,7 @@ export function AppShell({
     'staff',
     'fields',
     'certificates',
+    'announcements',
   ]);
   const tabParam = new URLSearchParams(location.search).get('tab') ?? 'overview';
   const currentTab = knownTabs.has(tabParam) ? tabParam : 'overview';

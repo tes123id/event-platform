@@ -34,6 +34,15 @@ Sidebar berubah mengikuti konteks:
 - **Approve terpilih** menerbitkan tiket dan mengirim email; **Reject terpilih** meminta satu alasan untuk semua registrasi yang dipilih.
 - Gunakan tombol **Duplikasi** pada detail event untuk membuat draft baru berisi sesi, custom field, dan pengaturan. Peserta, staff, dan attendance tidak disalin.
 
+### Pengumuman peserta
+
+- Buka **Pengaturan → Pengumuman** pada event.
+- Pilih audiens: peserta confirmed, pending, atau yang sudah check-in.
+- Untuk audiens check-in, pilih sesi tertentu atau semua sesi.
+- Isi subjek dan pesan, lalu konfirmasi pengiriman.
+- Pengumuman dikirim melalui email; maksimal 200 penerima per pengiriman.
+- Riwayat pengumuman beserta jumlah terkirim/gagal tersedia di halaman yang sama.
+
 ### Sertifikat event
 
 - Buka **Pengaturan → Sertifikat** pada event.

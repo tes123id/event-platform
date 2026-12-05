@@ -1483,6 +1483,7 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - Dashboard, laporan, export, audit log, dan pengaturan platform.
 - Notifikasi email transaksional, notifikasi in-app, dan bulk registration actions.
 - Sertifikat event dengan verifikasi publik, cetak PDF, dan pencabutan.
+- Pengumuman peserta melalui email dengan filter audiens.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
 
@@ -1555,13 +1556,9 @@ UAT staging, external security test, dan deployment production memerlukan infras
 
 **P1:**
 
-- Bulk approve/reject registrasi.
-- Event duplication.
-- In-app notification bell.
 - Background export.
 - Turnstile/captcha.
 - Audit log export.
-- Announcement ke peserta.
 - Participant merge manual (dengan audit).
 
 **P2:**
@@ -1569,7 +1566,6 @@ UAT staging, external security test, dan deployment production memerlukan infras
 - Waitlist.
 - Session RSVP/kuota sesi.
 - Dark mode.
-- Email konfirmasi registrasi.
 - PDF report.
 - Custom role builder.
 - 2FA admin.

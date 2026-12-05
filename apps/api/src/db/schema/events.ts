@@ -226,3 +226,29 @@ export const eventSettings = pgTable('event_settings', {
     .default(sql`'{}'::jsonb`),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const announcementAudienceEnum = pgEnum('announcement_audience', [
+  'confirmed',
+  'pending',
+  'checked_in',
+]);
+
+export const eventAnnouncements = pgTable(
+  'event_announcements',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    sessionId: uuid('session_id').references(() => eventSessions.id, { onDelete: 'set null' }),
+    subject: text('subject').notNull(),
+    message: text('message').notNull(),
+    audience: announcementAudienceEnum('audience').notNull(),
+    recipientCount: integer('recipient_count').notNull().default(0),
+    sentCount: integer('sent_count').notNull().default(0),
+    failedCount: integer('failed_count').notNull().default(0),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('event_announcements_event_idx').on(table.eventId, table.createdAt)],
+);

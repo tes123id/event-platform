@@ -43,6 +43,12 @@ export const changePasswordLimiter = rateLimit({
   ...jsonRateLimit('Terlalu banyak percobaan perubahan password. Silakan coba lagi nanti.'),
 });
 
+export const announcementLimiter = rateLimit({
+  windowMs: 10 * 60_000,
+  limit: 5,
+  ...jsonRateLimit('Terlalu banyak pengumuman dikirim. Silakan coba lagi nanti.'),
+});
+
 export const publicRegistrationLimiter = rateLimit({
   windowMs: 60 * 60_000,
   limit: 20,
