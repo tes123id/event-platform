@@ -40,7 +40,10 @@ services:
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
     ports:
-      - '${WEB_PORT:-8080}:80'
+      - '${WEB_PORT:-8080}:3001'
+    environment:
+      API_INTERNAL_URL: http://api:3000
+      APP_ORIGIN: ${APP_URL:-http://localhost:8080}
     depends_on:
       - api
 

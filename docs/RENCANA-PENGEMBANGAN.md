@@ -176,7 +176,7 @@ Ini menjawab pertanyaan Bagian 22 PRD dan beberapa pertanyaan tambahan.
 | 13 | Import | Default skip duplicate; tidak update existing; preview wajib; commit transaksional | Mencegah data ganda dan perubahan tak sengaja |
 | 14 | Anti-abuse | Rate limit + honeypot; Turnstile opsional via config | Melindungi form publik tanpa menambah friksi awal |
 | 15 | Transfer owner | Endpoint khusus, hanya owner, konfirmasi password, audit | Memenuhi aturan PRD bahwa owner tidak diubah via PATCH biasa |
-| 16 | SEO public page | SPA + meta tags dinamis di MVP; SSR/prerender dievaluasi pasca-MVP | Menjaga stack tetap sederhana; SEO bukan kriteria MVP |
+| 16 | SEO public page | SSR meta dan konten publik, JSON-LD, sitemap, dan robots.txt | Event publik dapat ditemukan mesin pencari |
 
 ---
 
@@ -262,7 +262,6 @@ event-platform/
 │   └── config/        # tsconfig, eslint, prettier
 ├── infra/
 │   ├── docker/
-│   ├── nginx/
 │   └── scripts/
 ├── docs/
 │   ├── RENCANA-PENGEMBANGAN.md
@@ -1485,6 +1484,7 @@ Seluruh modul MVP dan enhancement yang direncanakan sudah tersedia pada level de
 - Dark mode dengan preferensi tersimpan.
 - RSVP sesi dengan kuota yang ditegakkan saat registrasi publik.
 - 2FA Super Admin dengan TOTP dan recovery codes.
+- SSR meta dan konten event publik, JSON-LD, sitemap, dan robots.txt.
 - Cetak laporan ke PDF melalui print browser.
 
 UAT staging, external security test, dan deployment production memerlukan infrastruktur serta sign-off bisnis.
@@ -1561,7 +1561,6 @@ UAT staging, external security test, dan deployment production memerlukan infras
 **P2:**
 
 - Custom role builder.
-- SSR/prerender public page.
 
 ### 10.4 Peta acceptance criteria
 
@@ -1767,7 +1766,7 @@ Dokumen wajib berisi:
 | Kehilangan data | Operasional berhenti | Backup, PITR, restore drill |
 | Admin abuse | Data disalahgunakan | Least privilege, audit, review akses |
 | Lisensi TailAdmin | Masalah hukum | Gunakan referensi, buat komponen sendiri, cek lisensi |
-| SEO SPA kurang optimal | Event sulit ditemukan | Meta tags, sitemap; evaluasi SSR/prerender pasca-MVP |
+| SEO public page | Event sulit ditemukan | SSR meta, JSON-LD, sitemap, dan robots.txt sudah tersedia |
 | Kepatuhan UU PDP | Sanksi/kepercayaan | Privacy policy, consent, retensi, DPA, review legal |
 | Tim kurang | Delay | Buffer, prioritaskan P0, kurangi P1 |
 
@@ -1829,7 +1828,7 @@ Dokumen wajib berisi:
 | D13 | Import policy | Skip duplicate, no update | Data bisa tertimpa |
 | D14 | Anti-abuse | Rate limit + honeypot; Turnstile opsional | Spam registrasi |
 | D15 | Transfer owner | Endpoint khusus + audit | Owner tidak bisa diganti |
-| D16 | SEO public page | SPA + meta tags; SSR pasca-MVP | Event kurang ditemukan mesin pencari |
+| D16 | SEO public page | SSR meta dan konten publik + sitemap | Event sulit ditemukan mesin pencari |
 | D17 | Bahasa | Indonesia; struktur i18n | Konten campur bahasa |
 | D18 | Dark mode | Tersedia dengan preferensi tersimpan | — |
 

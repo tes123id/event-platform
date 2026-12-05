@@ -28,7 +28,7 @@ Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/e
 | Auth     | Opaque session cookie, Argon2id                                  |
 | Logging  | Pino                                                             |
 | Testing  | Vitest, Supertest, Flutter test                                  |
-| Deploy   | Docker, Nginx, PostgreSQL, S3-compatible storage                 |
+| Deploy   | Docker, Node SSR web server, PostgreSQL, S3-compatible storage   |
 
 ## Struktur
 
@@ -166,18 +166,19 @@ flutter test
 
 ## Perintah
 
-| Perintah           | Fungsi                                       |
-| ------------------ | -------------------------------------------- |
-| `pnpm dev`         | Jalankan API dan web                         |
-| `pnpm build`       | Build shared, API, dan web                   |
-| `pnpm typecheck`   | Typecheck semua workspace                    |
-| `pnpm test`        | Jalankan test                                |
-| `pnpm lint`        | ESLint seluruh repo                          |
-| `pnpm format`      | Prettier                                     |
-| `pnpm db:generate` | Generate migration dari schema               |
-| `pnpm db:migrate`  | Apply migration                              |
-| `pnpm db:seed`     | Seed permission, role, kategori, super admin |
-| `pnpm db:studio`   | Drizzle Studio                               |
+| Perintah                                  | Fungsi                                       |
+| ----------------------------------------- | -------------------------------------------- |
+| `pnpm dev`                                | Jalankan API dan web                         |
+| `pnpm build`                              | Build shared, API, dan web                   |
+| `pnpm --filter @event-platform/web start` | Jalankan web SSR hasil build                 |
+| `pnpm typecheck`                          | Typecheck semua workspace                    |
+| `pnpm test`                               | Jalankan test                                |
+| `pnpm lint`                               | ESLint seluruh repo                          |
+| `pnpm format`                             | Prettier                                     |
+| `pnpm db:generate`                        | Generate migration dari schema               |
+| `pnpm db:migrate`                         | Apply migration                              |
+| `pnpm db:seed`                            | Seed permission, role, kategori, super admin |
+| `pnpm db:studio`                          | Drizzle Studio                               |
 
 ## Deployment production
 
@@ -187,7 +188,7 @@ cp .env.production.example .env.production
 docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 ```
 
-API menjalankan migration saat start. Seed pertama:
+Web dijalankan oleh Node SSR server yang menyajikan aset, proxy API, dan menginjeksi meta/JSON-LD event publik. API menjalankan migration saat start. Seed pertama:
 
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml exec api node dist/db/seed.js
@@ -501,6 +502,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Dark mode dengan preferensi tersimpan          | Selesai             |
 | RSVP sesi dengan kuota                         | Selesai             |
 | 2FA Super Admin dengan recovery codes          | Selesai             |
+| SSR meta dan konten publik + sitemap           | Selesai             |
 | Perubahan password dan keamanan akun           | Selesai             |
 
 ## Belum termasuk MVP
