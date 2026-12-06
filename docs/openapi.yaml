@@ -187,6 +187,277 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeEnvelope'
+  /api/v1/auth/profile:
+    patch:
+      tags: [Auth]
+      summary: Ubah nama akun
+      operationId: updateProfile
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+      responses:
+        '200':
+          description: Profil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+  /api/v1/auth/profile/email/send-code:
+    post:
+      tags: [Auth]
+      summary: Kirim kode verifikasi email
+      description: >-
+        Mengirim kode 6 digit ke email baru. Perubahan email baru diterapkan
+        setelah kode diverifikasi. Memerlukan password saat ini.
+      operationId: sendEmailVerificationCode
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Kode verifikasi dikirim
+        '400':
+          description: Password salah atau email tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Email sudah digunakan akun lain
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/profile/email/verify:
+    post:
+      tags: [Auth]
+      summary: Verifikasi email
+      operationId: verifyEmail
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: '^\d{6}$'
+      responses:
+        '200':
+          description: Email diverifikasi dan/atau diubah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+        '400':
+          description: Kode tidak valid atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/profile/phone:
+    patch:
+      tags: [Auth]
+      summary: Simpan nomor WhatsApp dan kirim kode verifikasi
+      operationId: updatePhone
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+                  example: '081234567890'
+      responses:
+        '200':
+          description: Nomor tersimpan dan kode WhatsApp dikirim bila integrasi aktif
+        '400':
+          description: Nomor tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/profile/phone/send-code:
+    post:
+      tags: [Auth]
+      summary: Kirim ulang kode verifikasi WhatsApp
+      operationId: resendPhoneVerificationCode
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Kode dikirim
+        '502':
+          description: Integrasi WhatsApp tidak tersedia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/profile/phone/verify:
+    post:
+      tags: [Auth]
+      summary: Verifikasi nomor WhatsApp
+      operationId: verifyPhone
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: '^\d{6}$'
+      responses:
+        '200':
+          description: Nomor WhatsApp diverifikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+        '400':
+          description: Kode tidak valid atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/2fa/email/setup:
+    post:
+      tags: [Auth]
+      summary: Kirim kode untuk mengaktifkan 2FA email
+      operationId: setupEmailTwoFactor
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Kode verifikasi dikirim ke email terverifikasi
+        '409':
+          description: Email belum diverifikasi atau 2FA email sudah aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/2fa/email/enable:
+    post:
+      tags: [Auth]
+      summary: Aktifkan 2FA email
+      operationId: enableEmailTwoFactor
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: '^\d{6}$'
+      responses:
+        '200':
+          description: 2FA email aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+        '400':
+          description: Kode tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/2fa/email/disable:
+    post:
+      tags: [Auth]
+      summary: Nonaktifkan 2FA email
+      operationId: disableEmailTwoFactor
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+      responses:
+        '200':
+          description: 2FA email nonaktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+        '400':
+          description: Password salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/2fa/email/send:
+    post:
+      tags: [Auth]
+      summary: Kirim kode email saat verifikasi login 2FA
+      operationId: sendLoginEmailTwoFactorCode
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeToken]
+              properties:
+                challengeToken:
+                  type: string
+      responses:
+        '200':
+          description: Kode dikirim ke email akun
+        '401':
+          description: Challenge tidak valid atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/auth/forgot-password:
     post:
       tags: [Auth]
@@ -2544,7 +2815,18 @@ components:
   schemas:
     AuthUser:
       type: object
-      required: [id, name, email, status, isSuperAdmin, createdAt]
+      required:
+        - id
+        - name
+        - email
+        - phone
+        - emailVerified
+        - phoneVerified
+        - status
+        - isSuperAdmin
+        - twoFactorEnabled
+        - twoFactorEmailEnabled
+        - createdAt
       properties:
         id:
           type: string
@@ -2554,10 +2836,20 @@ components:
         email:
           type: string
           format: email
+        phone:
+          type: [string, 'null']
+        emailVerified:
+          type: boolean
+        phoneVerified:
+          type: boolean
         status:
           type: string
           enum: [pending, approved, rejected, suspended]
         isSuperAdmin:
+          type: boolean
+        twoFactorEnabled:
+          type: boolean
+        twoFactorEmailEnabled:
           type: boolean
         rejectionReason:
           type: [string, 'null']

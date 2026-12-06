@@ -49,6 +49,13 @@ export const twoFactorLimiter = rateLimit({
   ...jsonRateLimit('Terlalu banyak percobaan verifikasi 2FA. Silakan coba lagi nanti.'),
 });
 
+export const verificationLimiter = rateLimit({
+  windowMs: 10 * 60_000,
+  limit: 15,
+  skipSuccessfulRequests: true,
+  ...jsonRateLimit('Terlalu banyak permintaan verifikasi. Silakan coba lagi nanti.'),
+});
+
 export const announcementLimiter = rateLimit({
   windowMs: 10 * 60_000,
   limit: 5,

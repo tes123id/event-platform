@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
-import { ApiError } from '../../../lib/api';
+import { apiFetch, ApiError } from '../../../lib/api';
 import { useAuth } from '../AuthProvider';
 import { clearExplicitLogout, hasExplicitLogout } from '../explicit-logout';
 import { AuthShell } from './AuthShell';
@@ -40,6 +40,11 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [twoFactorMethod, setTwoFactorMethod] = useState<'totp' | 'email'>('totp');
+  const [twoFactorEmailHint, setTwoFactorEmailHint] = useState('');
+  const [twoFactorEmailAvailable, setTwoFactorEmailAvailable] = useState(false);
+  const [twoFactorNotice, setTwoFactorNotice] = useState<string | null>(null);
+  const [sendingEmailCode, setSendingEmailCode] = useState(false);
 
   const [explicitLogout] = useState(hasExplicitLogout);
   const rawFrom = (location.state as LocationState | null)?.from;
@@ -72,6 +77,14 @@ export function LoginPage() {
       if (result.requiresTwoFactor && result.challengeToken) {
         setChallengeToken(result.challengeToken);
         setTwoFactorCode('');
+        setTwoFactorMethod(result.method ?? 'totp');
+        setTwoFactorEmailHint(result.emailHint ?? '');
+        setTwoFactorEmailAvailable(Boolean(result.emailTwoFactorAvailable));
+        setTwoFactorNotice(
+          result.method === 'email'
+            ? `Kode verifikasi dikirim ke ${result.emailHint ?? 'email akun Anda'}.`
+            : null,
+        );
         return;
       }
 
@@ -130,12 +143,43 @@ export function LoginPage() {
     }
   }
 
+  async function handleSendEmailCode() {
+    if (!challengeToken) {
+      return;
+    }
+
+    setError(null);
+    setSendingEmailCode(true);
+
+    try {
+      const response = await apiFetch<{ emailHint: string }>('/auth/2fa/email/send', {
+        method: 'POST',
+        body: JSON.stringify({ challengeToken }),
+      });
+      setTwoFactorMethod('email');
+      setTwoFactorEmailHint(response.data.emailHint);
+      setTwoFactorNotice(`Kode verifikasi dikirim ke ${response.data.emailHint}.`);
+    } catch (submitError) {
+      setError(
+        submitError instanceof ApiError
+          ? submitError.message
+          : 'Tidak dapat mengirim kode ke email. Coba lagi.',
+      );
+    } finally {
+      setSendingEmailCode(false);
+    }
+  }
+
   if (challengeToken) {
     return (
       <AuthShell
         eyebrow="Verifikasi 2FA"
         title="Masukkan kode keamanan"
-        description="Buka aplikasi authenticator dan masukkan kode 6 digit untuk melanjutkan."
+        description={
+          twoFactorMethod === 'email'
+            ? `Masukkan kode 6 digit yang dikirim ke ${twoFactorEmailHint || 'email akun Anda'}.`
+            : 'Buka aplikasi authenticator dan masukkan kode 6 digit untuk melanjutkan.'
+        }
         footer={
           <button
             type="button"
@@ -143,6 +187,10 @@ export function LoginPage() {
             onClick={() => {
               setChallengeToken(null);
               setTwoFactorCode('');
+              setTwoFactorMethod('totp');
+              setTwoFactorEmailHint('');
+              setTwoFactorEmailAvailable(false);
+              setTwoFactorNotice(null);
               setError(null);
             }}
           >
@@ -151,12 +199,17 @@ export function LoginPage() {
         }
       >
         <form className="space-y-5" onSubmit={handleTwoFactor}>
+          {twoFactorNotice ? (
+            <div className="rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-sm leading-6 text-sky-800">
+              {twoFactorNotice}
+            </div>
+          ) : null}
           <Input
-            label="Kode 2FA"
+            label={twoFactorMethod === 'email' ? 'Kode verifikasi email' : 'Kode 2FA'}
             name="twoFactorCode"
             inputMode="numeric"
             autoComplete="one-time-code"
-            placeholder="123456 atau kode recovery"
+            placeholder={twoFactorMethod === 'email' ? '123456' : '123456 atau kode recovery'}
             value={twoFactorCode}
             onChange={(event) => setTwoFactorCode(event.target.value)}
             required
@@ -164,6 +217,20 @@ export function LoginPage() {
           <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Memverifikasi...' : 'Verifikasi'}
           </Button>
+          {twoFactorMethod === 'email' || twoFactorEmailAvailable ? (
+            <button
+              type="button"
+              onClick={() => void handleSendEmailCode()}
+              disabled={sendingEmailCode}
+              className="w-full text-center text-sm font-medium text-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {sendingEmailCode
+                ? 'Mengirim kode...'
+                : twoFactorMethod === 'email'
+                  ? 'Kirim ulang kode ke email'
+                  : 'Kirim kode ke email sebagai gantinya'}
+            </button>
+          ) : null}
           {error ? (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm leading-6 text-rose-800">
               {error}

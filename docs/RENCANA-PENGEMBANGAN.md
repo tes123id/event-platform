@@ -1131,6 +1131,7 @@ Saat produksi multi-instance, rate limit in-memory tidak konsisten; gunakan Redi
 | `/app/events/:eventId/reports` | Laporan |
 | `/app/events/:eventId/staff` | Staff dan operator |
 | `/app/profile` | Profil dan keamanan |
+| `/admin/profile` | Profil dan keamanan (tetap di Admin Platform) |
 
 #### Admin
 

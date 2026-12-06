@@ -285,6 +285,61 @@ export async function sendEventAnnouncementEmail(input: {
   });
 }
 
+export async function sendVerificationCodeEmail(input: {
+  to: string;
+  name: string;
+  code: string;
+  purpose: 'email_verify' | 'email_change' | 'two_factor_email' | 'two_factor_login';
+}): Promise<boolean> {
+  const content = {
+    email_verify: {
+      subject: 'Verifikasi email akun',
+      title: 'Verifikasi email',
+      intro: 'Masukkan kode berikut untuk memverifikasi alamat email akun Anda.',
+    },
+    email_change: {
+      subject: 'Verifikasi email baru',
+      title: 'Verifikasi email baru',
+      intro: 'Masukkan kode berikut untuk mengonfirmasi perubahan email akun Anda.',
+    },
+    two_factor_email: {
+      subject: 'Aktifkan verifikasi email 2FA',
+      title: 'Aktifkan 2FA email',
+      intro: 'Masukkan kode berikut untuk mengaktifkan verifikasi email dua faktor.',
+    },
+    two_factor_login: {
+      subject: 'Kode verifikasi login',
+      title: 'Kode verifikasi login',
+      intro: 'Masukkan kode berikut untuk menyelesaikan proses login Anda.',
+    },
+  }[input.purpose];
+
+  return sendMail({
+    to: input.to,
+    subject: `${content.subject} EventPlatform`,
+    text: [
+      `Halo ${input.name},`,
+      '',
+      content.intro,
+      '',
+      `Kode verifikasi: ${input.code}`,
+      '',
+      'Kode berlaku selama 10 menit. Abaikan email ini jika Anda tidak memintanya.',
+    ].join('\n'),
+    html: emailLayout({
+      title: content.title,
+      body: `
+        <p style="margin:0 0 14px;line-height:1.7;">Halo ${escapeHtml(input.name)},</p>
+        <p style="margin:0 0 18px;line-height:1.7;">${escapeHtml(content.intro)}</p>
+        <p style="margin:0 0 18px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;padding:16px;text-align:center;">
+          <span style="font-family:monospace;font-size:30px;font-weight:700;letter-spacing:0.24em;">${escapeHtml(input.code)}</span>
+        </p>
+        <p style="margin:0;line-height:1.7;color:#475569;">Kode berlaku selama 10 menit. Abaikan email ini jika Anda tidak memintanya.</p>
+      `,
+    }),
+  });
+}
+
 function registrationEmailContent(status: RegistrationStatus): {
   subject: string;
   title: string;

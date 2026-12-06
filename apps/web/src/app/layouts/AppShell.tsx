@@ -112,6 +112,9 @@ export function AppShell({
   const currentNav = navItems
     .flatMap((item) => [item, ...(item.children ?? [])])
     .find((item) => isNavActive(item));
+  const currentPageLabel = location.pathname.endsWith('/profile')
+    ? 'Profil dan keamanan'
+    : (currentNav?.label ?? 'Dashboard');
 
   async function confirmLogout() {
     setLoggingOut(true);
@@ -319,7 +322,7 @@ export function AppShell({
             <div className="hidden items-center gap-2 text-sm text-slate-400 sm:flex">
               <span className="font-medium text-slate-500">{variantLabel}</span>
               <span>/</span>
-              <span className="font-medium text-slate-900">{currentNav?.label ?? 'Dashboard'}</span>
+              <span className="font-medium text-slate-900">{currentPageLabel}</span>
             </div>
           ) : (
             <>
@@ -327,9 +330,7 @@ export function AppShell({
               <div className="hidden items-center gap-2 text-sm text-slate-400 sm:flex md:hidden">
                 <span className="font-medium text-slate-500">{variantLabel}</span>
                 <span>/</span>
-                <span className="font-medium text-slate-900">
-                  {currentNav?.label ?? 'Dashboard'}
-                </span>
+                <span className="font-medium text-slate-900">{currentPageLabel}</span>
               </div>
             </>
           )}
@@ -394,7 +395,7 @@ export function AppShell({
                       />
                     ) : null}
                     <AccountLink
-                      to="/app/profile"
+                      to={variant === 'admin' ? '/admin/profile' : '/app/profile'}
                       icon={UserCircle2}
                       label="Profil dan keamanan"
                       onClick={() => setAccountOpen(false)}

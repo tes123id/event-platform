@@ -32,10 +32,12 @@ export const users = pgTable(
     canCreateOrganization: boolean('can_create_organization').notNull().default(false),
     twoFactorSecret: text('two_factor_secret'),
     twoFactorEnabledAt: timestamp('two_factor_enabled_at', { withTimezone: true }),
+    twoFactorEmailEnabledAt: timestamp('two_factor_email_enabled_at', { withTimezone: true }),
     twoFactorRecoveryCodeHashes: jsonb('two_factor_recovery_code_hashes')
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     approvedAt: timestamp('approved_at', { withTimezone: true }),
     approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, {
       onDelete: 'set null',
@@ -57,6 +59,7 @@ export const userProfiles = pgTable('user_profiles', {
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
   phone: text('phone'),
+  phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
   avatarUrl: text('avatar_url'),
   metadata: jsonb('metadata')
     .$type<Record<string, unknown>>()
@@ -114,6 +117,9 @@ export const twoFactorChallenges = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     tokenHash: text('token_hash').notNull(),
+    method: text('method').notNull().default('totp'),
+    codeHash: text('code_hash'),
+    lastSentAt: timestamp('last_sent_at', { withTimezone: true }),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     consumedAt: timestamp('consumed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -121,5 +127,25 @@ export const twoFactorChallenges = pgTable(
   (table) => [
     uniqueIndex('two_factor_challenges_token_unique').on(table.tokenHash),
     index('two_factor_challenges_user_idx').on(table.userId),
+  ],
+);
+
+export const userVerificationCodes = pgTable(
+  'user_verification_codes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose').notNull(),
+    target: text('target').notNull(),
+    codeHash: text('code_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('user_verification_codes_user_idx').on(table.userId),
+    index('user_verification_codes_purpose_idx').on(table.purpose),
   ],
 );

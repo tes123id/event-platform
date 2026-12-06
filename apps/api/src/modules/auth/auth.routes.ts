@@ -1,13 +1,19 @@
 import { Router } from 'express';
 import {
+  changeEmailRequestSchema,
   changePasswordRequestSchema,
   forgotPasswordRequestSchema,
   loginRequestSchema,
   registerRequestSchema,
   resetPasswordRequestSchema,
   twoFactorDisableRequestSchema,
+  twoFactorEmailDisableRequestSchema,
   twoFactorEnableRequestSchema,
+  twoFactorLoginEmailRequestSchema,
   twoFactorLoginRequestSchema,
+  updatePhoneRequestSchema,
+  updateProfileRequestSchema,
+  verificationCodeSchema,
 } from '@event-platform/shared';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireSuperAdmin } from '../../middlewares/auth';
@@ -17,18 +23,29 @@ import {
   loginLimiter,
   registerLimiter,
   twoFactorLimiter,
+  verificationLimiter,
 } from '../../middlewares/rate-limit';
 import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from '../../lib/cookies';
 import {
   changePassword,
   disableTwoFactor,
+  disableTwoFactorEmail,
   enableTwoFactor,
+  enableTwoFactorEmail,
   loginUser,
   registerUser,
+  requestEmailVerification,
   requestPasswordReset,
   resetPassword,
   revokeSession,
+  sendPhoneVerification,
+  sendTwoFactorEmailSetupCode,
+  sendTwoFactorLoginEmail,
   startTwoFactorSetup,
+  updatePhone,
+  updateProfile,
+  verifyEmailVerification,
+  verifyPhoneVerification,
   verifyTwoFactorLogin,
 } from './auth.service';
 
@@ -154,6 +171,146 @@ authRouter.post(
     );
 
     setSessionCookie(res, token);
+    res.json({ success: true, data: { user } });
+  }),
+);
+
+authRouter.post(
+  '/2fa/email/send',
+  twoFactorLimiter,
+  asyncHandler(async (req, res) => {
+    const input = twoFactorLoginEmailRequestSchema.parse(req.body);
+    const result = await sendTwoFactorLoginEmail(input.challengeToken, req);
+    res.json({ success: true, data: result });
+  }),
+);
+
+authRouter.patch(
+  '/profile',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const input = updateProfileRequestSchema.parse(req.body);
+    const user = await updateProfile(req.user!, input, req);
+    res.json({ success: true, data: { user } });
+  }),
+);
+
+authRouter.post(
+  '/profile/email/send-code',
+  requireAuth,
+  verificationLimiter,
+  asyncHandler(async (req, res) => {
+    const input = changeEmailRequestSchema.parse(req.body);
+    const result = await requestEmailVerification(req.user!, input, req);
+    res.json({
+      success: true,
+      data: {
+        ...result,
+        message: `Kode verifikasi dikirim ke ${result.email}.`,
+      },
+    });
+  }),
+);
+
+authRouter.post(
+  '/profile/email/verify',
+  requireAuth,
+  verificationLimiter,
+  asyncHandler(async (req, res) => {
+    const code = verificationCodeSchema.parse(req.body.code);
+    const user = await verifyEmailVerification(req.user!, code, req);
+    res.json({
+      success: true,
+      data: {
+        user,
+        message: 'Email berhasil diverifikasi.',
+      },
+    });
+  }),
+);
+
+authRouter.patch(
+  '/profile/phone',
+  requireAuth,
+  verificationLimiter,
+  asyncHandler(async (req, res) => {
+    const input = updatePhoneRequestSchema.parse(req.body);
+    const result = await updatePhone(req.user!, input, req);
+    res.json({
+      success: true,
+      data: {
+        ...result,
+        message: result.alreadyVerified
+          ? 'Nomor WhatsApp sudah terverifikasi.'
+          : result.sent
+            ? `Kode verifikasi dikirim ke WhatsApp ${result.phone}.`
+            : 'Nomor tersimpan, tetapi kode verifikasi gagal dikirim. Periksa integrasi WhatsApp lalu kirim ulang.',
+      },
+    });
+  }),
+);
+
+authRouter.post(
+  '/profile/phone/send-code',
+  requireAuth,
+  verificationLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await sendPhoneVerification(req.user!, req);
+    res.json({
+      success: true,
+      data: {
+        ...result,
+        message: `Kode verifikasi dikirim ke WhatsApp ${result.phone}.`,
+      },
+    });
+  }),
+);
+
+authRouter.post(
+  '/profile/phone/verify',
+  requireAuth,
+  verificationLimiter,
+  asyncHandler(async (req, res) => {
+    const code = verificationCodeSchema.parse(req.body.code);
+    const user = await verifyPhoneVerification(req.user!, code, req);
+    res.json({
+      success: true,
+      data: {
+        user,
+        message: 'Nomor WhatsApp berhasil diverifikasi.',
+      },
+    });
+  }),
+);
+
+authRouter.post(
+  '/2fa/email/setup',
+  requireAuth,
+  verificationLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await sendTwoFactorEmailSetupCode(req.user!, req);
+    res.json({ success: true, data: result });
+  }),
+);
+
+authRouter.post(
+  '/2fa/email/enable',
+  requireAuth,
+  verificationLimiter,
+  asyncHandler(async (req, res) => {
+    const code = verificationCodeSchema.parse(req.body.code);
+    const user = await enableTwoFactorEmail(req.user!, code, req);
+    res.json({ success: true, data: { user } });
+  }),
+);
+
+authRouter.post(
+  '/2fa/email/disable',
+  requireAuth,
+  verificationLimiter,
+  asyncHandler(async (req, res) => {
+    const input = twoFactorEmailDisableRequestSchema.parse(req.body);
+    const user = await disableTwoFactorEmail(req.user!, input.password, req);
     res.json({ success: true, data: { user } });
   }),
 );

@@ -152,15 +152,21 @@ Sidebar berubah mengikuti konteks:
 
 ## 6. Akun dan keamanan
 
+- Buka **Profil dan keamanan** dari menu akun. Halaman memakai tab dan pilihan tab tersimpan di URL (`?tab=password` atau `?tab=two-factor`).
+- Membuka profil dari Admin Platform tetap berada di Admin Platform; membukanya dari Workspace Organisasi tetap berada di workspace organisasi.
+- **Profil Akun** memungkinkan Anda mengubah nama, email, dan nomor WhatsApp.
+  - Perubahan email dan verifikasi memerlukan password saat ini dan kode 6 digit yang dikirim ke email tujuan.
+  - Nomor WhatsApp disimpan dalam format internasional dan diverifikasi dengan kode 6 digit melalui WhatsApp.
 - Lupa password: gunakan tautan **Lupa password?** di halaman login.
 - Tautan reset berlaku 60 menit dan mencabut semua sesi lama.
-- Ubah password: buka **Profil dan keamanan → Ubah password**, masukkan password saat ini dan password baru. Sesi di perangkat lain akan dicabut otomatis.
+- Ubah password: buka **Profil dan keamanan → Ubah Password**, masukkan password saat ini dan password baru. Sesi di perangkat lain akan dicabut otomatis.
 - Super Admin dapat membuka moderasi pengguna dari menu akun.
 - Super Admin dapat memberi atau mencabut izin **Buat organisasi** melalui halaman **Moderasi Pengguna**.
 - Owner/manager dapat membuka **Organisasi → Peserta** untuk mencari dan menggabungkan peserta duplikat. Registrasi peserta sumber dipindahkan ke peserta tujuan; merge ditolak jika ada registrasi pada event yang sama.
-- Logout tersedia di menu akun dan halaman **Profil dan keamanan**; keduanya meminta konfirmasi sebelum sesi dicabut. Sidebar tidak memiliki tombol logout.
+- Logout tersedia di menu akun dan tab **Ubah Password**; keduanya meminta konfirmasi sebelum sesi dicabut. Sidebar tidak memiliki tombol logout.
 - Gunakan ikon matahari/bulan di topbar untuk beralih mode terang/gelap. Preferensi disimpan di browser.
-- Super Admin dapat mengaktifkan **2FA** di **Profil dan keamanan**: scan QR dengan aplikasi authenticator, verifikasi kode 6 digit, dan simpan recovery codes. Saat login, Super Admin diminta kode 2FA.
+- Super Admin dapat mengaktifkan **2FA authenticator** di **Profil dan keamanan → Autentikasi 2FA**: scan QR, verifikasi kode 6 digit, dan simpan recovery codes.
+- Semua pengguna dengan email terverifikasi dapat mengaktifkan **kode email 2FA** sebagai lapisan keamanan tambahan. Jika authenticator juga aktif, saat login kode email dapat diminta sebagai alternatif melalui tautan pada halaman verifikasi.
 
 ## 7. Branding platform
 

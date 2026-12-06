@@ -102,6 +102,7 @@ const router = createBrowserRouter([
       { path: 'audit-logs', element: <AdminAuditLogsPage /> },
       { path: 'exports', element: <AdminExportsPage /> },
       { path: 'settings', element: <AdminSettingsPage /> },
+      { path: 'profile', element: <ProfilePage /> },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

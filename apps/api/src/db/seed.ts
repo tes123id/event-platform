@@ -96,6 +96,7 @@ async function main() {
         passwordHash,
         status: 'approved',
         isSuperAdmin: true,
+        emailVerifiedAt: new Date(),
         approvedAt: new Date(),
       });
 

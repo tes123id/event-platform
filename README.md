@@ -245,19 +245,29 @@ Lihat [ERD](docs/ERD.md) untuk detail relasi.
 
 ### Auth
 
-| Method | Endpoint                       | Status   |
-| ------ | ------------------------------ | -------- |
-| POST   | `/api/v1/auth/register`        | Tersedia |
-| POST   | `/api/v1/auth/login`           | Tersedia |
-| POST   | `/api/v1/auth/change-password` | Tersedia |
-| POST   | `/api/v1/auth/2fa/setup`       | Tersedia |
-| POST   | `/api/v1/auth/2fa/enable`      | Tersedia |
-| POST   | `/api/v1/auth/2fa/disable`     | Tersedia |
-| POST   | `/api/v1/auth/2fa/verify`      | Tersedia |
-| POST   | `/api/v1/auth/logout`          | Tersedia |
-| GET    | `/api/v1/auth/me`              | Tersedia |
-| POST   | `/api/v1/auth/forgot-password` | Tersedia |
-| POST   | `/api/v1/auth/reset-password`  | Tersedia |
+| Method | Endpoint                               | Status   |
+| ------ | -------------------------------------- | -------- |
+| POST   | `/api/v1/auth/register`                | Tersedia |
+| POST   | `/api/v1/auth/login`                   | Tersedia |
+| POST   | `/api/v1/auth/change-password`         | Tersedia |
+| PATCH  | `/api/v1/auth/profile`                 | Tersedia |
+| POST   | `/api/v1/auth/profile/email/send-code` | Tersedia |
+| POST   | `/api/v1/auth/profile/email/verify`    | Tersedia |
+| PATCH  | `/api/v1/auth/profile/phone`           | Tersedia |
+| POST   | `/api/v1/auth/profile/phone/send-code` | Tersedia |
+| POST   | `/api/v1/auth/profile/phone/verify`    | Tersedia |
+| POST   | `/api/v1/auth/2fa/setup`               | Tersedia |
+| POST   | `/api/v1/auth/2fa/enable`              | Tersedia |
+| POST   | `/api/v1/auth/2fa/disable`             | Tersedia |
+| POST   | `/api/v1/auth/2fa/email/setup`         | Tersedia |
+| POST   | `/api/v1/auth/2fa/email/enable`        | Tersedia |
+| POST   | `/api/v1/auth/2fa/email/disable`       | Tersedia |
+| POST   | `/api/v1/auth/2fa/email/send`          | Tersedia |
+| POST   | `/api/v1/auth/2fa/verify`              | Tersedia |
+| POST   | `/api/v1/auth/logout`                  | Tersedia |
+| GET    | `/api/v1/auth/me`                      | Tersedia |
+| POST   | `/api/v1/auth/forgot-password`         | Tersedia |
+| POST   | `/api/v1/auth/reset-password`          | Tersedia |
 
 Cookie session: `emp_session` (`HttpOnly`, `SameSite=Lax`, `Secure` di produksi). Akun baru berstatus `pending` dan hanya bisa melihat status sampai disetujui admin.
 

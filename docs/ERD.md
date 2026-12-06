@@ -52,12 +52,14 @@ erDiagram
 
 ### Identity
 
-| Tabel                   | Kolom kunci                                            | Constraint              |
-| ----------------------- | ------------------------------------------------------ | ----------------------- |
-| `users`                 | id, name, email, password_hash, status, is_super_admin | unique `email` (citext) |
-| `user_profiles`         | user_id PK, phone, avatar_url, metadata                | FK user                 |
-| `auth_sessions`         | user_id, token_hash, expires_at, revoked_at            | unique `token_hash`     |
-| `password_reset_tokens` | user_id, token_hash, expires_at, used_at               | unique `token_hash`     |
+| Tabel                     | Kolom kunci                                                                                                                   | Constraint              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `users`                   | id, name, email, password_hash, status, is_super_admin, email_verified_at, two_factor_enabled_at, two_factor_email_enabled_at | unique `email` (citext) |
+| `user_profiles`           | user_id PK, phone, phone_verified_at, avatar_url, metadata                                                                    | FK user                 |
+| `auth_sessions`           | user_id, token_hash, expires_at, revoked_at                                                                                   | unique `token_hash`     |
+| `password_reset_tokens`   | user_id, token_hash, expires_at, used_at                                                                                      | unique `token_hash`     |
+| `user_verification_codes` | user_id, purpose, target, code_hash, expires_at, consumed_at                                                                  | index user/purpose      |
+| `two_factor_challenges`   | user_id, token_hash, method, code_hash, expires_at, consumed_at                                                               | unique `token_hash`     |
 
 ### Organization dan RBAC
 

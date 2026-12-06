@@ -8,7 +8,11 @@ export const authUserSchema = z.object({
   status: z.enum(USER_STATUSES),
   isSuperAdmin: z.boolean(),
   canCreateOrganization: z.boolean(),
+  phone: z.string().nullable(),
+  emailVerified: z.boolean(),
+  phoneVerified: z.boolean(),
   twoFactorEnabled: z.boolean(),
+  twoFactorEmailEnabled: z.boolean(),
   rejectionReason: z.string().nullable().optional(),
   suspensionReason: z.string().nullable().optional(),
   createdAt: z.string(),
@@ -37,6 +41,39 @@ export const changePasswordRequestSchema = z.object({
 
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
+export const updateProfileRequestSchema = z.object({
+  name: z.string().trim().min(2, 'Nama minimal 2 karakter.').max(120),
+});
+
+export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .min(6, 'Nomor WhatsApp minimal 6 digit.')
+  .max(30)
+  .regex(/^[+0-9 ()-]+$/, 'Nomor WhatsApp hanya boleh berisi angka, spasi, +, -, atau kurung.');
+
+export const changeEmailRequestSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Email tidak valid.'),
+  password: z.string().min(1, 'Password wajib diisi.'),
+});
+
+export type ChangeEmailRequest = z.infer<typeof changeEmailRequestSchema>;
+
+export const updatePhoneRequestSchema = z.object({
+  phone: phoneSchema,
+});
+
+export type UpdatePhoneRequest = z.infer<typeof updatePhoneRequestSchema>;
+
+export const verificationCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Kode verifikasi harus 6 digit.');
+
+export type VerificationCodeRequest = z.infer<typeof verificationCodeSchema>;
+
 export const twoFactorEnableRequestSchema = z.object({
   code: z
     .string()
@@ -54,6 +91,14 @@ export const twoFactorLoginRequestSchema = z.object({
   code: z.string().trim().min(6).max(32),
 });
 
+export const twoFactorLoginEmailRequestSchema = z.object({
+  challengeToken: z.string().min(20),
+});
+
+export const twoFactorEmailDisableRequestSchema = z.object({
+  password: z.string().min(1, 'Password wajib diisi.'),
+});
+
 export type TwoFactorEnableRequest = z.infer<typeof twoFactorEnableRequestSchema>;
 export type TwoFactorDisableRequest = z.infer<typeof twoFactorDisableRequestSchema>;
 export type TwoFactorLoginRequest = z.infer<typeof twoFactorLoginRequestSchema>;
@@ -62,6 +107,9 @@ export const loginResultSchema = z.object({
   user: authUserSchema.optional(),
   requiresTwoFactor: z.boolean().optional(),
   challengeToken: z.string().optional(),
+  method: z.enum(['totp', 'email']).optional(),
+  emailHint: z.string().optional(),
+  emailTwoFactorAvailable: z.boolean().optional(),
 });
 
 export type LoginResult = z.infer<typeof loginResultSchema>;

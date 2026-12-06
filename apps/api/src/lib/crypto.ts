@@ -1,4 +1,11 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+} from 'node:crypto';
 import { hash as argonHash, verify as argonVerify } from '@node-rs/argon2';
 import { env } from '../config/env';
 
@@ -6,6 +13,10 @@ const qrEncryptionKey = createHash('sha256').update(env.QR_TOKEN_SECRET).digest(
 
 export function generateOpaqueToken(bytes = 32): string {
   return randomBytes(bytes).toString('base64url');
+}
+
+export function generateVerificationCode(): string {
+  return randomInt(0, 1_000_000).toString().padStart(6, '0');
 }
 
 export function sha256Hex(value: string): string {
