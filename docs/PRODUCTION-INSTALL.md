@@ -209,7 +209,19 @@ Build menghasilkan:
 
 ## 7. Migration dan seed
 
-Jalankan dari `apps/api` agar `dotenv` tidak mencari file `.env` lain:
+Jalankan dari root repo:
+
+```bash
+cd /var/www/event.tes123.id
+pnpm db:migrate:prod
+pnpm db:seed:prod
+```
+
+Script `:prod` memakai artefak hasil build (`dist/db/*.js`) dan membaca
+`.env.production` melalui `--env-file`. Ini berbeda dari `pnpm db:migrate` /
+`pnpm db:seed` yang khusus development dan memakai `apps/api/.env`.
+
+Jika ingin menjalankan langsung tanpa script:
 
 ```bash
 cd /var/www/event.tes123.id/apps/api
@@ -332,10 +344,8 @@ dan pilih session email/WhatsApp yang berstatus `CONNECTED`.
    ```
 4. Jalankan migration dan seed:
    ```bash
-   cd apps/api
-   node --env-file=../../.env.production dist/db/migrate.js
-   node --env-file=../../.env.production dist/db/seed.js
-   cd ../..
+   pnpm db:migrate:prod
+   pnpm db:seed:prod
    ```
 5. Reload PM2 dan Nginx:
    ```bash

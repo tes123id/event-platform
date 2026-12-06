@@ -17,7 +17,9 @@
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @event-platform/api db:generate",
     "db:migrate": "pnpm --filter @event-platform/api db:migrate",
+    "db:migrate:prod": "pnpm --filter @event-platform/api db:migrate:prod",
     "db:seed": "pnpm --filter @event-platform/shared build && pnpm --filter @event-platform/api db:seed",
+    "db:seed:prod": "pnpm --filter @event-platform/api db:seed:prod",
     "db:studio": "pnpm --filter @event-platform/api db:studio"
   },
   "devDependencies": {

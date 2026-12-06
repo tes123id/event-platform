@@ -201,19 +201,21 @@ flutter test
 
 ## Perintah
 
-| Perintah                                  | Fungsi                                       |
-| ----------------------------------------- | -------------------------------------------- |
-| `pnpm dev`                                | Jalankan API dan web                         |
-| `pnpm build`                              | Build shared, API, dan web                   |
-| `pnpm --filter @event-platform/web start` | Jalankan web SSR hasil build                 |
-| `pnpm typecheck`                          | Typecheck semua workspace                    |
-| `pnpm test`                               | Jalankan test                                |
-| `pnpm lint`                               | ESLint seluruh repo                          |
-| `pnpm format`                             | Prettier                                     |
-| `pnpm db:generate`                        | Generate migration dari schema               |
-| `pnpm db:migrate`                         | Apply migration                              |
-| `pnpm db:seed`                            | Seed permission, role, kategori, super admin |
-| `pnpm db:studio`                          | Drizzle Studio                               |
+| Perintah                                  | Fungsi                                         |
+| ----------------------------------------- | ---------------------------------------------- |
+| `pnpm dev`                                | Jalankan API dan web                           |
+| `pnpm build`                              | Build shared, API, dan web                     |
+| `pnpm --filter @event-platform/web start` | Jalankan web SSR hasil build                   |
+| `pnpm typecheck`                          | Typecheck semua workspace                      |
+| `pnpm test`                               | Jalankan test                                  |
+| `pnpm lint`                               | ESLint seluruh repo                            |
+| `pnpm format`                             | Prettier                                       |
+| `pnpm db:generate`                        | Generate migration dari schema                 |
+| `pnpm db:migrate`                         | Apply migration (development)                  |
+| `pnpm db:migrate:prod`                    | Apply migration build production               |
+| `pnpm db:seed`                            | Seed permission, role, kategori, super admin   |
+| `pnpm db:seed:prod`                       | Seed production dari build + `.env.production` |
+| `pnpm db:studio`                          | Drizzle Studio                                 |
 
 ## Deployment production
 
