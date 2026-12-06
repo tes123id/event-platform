@@ -284,27 +284,6 @@ export function HomePage() {
           </div>
         </div>
       </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <Card className="overflow-hidden border-brand-100 bg-gradient-to-br from-brand-50 via-white to-sky-50 p-8 sm:p-10">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
-              <Badge variant="brand">Siap UAT</Badge>
-              <h2 className="mt-4 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-                MVP siap untuk UAT.
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Hardening, dokumentasi operasional, deployment, admin monitoring, dan reset password
-                sudah tersedia. Deployment production memerlukan konfigurasi infrastruktur.
-              </p>
-            </div>
-            <Link to="/app" className={buttonClasses({ size: 'lg' })}>
-              Buka Workspace
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </Card>
-      </section>
     </div>
   );
 }
