@@ -213,7 +213,7 @@ flutter test
 | `pnpm db:generate`                        | Generate migration dari schema                 |
 | `pnpm db:migrate`                         | Apply migration (development)                  |
 | `pnpm db:migrate:prod`                    | Apply migration build production               |
-| `pnpm db:seed`                            | Seed permission, role, kategori, super admin   |
+| `pnpm db:seed`                            | Seed data development                          |
 | `pnpm db:seed:prod`                       | Seed production dari build + `.env.production` |
 | `pnpm db:studio`                          | Drizzle Studio                                 |
 

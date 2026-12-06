@@ -394,3 +394,41 @@ Restore database hanya jika migration terbaru tidak kompatibel dengan versi lama
   ```bash
   chmod 600 /var/www/event.tes123.id/.env.production
   ```
+
+## 15. Troubleshooting
+
+### `SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string`
+
+Penyebab paling umum: menjalankan `pnpm db:migrate` (script development) di
+production. Script tersebut membaca `apps/api/.env`, bukan `.env.production`.
+Jika file itu tidak ada, API memakai `DATABASE_URL` default tanpa password.
+
+Perbaiki:
+
+1. Pastikan `.env.production` di root berisi password:
+   ```env
+   DATABASE_URL=postgresql://event_platform:PASSWORD@127.0.0.1:5432/event_platform
+   ```
+2. Build lalu jalankan script production:
+   ```bash
+   pnpm build
+   pnpm db:migrate:prod
+   pnpm db:seed:prod
+   ```
+
+Jika belum ingin build, jalankan source dengan env production:
+
+```bash
+DOTENV_CONFIG_PATH=../../.env.production \
+  pnpm --filter @event-platform/api db:migrate
+```
+
+Uji koneksi database secara langsung:
+
+```bash
+psql "postgresql://event_platform:PASSWORD@127.0.0.1:5432/event_platform" \
+  -c "select current_database(), current_user;"
+```
+
+Jika password mengandung karakter khusus seperti `@`, `:`, `/`, atau `#`,
+URL-encode password tersebut di `DATABASE_URL`.
