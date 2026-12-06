@@ -30,15 +30,18 @@ import {
   formatEventDateTime,
 } from '../event-utils';
 
+type EventListStatus = EventStatus | 'active';
+
 export function EventsPage() {
   const [searchParams] = useSearchParams();
   const updateFilters = useQueryFilters();
   const [statusParam] = useQueryState('status');
   const [searchParam] = useQueryState('search');
   const [page, setPage] = useQueryNumberState('page');
-  const status = EVENT_STATUSES.includes(statusParam as EventStatus)
-    ? (statusParam as EventStatus)
-    : '';
+  const status: EventListStatus =
+    statusParam === 'active' || EVENT_STATUSES.includes(statusParam as EventStatus)
+      ? (statusParam as EventListStatus)
+      : 'active';
   const [searchInput, setSearchInput] = useState(searchParam);
 
   const organizationsQuery = useQuery({
@@ -83,10 +86,6 @@ export function EventsPage() {
     },
     enabled: Boolean(organizationId),
   });
-
-  function selectOrganization(id: string) {
-    updateFilters({ org: id, page: null });
-  }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -155,28 +154,13 @@ export function EventsPage() {
       <Card className="p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2">
-              <Building2 className="size-4 text-slate-400" aria-hidden="true" />
-              <SearchableSelect
-                value={selectedOrganization?.id ?? ''}
-                onChange={selectOrganization}
-                options={organizations.map((organization) => ({
-                  value: organization.id,
-                  label: organization.name,
-                }))}
-                placeholder="Pilih organisasi"
-                searchPlaceholder="Cari organisasi..."
-                ariaLabel="Pilih organisasi"
-                className="w-52"
-              />
-            </div>
             <SearchableSelect
               value={status}
               onChange={(value) => {
                 updateFilters({ status: value, page: null });
               }}
               options={[
-                { value: '', label: 'Semua status' },
+                { value: 'active', label: 'Semua aktif' },
                 ...EVENT_STATUSES.map((value) => ({
                   value,
                   label: eventStatusLabel[value],
@@ -184,7 +168,7 @@ export function EventsPage() {
               ]}
               searchPlaceholder="Cari status..."
               ariaLabel="Filter status event"
-              className="w-40"
+              className="w-44"
             />
           </div>
 

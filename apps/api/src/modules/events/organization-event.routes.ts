@@ -12,7 +12,7 @@ import { createEvent, listOrganizationEvents } from './event.service';
 export const organizationEventRouter = Router({ mergeParams: true });
 
 const listQuerySchema = z.object({
-  status: z.enum(EVENT_STATUSES).optional(),
+  status: z.union([z.enum(EVENT_STATUSES), z.literal('active')]).optional(),
   search: z.string().trim().max(120).optional(),
   categoryId: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),

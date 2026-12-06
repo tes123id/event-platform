@@ -200,7 +200,7 @@ export function WorkspaceReportsPage() {
               Pilih event yang ingin dilihat laporannya
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Event yang dipilih di sini juga akan menjadi konteks aktif di topbar.
+              Laporan akan langsung menampilkan event yang dipilih.
             </p>
 
             <div className="mt-5 text-left">

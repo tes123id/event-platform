@@ -16,7 +16,8 @@
 Sidebar berubah mengikuti konteks:
 
 - **Workspace** (belum ada event dipilih): Dashboard, Organisasi, Event.
-- **Event** (event dipilih dari topbar): sidebar menampilkan nama dan tanggal event, lalu **Semua Event**, Overview Event, Peserta, Kehadiran, Laporan, serta menu **Pengaturan** dengan submenu Edit event, Sesi, Staff, Custom field.
+- Topbar hanya menampilkan **selector organisasi** dan hanya jika akun memiliki minimal satu organisasi. Selector event di topbar tidak digunakan lagi.
+- **Event** (dibuka dari daftar event): sidebar menampilkan nama dan tanggal event, lalu **Semua Event**, Overview Event, Peserta, Kehadiran, Laporan, serta menu **Pengaturan** dengan submenu Edit event, Sesi, Staff, Custom field.
 - **Event staff/checkin operator**: Dashboard dan Event; setelah event dipilih hanya Overview Event dan Kehadiran.
 - **Role kustom**: menu dan aksi mengikuti izin yang diberikan owner.
 
@@ -36,6 +37,8 @@ Sidebar berubah mengikuti konteks:
 - **Approve terpilih** menerbitkan tiket dan mengirim email; **Reject terpilih** meminta satu alasan untuk semua registrasi yang dipilih.
 - Gunakan tombol **Duplikasi** pada detail event untuk membuat draft baru berisi sesi, custom field, dan pengaturan. Peserta, staff, dan attendance tidak disalin.
 - Gunakan **Arsipkan** untuk menyembunyikan data tanpa menghapus, atau **Hapus** untuk menghapus permanen event/sesi beserta data terkait. Penghapusan memerlukan konfirmasi dan alasan.
+- Ringkasan dashboard otomatis mengikuti organisasi yang dipilih di topbar; dropdown organisasi tidak lagi ditampilkan di halaman dashboard.
+- Daftar event otomatis mengikuti organisasi yang dipilih di topbar. Default filter status adalah **Semua aktif**, yaitu semua status kecuali Archived, Cancelled, dan Completed.
 - Tombol aksi event seperti Duplikasi, Edit, Publish, Arsipkan, dan Hapus hanya tampil pada tab **Overview Event**.
 - Event yang diarsipkan dapat dipulihkan melalui **Pengaturan → Edit event**; event akan kembali berstatus draft.
 - Sesi aktif dan sesi diarsipkan dipisahkan. Bagian **Sesi diarsipkan** berada di bawah daftar sesi aktif, default tertutup, dan dapat dibuka untuk melihat sesi lama.

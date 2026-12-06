@@ -20,7 +20,6 @@ import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
-import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { StatCard } from '../../../components/ui/StatCard';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useQueryFilters, useQueryState } from '../../../lib/use-query-state';
@@ -181,21 +180,6 @@ export function DashboardPage() {
 
       <Card className="p-5">
         <form onSubmit={applyFilter} className="flex flex-wrap items-end gap-3">
-          <div className="text-xs font-medium text-slate-500">
-            Organisasi
-            <SearchableSelect
-              value={activeOrganizationId}
-              onChange={(value) => updateFilters({ org: value })}
-              options={organizations.map((item) => ({
-                value: item.id,
-                label: item.name,
-              }))}
-              placeholder="Pilih organisasi"
-              searchPlaceholder="Cari organisasi..."
-              ariaLabel="Pilih organisasi"
-              className="mt-1 min-w-56"
-            />
-          </div>
           <label className="text-xs font-medium text-slate-500">
             Dari tanggal event
             <input

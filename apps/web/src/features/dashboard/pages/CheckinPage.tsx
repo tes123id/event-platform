@@ -174,8 +174,16 @@ export function CheckinPage() {
         <EmptyState
           icon={CalendarDays}
           title="Pilih event terlebih dahulu"
-          description="Gunakan switcher Event di topbar, atau buka daftar event untuk memilih event yang akan di-check-in."
+          description="Buka detail event lalu pilih menu Kehadiran untuk memulai check-in event tersebut."
           className="bg-white py-16"
+          action={
+            <Link
+              to="/app/events"
+              className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+            >
+              Lihat daftar event
+            </Link>
+          }
         />
       ) : event && session ? (
         <>

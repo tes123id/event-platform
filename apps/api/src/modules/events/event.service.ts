@@ -12,7 +12,7 @@ import type {
   UpdateEventRequest,
 } from '@event-platform/shared';
 import { ROLE_PERMISSIONS } from '@event-platform/shared';
-import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, notInArray, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
 import {
@@ -51,7 +51,7 @@ export interface EventAccess {
 }
 
 export interface EventListQuery {
-  status?: EventStatus;
+  status?: EventStatus | 'active';
   search?: string;
   categoryId?: string;
   page: number;
@@ -354,7 +354,9 @@ export async function listOrganizationEvents(
 ) {
   const conditions = [eq(events.organizationId, access.organization.id)];
 
-  if (query.status) {
+  if (query.status === 'active') {
+    conditions.push(notInArray(events.status, ['archived', 'cancelled', 'completed']));
+  } else if (query.status) {
     conditions.push(eq(events.status, query.status));
   }
   if (query.categoryId) {
