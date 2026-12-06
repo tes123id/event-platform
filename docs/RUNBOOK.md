@@ -17,7 +17,7 @@ Compose.
 ## 2. Konfigurasi
 
 ```bash
-cp .env.production.example .env.production
+cp .env.docker.production.example .env.docker.production
 ```
 
 Wajib diubah:
@@ -29,19 +29,21 @@ Wajib diubah:
 - `APP_URL`, `API_URL`, `CORS_ORIGINS`
 - konfigurasi Notif System (`NOTIF_API_URL`, `NOTIF_API_KEY`) dan session email/WhatsApp di Admin → System settings
 
-Jangan commit `.env.production`. Untuk production, jangan memakai
-`apps/api/.env` (file development API) atau `.env` root (Docker Compose lokal).
+Jangan commit `.env.docker.production`. Runbook ini memakai Docker Compose;
+instalasi native memakai `.env.production` (lihat
+[Instalasi production](PRODUCTION-INSTALL.md)). Jangan memakai `apps/api/.env`
+(file development API) atau `.env` root (Docker Compose lokal).
 
 ## 3. Deploy pertama
 
 ```bash
-docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+docker compose --env-file .env.docker.production -f docker-compose.prod.yml up -d --build
 ```
 
 API container menjalankan migration sebelum server start. Seed awal:
 
 ```bash
-docker compose --env-file .env.production -f docker-compose.prod.yml exec api node dist/db/seed.js
+docker compose --env-file .env.docker.production -f docker-compose.prod.yml exec api node dist/db/seed.js
 ```
 
 Atau jalankan seed dari host:
@@ -60,8 +62,8 @@ BASE_URL=http://localhost:8080 ./scripts/smoke-test.sh
 
 1. Backup database.
 2. Pull image/commit terbaru.
-3. `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`
-4. Cek `docker compose --env-file .env.production -f docker-compose.prod.yml logs -f api`.
+3. `docker compose --env-file .env.docker.production -f docker-compose.prod.yml up -d --build`
+4. Cek `docker compose --env-file .env.docker.production -f docker-compose.prod.yml logs -f api`.
 5. Jalankan smoke test.
 6. Uji login, dashboard, registrasi publik, dan check-in.
 

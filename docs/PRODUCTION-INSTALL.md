@@ -173,14 +173,16 @@ Gunakan hasil pertama untuk `COOKIE_SECRET`, hasil kedua untuk `QR_TOKEN_SECRET`
 
 Catatan:
 
+- File ini khusus **native/PM2**. Untuk Docker Compose production gunakan
+  `.env.docker.production.example`; Docker membentuk `DATABASE_URL` dari
+  `POSTGRES_*`.
 - File ini berbeda dari `apps/api/.env.example` (development API) dan
   `.env.docker.example` (Docker Compose lokal). Jangan mencampurnya.
 - PM2 hanya menetapkan `NODE_ENV`. Variabel lain dibaca dari `.env.production`
   melalui flag Node `--env-file`.
 - Jangan membuat `apps/api/.env` di production agar tidak ada dua sumber konfigurasi.
-- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, dan `WEB_PORT` hanya dipakai
-  oleh Docker Compose; instalasi native memakai `DATABASE_URL`, `PORT`, dan
-  `WEB_LISTEN_PORT`.
+- Native tidak memakai `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, atau
+  `WEB_PORT`; semuanya digantikan `DATABASE_URL` dan `WEB_LISTEN_PORT`.
 - Jika memakai Cloudflare Turnstile, variabel frontend dibaca saat **build**:
   ```bash
   cp apps/web/.env.example apps/web/.env.local

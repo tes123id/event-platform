@@ -20,7 +20,7 @@ services:
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
     env_file:
-      - .env.production
+      - .env.docker.production
     environment:
       NODE_ENV: production
       PORT: 3000

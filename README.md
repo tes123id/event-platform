@@ -56,18 +56,20 @@ infra/       Tempat konfigurasi deployment
 
 Ada beberapa file contoh environment dengan fungsi berbeda:
 
-| File contoh               | Salin menjadi            | Dibaca oleh                            | Isi                                         |
-| ------------------------- | ------------------------ | -------------------------------------- | ------------------------------------------- |
-| `.env.docker.example`     | `.env` (root repo)       | Docker Compose lokal                   | `POSTGRES_*`, `MINIO_*`                     |
-| `apps/api/.env.example`   | `apps/api/.env`          | API saat development lokal (`dotenv`)  | Konfigurasi API                             |
-| `.env.production.example` | `.env.production` (root) | Docker Compose production / PM2 native | Konfigurasi API dan web production          |
-| `apps/web/.env.example`   | `apps/web/.env.local`    | Vite saat development/build frontend   | Hanya `VITE_*` (contoh: Turnstile site key) |
+| File contoh                      | Salin menjadi            | Dibaca oleh                           | Isi                                               |
+| -------------------------------- | ------------------------ | ------------------------------------- | ------------------------------------------------- |
+| `.env.docker.example`            | `.env` (root repo)       | Docker Compose lokal                  | `POSTGRES_*`, `MINIO_*`                           |
+| `apps/api/.env.example`          | `apps/api/.env`          | API saat development lokal (`dotenv`) | Konfigurasi API                                   |
+| `.env.production.example`        | `.env.production` (root) | PM2 native production                 | Konfigurasi API dan web native                    |
+| `.env.docker.production.example` | `.env.docker.production` | Docker Compose production             | `POSTGRES_*`, `WEB_PORT`, dan konfigurasi API/web |
+| `apps/web/.env.example`          | `apps/web/.env.local`    | Vite saat development/build frontend  | Hanya `VITE_*` (contoh: Turnstile site key)       |
 
 Aturan singkat:
 
 - **API tidak membaca `.env` di root repo.** API development membaca `apps/api/.env`.
 - Root `.env` hanya untuk substitusi variabel Docker Compose lokal (PostgreSQL/MinIO).
-- Production memakai satu file utama: `.env.production` di root, baik untuk Docker Compose maupun PM2.
+- Production native/PM2 memakai `.env.production`.
+- Production Docker memakai `.env.docker.production`; Docker membentuk `DATABASE_URL` dari `POSTGRES_*`.
 - Jangan membuat `apps/api/.env` di production agar tidak ada dua sumber konfigurasi.
 - Jangan menaruh secret di `apps/web/.env.local`; semua `VITE_*` ikut ter-bake ke bundle browser.
 
@@ -228,15 +230,15 @@ Tersedia dua jalur deployment:
 ### Docker Compose
 
 ```bash
-cp .env.production.example .env.production
+cp .env.docker.production.example .env.docker.production
 # isi secret, domain, dan konfigurasi Notif System
-docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+docker compose --env-file .env.docker.production -f docker-compose.prod.yml up -d --build
 ```
 
 Web dijalankan oleh Node SSR server yang menyajikan aset, proxy API, dan menginjeksi meta/JSON-LD event publik. API menjalankan migration saat start. Jalankan seed setelah deploy (idempotent) agar permission, role sistem, dan kategori terbaru tersedia:
 
 ```bash
-docker compose --env-file .env.production -f docker-compose.prod.yml exec api node dist/db/seed.js
+docker compose --env-file .env.docker.production -f docker-compose.prod.yml exec api node dist/db/seed.js
 ```
 
 Smoke test dan backup:
