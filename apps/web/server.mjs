@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(__dirname, 'dist');
 const indexHtmlPath = path.join(distDir, 'index.html');
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? 'http://localhost:3000';
-const port = Number(process.env.PORT ?? 3001);
+const port = Number(process.env.WEB_LISTEN_PORT ?? process.env.PORT ?? 3001);
 const appOrigin = process.env.APP_ORIGIN ?? `http://localhost:${port}`;
 
 const mimeTypes = {

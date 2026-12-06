@@ -10,6 +10,10 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().min(1).default('http://localhost:5173'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   COOKIE_SECRET: z.string().min(16).default('dev-only-cookie-secret-change-me'),
+  COOKIE_SECURE: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value === 'true')),
   QR_TOKEN_SECRET: z.string().min(16).default('dev-only-qr-secret-change-me'),
   SUPER_ADMIN_EMAIL: z
     .string()

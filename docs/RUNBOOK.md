@@ -4,11 +4,15 @@ Dokumen ini untuk operator/deployer platform. Semua perintah dijalankan dari roo
 
 ## 1. Prasyarat production
 
-- Docker Engine + Docker Compose.
-- Domain dan TLS termination (reverse proxy/load balancer di depan Nginx container).
+- Docker Engine + Docker Compose, **atau** Nginx + PM2 untuk instalasi native.
+- Domain dan TLS termination (reverse proxy/load balancer di depan Nginx).
 - PostgreSQL 16 (disarankan managed database) dan backup storage.
 - Notif System (email dan WhatsApp) untuk reset password, undangan, tiket, dan pengumuman.
 - Secret acak minimal 32 byte untuk `COOKIE_SECRET` dan `QR_TOKEN_SECRET`.
+
+Untuk instalasi native Nginx + PM2 dengan contoh domain `event.tes123.id`, lihat
+[Instalasi production](PRODUCTION-INSTALL.md). Runbook ini fokus pada jalur Docker
+Compose.
 
 ## 2. Konfigurasi
 

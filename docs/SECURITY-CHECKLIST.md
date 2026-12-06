@@ -38,6 +38,7 @@ Cakupan: aplikasi web, API, autentikasi, tenant isolation, QR, upload/import, ex
 - [ ] Ganti semua secret default.
 - [ ] HTTPS aktif dan `Secure` cookie terverifikasi.
 - [ ] Session email dan WhatsApp Notif System diuji.
+- [ ] `COOKIE_SECURE=false` hanya dipakai pada deployment HTTP-only pra-TLS; HTTPS production memakai cookie Secure.
 - [ ] Backup + restore drill berhasil.
 - [ ] UAT AC-01–AC-24 ditandatangani.
 - [ ] Load test registrasi/check-in pada staging.

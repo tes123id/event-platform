@@ -10,6 +10,7 @@ Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/e
 - [ERD](docs/ERD.md)
 - [OpenAPI](docs/openapi.yaml)
 - [Runbook](docs/RUNBOOK.md)
+- [Instalasi production Nginx + PM2](docs/PRODUCTION-INSTALL.md)
 - [Panduan pengguna](docs/USER-GUIDE.md)
 - [Security checklist](docs/SECURITY-CHECKLIST.md)
 - [UAT](docs/UAT.md)
@@ -17,18 +18,18 @@ Peningkatan UX terbaru: pencarian global (`/`), menu akun, switcher organisasi/e
 
 ## Stack
 
-| Layer    | Teknologi                                                        |
-| -------- | ---------------------------------------------------------------- |
-| Monorepo | pnpm workspaces, TypeScript                                      |
-| Frontend | React 19, Vite 7, TailwindCSS 4, React Router 7, TanStack Query  |
-| Mobile   | Flutter 3.50, `mobile_scanner`, `http`, `flutter_secure_storage` |
-| Backend  | Node.js, Express 5                                               |
-| Database | PostgreSQL, Drizzle ORM                                          |
-| Validasi | Zod                                                              |
-| Auth     | Opaque session cookie, Argon2id                                  |
-| Logging  | Pino                                                             |
-| Testing  | Vitest, Supertest, Flutter test                                  |
-| Deploy   | Docker, Node SSR web server, PostgreSQL, S3-compatible storage   |
+| Layer    | Teknologi                                                                               |
+| -------- | --------------------------------------------------------------------------------------- |
+| Monorepo | pnpm workspaces, TypeScript                                                             |
+| Frontend | React 19, Vite 7, TailwindCSS 4, React Router 7, TanStack Query                         |
+| Mobile   | Flutter 3.50, `mobile_scanner`, `http`, `flutter_secure_storage`                        |
+| Backend  | Node.js, Express 5                                                                      |
+| Database | PostgreSQL, Drizzle ORM                                                                 |
+| Validasi | Zod                                                                                     |
+| Auth     | Opaque session cookie, Argon2id                                                         |
+| Logging  | Pino                                                                                    |
+| Testing  | Vitest, Supertest, Flutter test                                                         |
+| Deploy   | Docker Compose atau Nginx + PM2, Node SSR web server, PostgreSQL, S3-compatible storage |
 
 ## Struktur
 
@@ -190,6 +191,14 @@ flutter test
 | `pnpm db:studio`                          | Drizzle Studio                               |
 
 ## Deployment production
+
+Tersedia dua jalur deployment:
+
+- **Docker Compose** untuk server berbasis container.
+- **Nginx + PM2** untuk instalasi native di server Linux. Panduan lengkap:
+  [Instalasi production](docs/PRODUCTION-INSTALL.md).
+
+### Docker Compose
 
 ```bash
 cp .env.production.example .env.production
