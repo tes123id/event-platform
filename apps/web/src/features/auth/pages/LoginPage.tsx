@@ -5,6 +5,7 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../AuthProvider';
+import { clearExplicitLogout, hasExplicitLogout } from '../explicit-logout';
 import { AuthShell } from './AuthShell';
 
 interface LocationState {
@@ -40,9 +41,10 @@ export function LoginPage() {
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
 
+  const [explicitLogout] = useState(hasExplicitLogout);
   const rawFrom = (location.state as LocationState | null)?.from;
-  const from = safeRedirectPath(rawFrom);
-  const hasExplicitFrom = Boolean(rawFrom);
+  const from = explicitLogout ? '/app' : safeRedirectPath(rawFrom);
+  const hasExplicitFrom = !explicitLogout && Boolean(rawFrom);
 
   if (user) {
     return (
@@ -77,6 +79,8 @@ export function LoginPage() {
         throw new Error('Respons login tidak valid.');
       }
 
+      clearExplicitLogout();
+
       if (result.user.status === 'approved' || result.user.isSuperAdmin) {
         navigate(result.user.isSuperAdmin && !hasExplicitFrom ? '/admin' : from, {
           replace: true,
@@ -106,6 +110,8 @@ export function LoginPage() {
 
     try {
       const loggedInUser = await completeTwoFactor(challengeToken, twoFactorCode.trim());
+      clearExplicitLogout();
+
       if (loggedInUser.status === 'approved' || loggedInUser.isSuperAdmin) {
         navigate(loggedInUser.isSuperAdmin && !hasExplicitFrom ? '/admin' : from, {
           replace: true,

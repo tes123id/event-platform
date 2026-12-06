@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AuthUser, LoginRequest, LoginResult, RegisterRequest } from '@event-platform/shared';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { apiFetch, ApiError } from '../../lib/api';
+import { markExplicitLogout } from './explicit-logout';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -89,6 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     async function logout(): Promise<void> {
+      markExplicitLogout();
+
       try {
         await apiFetch<{ loggedOut: boolean }>('/auth/logout', { method: 'POST' });
       } finally {
