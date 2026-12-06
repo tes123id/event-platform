@@ -29,7 +29,8 @@ Wajib diubah:
 - `APP_URL`, `API_URL`, `CORS_ORIGINS`
 - konfigurasi Notif System (`NOTIF_API_URL`, `NOTIF_API_KEY`) dan session email/WhatsApp di Admin → System settings
 
-Jangan commit `.env.production`.
+Jangan commit `.env.production`. Untuk production, jangan memakai
+`apps/api/.env` (file development API) atau `.env` root (Docker Compose lokal).
 
 ## 3. Deploy pertama
 

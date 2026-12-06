@@ -52,6 +52,25 @@ infra/       Tempat konfigurasi deployment
 - Docker (opsional, untuk PostgreSQL/MinIO)
 - Flutter **3.50+** dan Android Studio/Xcode (opsional, untuk aplikasi scanner)
 
+## File environment
+
+Ada beberapa file contoh environment dengan fungsi berbeda:
+
+| File contoh               | Salin menjadi            | Dibaca oleh                            | Isi                                         |
+| ------------------------- | ------------------------ | -------------------------------------- | ------------------------------------------- |
+| `.env.docker.example`     | `.env` (root repo)       | Docker Compose lokal                   | `POSTGRES_*`, `MINIO_*`                     |
+| `apps/api/.env.example`   | `apps/api/.env`          | API saat development lokal (`dotenv`)  | Konfigurasi API                             |
+| `.env.production.example` | `.env.production` (root) | Docker Compose production / PM2 native | Konfigurasi API dan web production          |
+| `apps/web/.env.example`   | `apps/web/.env.local`    | Vite saat development/build frontend   | Hanya `VITE_*` (contoh: Turnstile site key) |
+
+Aturan singkat:
+
+- **API tidak membaca `.env` di root repo.** API development membaca `apps/api/.env`.
+- Root `.env` hanya untuk substitusi variabel Docker Compose lokal (PostgreSQL/MinIO).
+- Production memakai satu file utama: `.env.production` di root, baik untuk Docker Compose maupun PM2.
+- Jangan membuat `apps/api/.env` di production agar tidak ada dua sumber konfigurasi.
+- Jangan menaruh secret di `apps/web/.env.local`; semua `VITE_*` ikut ter-bake ke bundle browser.
+
 ## Setup lokal
 
 ### 1. Install
@@ -78,12 +97,17 @@ Jika memakai Docker Compose, gunakan:
 DATABASE_URL=postgresql://event_platform:event_platform@localhost:5432/event_platform
 ```
 
-Captcha Cloudflare Turnstile bersifat opsional:
+Captcha Cloudflare Turnstile bersifat opsional.
+
+`apps/api/.env`:
 
 ```env
-# API
 TURNSTILE_SECRET_KEY=
-# Web
+```
+
+`apps/web/.env.local` (salin dari `apps/web/.env.example`):
+
+```env
 VITE_TURNSTILE_SITE_KEY=
 ```
 
@@ -118,6 +142,7 @@ createdb event_platform
 Atau dengan Docker:
 
 ```bash
+cp .env.docker.example .env
 docker compose up -d
 ```
 

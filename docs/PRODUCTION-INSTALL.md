@@ -173,6 +173,8 @@ Gunakan hasil pertama untuk `COOKIE_SECRET`, hasil kedua untuk `QR_TOKEN_SECRET`
 
 Catatan:
 
+- File ini berbeda dari `apps/api/.env.example` (development API) dan
+  `.env.docker.example` (Docker Compose lokal). Jangan mencampurnya.
 - PM2 hanya menetapkan `NODE_ENV`. Variabel lain dibaca dari `.env.production`
   melalui flag Node `--env-file`.
 - Jangan membuat `apps/api/.env` di production agar tidak ada dua sumber konfigurasi.
@@ -181,7 +183,8 @@ Catatan:
   `WEB_LISTEN_PORT`.
 - Jika memakai Cloudflare Turnstile, variabel frontend dibaca saat **build**:
   ```bash
-  export VITE_TURNSTILE_SITE_KEY=site-key-anda
+  cp apps/web/.env.example apps/web/.env.local
+  # isi VITE_TURNSTILE_SITE_KEY di apps/web/.env.local
   pnpm build
   ```
   `TURNSTILE_SECRET_KEY` diletakkan di `.env.production`.
