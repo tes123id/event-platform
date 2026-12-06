@@ -11,6 +11,24 @@ interface LocationState {
   from?: string;
 }
 
+function safeRedirectPath(value: string | undefined): string {
+  if (!value) {
+    return '/app';
+  }
+
+  try {
+    const url = new URL(value, window.location.origin);
+
+    if (url.origin !== window.location.origin || !url.pathname.startsWith('/')) {
+      return '/app';
+    }
+
+    return url.pathname;
+  } catch {
+    return '/app';
+  }
+}
+
 export function LoginPage() {
   const { user, login, completeTwoFactor } = useAuth();
   const navigate = useNavigate();
@@ -22,8 +40,9 @@ export function LoginPage() {
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
 
-  const from = (location.state as LocationState | null)?.from ?? '/app';
-  const hasExplicitFrom = Boolean((location.state as LocationState | null)?.from);
+  const rawFrom = (location.state as LocationState | null)?.from;
+  const from = safeRedirectPath(rawFrom);
+  const hasExplicitFrom = Boolean(rawFrom);
 
   if (user) {
     return (

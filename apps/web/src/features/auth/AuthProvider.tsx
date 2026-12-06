@@ -41,14 +41,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const user = meQuery.data ?? null;
 
+    function clearUserDataCache() {
+      queryClient.removeQueries({
+        predicate: (query) => {
+          const scope = query.queryKey[0];
+          return scope !== 'auth' && scope !== 'branding';
+        },
+      });
+      queryClient.getMutationCache().clear();
+    }
+
     async function login(input: LoginRequest): Promise<LoginResult> {
       const response = await apiFetch<LoginResult>('/auth/login', {
         method: 'POST',
         body: JSON.stringify(input),
       });
 
+      clearUserDataCache();
+
       if (response.data.user) {
         queryClient.setQueryData(['auth', 'me'], response.data.user);
+      } else {
+        queryClient.setQueryData(['auth', 'me'], null);
       }
 
       return response.data;
@@ -59,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: 'POST',
         body: JSON.stringify({ challengeToken, code }),
       });
+      clearUserDataCache();
       queryClient.setQueryData(['auth', 'me'], response.data.user);
       return response.data.user;
     }
@@ -68,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: 'POST',
         body: JSON.stringify(input),
       });
+      clearUserDataCache();
       queryClient.setQueryData(['auth', 'me'], response.data.user);
       return response.data.user;
     }
@@ -76,8 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         await apiFetch<{ loggedOut: boolean }>('/auth/logout', { method: 'POST' });
       } finally {
+        clearUserDataCache();
         queryClient.setQueryData(['auth', 'me'], null);
-        queryClient.removeQueries({ queryKey: ['admin'] });
       }
     }
 
