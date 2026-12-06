@@ -51,7 +51,7 @@ Status: **siap UAT staging**; sign-off bisnis tetap diperlukan sebelum productio
 ## Go/No-Go checklist
 
 - [ ] Semua AC di atas ditandatangani Product/QA.
-- [ ] Staging memakai HTTPS dan SMTP nyata.
+- [ ] Staging memakai HTTPS dan integrasi Notif System nyata.
 - [ ] Backup + restore drill berhasil.
 - [ ] Load test staging memenuhi target.
 - [ ] Tidak ada bug critical/high terbuka.

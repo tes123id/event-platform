@@ -10,6 +10,7 @@ import {
   platformSettingsSchema,
 } from '@event-platform/shared';
 import { getRouteParam } from '../../lib/params';
+import { isNotifConfigured, listNotifSessions } from '../../lib/notif';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireSuperAdmin } from '../../middlewares/auth';
 import {
@@ -127,6 +128,36 @@ adminRouter.patch(
     res.json({
       success: true,
       data: { settings: await updatePlatformSettings(req.user!.id, input, req) },
+    });
+  }),
+);
+
+adminRouter.get(
+  '/notification-sessions',
+  asyncHandler(async (_req, res) => {
+    if (!isNotifConfigured()) {
+      res.json({
+        success: true,
+        data: { items: [], configured: false },
+      });
+      return;
+    }
+
+    const sessions = await listNotifSessions();
+
+    res.json({
+      success: true,
+      data: {
+        configured: true,
+        items: sessions.map((session) => ({
+          id: session.id,
+          name: session.name,
+          channel: session.channel,
+          status: session.status,
+          identifier: session.identifier ?? null,
+          lastConnected: session.lastConnected ?? null,
+        })),
+      },
     });
   }),
 );

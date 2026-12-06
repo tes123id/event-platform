@@ -1,23 +1,7 @@
 import type { RegistrationStatus } from '@event-platform/shared';
-import nodemailer from 'nodemailer';
-import { env, isProduction } from '../config/env';
-import { logger } from './logger';
 import { getPlatformSettings } from '../modules/admin/platform-settings.service';
-
-const transporter = env.SMTP_HOST
-  ? nodemailer.createTransport({
-      host: env.SMTP_HOST,
-      port: env.SMTP_PORT,
-      secure: env.SMTP_SECURE,
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 20_000,
-      auth:
-        env.SMTP_USER && env.SMTP_PASSWORD
-          ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD }
-          : undefined,
-    })
-  : null;
+import { logger } from './logger';
+import { sendEmailNotification } from './notif';
 
 interface MailMessage {
   to: string;
@@ -28,9 +12,12 @@ interface MailMessage {
 
 async function sendMail(message: MailMessage): Promise<boolean> {
   let platformName = 'EventPlatform';
+  let sessionId = '';
 
   try {
-    platformName = (await getPlatformSettings()).platformName;
+    const settings = await getPlatformSettings();
+    platformName = settings.platformName;
+    sessionId = settings.emailSessionId;
   } catch (error) {
     logger.error({ err: error }, 'platform_branding_read_failed');
   }
@@ -42,47 +29,13 @@ async function sendMail(message: MailMessage): Promise<boolean> {
     html: message.html.replaceAll('EventPlatform', platformName),
   };
 
-  if (!transporter) {
-    if (isProduction) {
-      logger.error(
-        { email: brandedMessage.to, subject: brandedMessage.subject },
-        'smtp_not_configured_email_not_sent',
-      );
-      return false;
-    }
-
-    logger.warn(
-      { email: brandedMessage.to, subject: brandedMessage.subject },
-      'smtp_not_configured_email_not_sent',
-    );
-    logger.debug(
-      {
-        email: brandedMessage.to,
-        subject: brandedMessage.subject,
-        preview: brandedMessage.text,
-      },
-      'smtp_not_configured_email_preview',
-    );
-    return false;
-  }
-
-  try {
-    await transporter.sendMail({
-      from: env.SMTP_FROM.replaceAll('EventPlatform', platformName),
-      to: brandedMessage.to,
-      subject: brandedMessage.subject,
-      text: brandedMessage.text,
-      html: brandedMessage.html,
-    });
-    logger.info({ email: brandedMessage.to, subject: brandedMessage.subject }, 'email_sent');
-    return true;
-  } catch (error) {
-    logger.error(
-      { err: error, email: brandedMessage.to, subject: brandedMessage.subject },
-      'email_send_failed',
-    );
-    return false;
-  }
+  return sendEmailNotification({
+    to: brandedMessage.to,
+    subject: brandedMessage.subject,
+    text: brandedMessage.text,
+    html: brandedMessage.html,
+    sessionId: sessionId || undefined,
+  });
 }
 
 const HTML_ESCAPES: Record<string, string> = {

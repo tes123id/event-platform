@@ -48,7 +48,7 @@ infra/       Tempat konfigurasi deployment
 - Node.js **>= 20.19**
 - pnpm **12+**
 - PostgreSQL **14+** (disarankan 16)
-- Docker (opsional, untuk PostgreSQL/MinIO/Mailpit)
+- Docker (opsional, untuk PostgreSQL/MinIO)
 - Flutter **3.50+** dan Android Studio/Xcode (opsional, untuk aplikasi scanner)
 
 ## Setup lokal
@@ -77,14 +77,6 @@ Jika memakai Docker Compose, gunakan:
 DATABASE_URL=postgresql://event_platform:event_platform@localhost:5432/event_platform
 ```
 
-Untuk reset password melalui Mailpit lokal:
-
-```env
-SMTP_HOST=localhost
-SMTP_PORT=1025
-SMTP_FROM=EventPlatform <no-reply@eventplatform.id>
-```
-
 Captcha Cloudflare Turnstile bersifat opsional:
 
 ```env
@@ -96,17 +88,15 @@ VITE_TURNSTILE_SITE_KEY=
 
 Jika kedua nilai kosong, captcha tidak ditampilkan dan registrasi tetap berjalan normal.
 
-Notifikasi WhatsApp memakai `@tes123id/notif-sdk` dan Notif System:
+Email dan WhatsApp memakai `@tes123id/notif-sdk` dan Notif System:
 
 ```env
 NOTIF_API_URL=https://notif.example.com
 NOTIF_API_KEY=ns_xxxxxxxx
-# Opsional; SDK memilih session WHATSAPP yang CONNECTED.
-NOTIF_SESSION_ID=
 WHATSAPP_DEFAULT_COUNTRY_CODE=62
 ```
 
-Jika `NOTIF_API_URL` atau `NOTIF_API_KEY` kosong, notifikasi WhatsApp otomatis dilewati tanpa mengganggu email atau alur registrasi. Super Admin juga dapat menonaktifkannya dari **System settings**.
+Jika `NOTIF_API_URL` atau `NOTIF_API_KEY` kosong, notifikasi email dan WhatsApp dilewati tanpa mengganggu alur registrasi. Session pengirim email dan WhatsApp dipilih oleh Super Admin di **System settings → Channel notifikasi**. Kosongkan pilihan session untuk memakai session `CONNECTED` pertama pada channel terkait.
 
 SDK `@tes123id/notif-sdk@1.0.0` disimpan sebagai tarball di `apps/api/vendor/` agar build CI dan Docker tidak memerlukan token GitHub Packages. Untuk upgrade, unduh tarball versi baru dari GitHub Packages, ganti file di folder tersebut, lalu perbarui dependency:
 
@@ -157,7 +147,6 @@ pnpm dev
 - API: http://localhost:3000
 - Health: http://localhost:3000/health
 - Readiness: http://localhost:3000/health/ready
-- Mailpit: http://localhost:8025 (jika Docker aktif)
 - MinIO Console: http://localhost:9001 (jika Docker aktif)
 
 ### 5. Aplikasi scanner Flutter
@@ -204,7 +193,7 @@ flutter test
 
 ```bash
 cp .env.production.example .env.production
-# isi secret, domain, dan SMTP
+# isi secret, domain, dan konfigurasi Notif System
 docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 ```
 
@@ -470,9 +459,10 @@ Branding publik (nama platform, logo, favicon) tersedia tanpa autentikasi agar d
 | POST   | `/api/v1/admin/organizations/:id/reactivate`      | Tersedia |
 | GET    | `/api/v1/admin/events`                            | Tersedia |
 | GET    | `/api/v1/admin/settings`                          | Tersedia |
+| GET    | `/api/v1/admin/notification-sessions`             | Tersedia |
 | PATCH  | `/api/v1/admin/settings`                          | Tersedia |
 
-Pengaturan platform mencakup nama aplikasi, logo untuk latar terang/gelap, favicon, email support, timezone default, flag registrasi publik, dan notifikasi WhatsApp. Logo/favicon menerima URL atau file gambar yang disimpan sebagai data URL; perubahan langsung dipakai aplikasi, email, dan metadata halaman publik.
+Pengaturan platform mencakup nama aplikasi, logo untuk latar terang/gelap, favicon, email support, timezone default, flag registrasi publik, session email/WhatsApp Notif System, dan notifikasi WhatsApp. Logo/favicon menerima URL atau file gambar yang disimpan sebagai data URL; perubahan langsung dipakai aplikasi, email, dan metadata halaman publik.
 
 Semua respons memakai envelope:
 

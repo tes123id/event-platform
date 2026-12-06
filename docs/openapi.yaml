@@ -4810,6 +4810,8 @@ components:
           defaultEventTimezone,
           registrationEnabled,
           whatsappEnabled,
+          emailSessionId,
+          whatsappSessionId,
           logoLightUrl,
           logoDarkUrl,
           faviconUrl,
@@ -4827,6 +4829,12 @@ components:
         whatsappEnabled:
           type: boolean
           description: Flag platform untuk notifikasi WhatsApp; integrasi tetap memerlukan konfigurasi server.
+        emailSessionId:
+          type: string
+          description: ID session EMAIL pada Notif System; kosong berarti otomatis memilih session CONNECTED pertama.
+        whatsappSessionId:
+          type: string
+          description: ID session WHATSAPP pada Notif System; kosong berarti otomatis memilih session CONNECTED pertama.
         logoLightUrl:
           type: string
           description: URL atau data URL logo untuk latar terang.

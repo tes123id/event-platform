@@ -88,16 +88,17 @@ Sidebar berubah mengikuti konteks:
 
 - Peserta menerima WhatsApp otomatis untuk perubahan status registrasi (pending, confirmed, waitlisted, rejected, cancelled), tiket digital, dan sertifikat yang diterbitkan jika nomor telepon tersedia.
 - Nomor lokal seperti `0812...` otomatis dinormalisasi memakai kode negara default `62`; nomor internasional dapat ditulis dengan awalan `+`.
-- WhatsApp hanya aktif jika `NOTIF_API_URL` dan `NOTIF_API_KEY` diatur di server serta Super Admin mengaktifkan **System settings → Notifikasi WhatsApp aktif**.
+- WhatsApp hanya aktif jika `NOTIF_API_URL` dan `NOTIF_API_KEY` diatur di server serta Super Admin mengaktifkan **System settings → Channel notifikasi → Notifikasi WhatsApp aktif**.
 - Jika integrasi tidak aktif, pengiriman WhatsApp dilewati tanpa menggagalkan registrasi atau perubahan status.
 - Pengumuman event dapat dikirim ke WhatsApp melalui pilihan channel saat membuat pengumuman.
 
 ### Email transaksional
 
-- Undangan anggota dikirim ke email tujuan jika SMTP dikonfigurasi.
+- Undangan anggota dan email transaksional dikirim melalui session email Notif System.
+- Super Admin memilih session email di **System settings → Channel notifikasi**.
 - Tautan undangan tetap ditampilkan sekali di aplikasi untuk dibagikan manual.
 - Peserta menerima email dan/atau WhatsApp saat registrasi publik dibuat, saat registrasi disetujui/ditolak/dibatalkan, dan saat tiket diterbitkan ulang.
-- Jika SMTP belum aktif, email tidak dikirim; tautan undangan dan tiket tetap tersedia di aplikasi.
+- Jika integrasi Notif System belum aktif, email tidak dikirim; tautan undangan dan tiket tetap tersedia di aplikasi.
 
 ### Notifikasi in-app
 

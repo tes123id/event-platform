@@ -7,7 +7,7 @@ Dokumen ini untuk operator/deployer platform. Semua perintah dijalankan dari roo
 - Docker Engine + Docker Compose.
 - Domain dan TLS termination (reverse proxy/load balancer di depan Nginx container).
 - PostgreSQL 16 (disarankan managed database) dan backup storage.
-- SMTP transaksional untuk reset password.
+- Notif System (email dan WhatsApp) untuk reset password, undangan, tiket, dan pengumuman.
 - Secret acak minimal 32 byte untuk `COOKIE_SECRET` dan `QR_TOKEN_SECRET`.
 
 ## 2. Konfigurasi
@@ -23,7 +23,7 @@ Wajib diubah:
 - `QR_TOKEN_SECRET`
 - `SUPER_ADMIN_PASSWORD`
 - `APP_URL`, `API_URL`, `CORS_ORIGINS`
-- konfigurasi SMTP
+- konfigurasi Notif System (`NOTIF_API_URL`, `NOTIF_API_KEY`) dan session email/WhatsApp di Admin → System settings
 
 Jangan commit `.env.production`.
 
@@ -99,13 +99,13 @@ Simpan backup di storage terpisah dari database. Uji restore minimal satu kali s
 3. Cek log container API.
 4. Jika migrasi gagal, hentikan deploy dan restore backup.
 
-### Email transaksional tidak terkirim
+### Email/WhatsApp transaksional tidak terkirim
 
-1. Cek konfigurasi SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, kredensial).
-2. Cek log `smtp_not_configured_email_not_sent`, `email_send_failed`, atau `email_sent`.
-3. Tanpa SMTP, tautan reset/undangan dan tiket tidak dikirim lewat email; tautan undangan tetap tampil di aplikasi dan tiket tetap tampil di halaman registrasi.
-4. Minta pengguna mencoba lagi setelah SMTP diperbaiki. Untuk undangan, cabut lalu buat ulang undangan jika tautan sudah tidak tersedia.
-5. Untuk reset password, tautan juga dicatat di log (hanya development).
+1. Cek `NOTIF_API_URL` dan `NOTIF_API_KEY` di environment API.
+2. Buka **Admin → System settings → Channel notifikasi** dan pastikan session email/WhatsApp yang dipilih berstatus `CONNECTED`.
+3. Cek log `notif_not_configured_email_not_sent`, `email_send_failed`, `notif_list_sessions_failed`, atau `whatsapp_send_failed`.
+4. Tanpa integrasi Notif System, tautan reset/undangan dan tiket tidak dikirim; tautan undangan tetap tampil di aplikasi dan tiket tetap tampil di halaman registrasi.
+5. Untuk undangan, cabut lalu buat ulang undangan jika tautan sudah tidak tersedia.
 
 ### Scanner/check-in gagal
 

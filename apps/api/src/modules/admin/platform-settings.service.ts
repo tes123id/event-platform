@@ -10,6 +10,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   defaultEventTimezone: 'Asia/Jakarta',
   registrationEnabled: true,
   whatsappEnabled: true,
+  emailSessionId: '',
+  whatsappSessionId: '',
 };
 
 const settingKeys = {
@@ -18,6 +20,8 @@ const settingKeys = {
   defaultEventTimezone: 'default_event_timezone',
   registrationEnabled: 'registration_enabled',
   whatsappEnabled: 'whatsapp_enabled',
+  emailSessionId: 'email_session_id',
+  whatsappSessionId: 'whatsapp_session_id',
   logoLightUrl: 'branding_logo_light_url',
   logoDarkUrl: 'branding_logo_dark_url',
   faviconUrl: 'branding_favicon_url',
@@ -64,6 +68,14 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       typeof byKey.get(settingKeys.whatsappEnabled) === 'boolean'
         ? (byKey.get(settingKeys.whatsappEnabled) as boolean)
         : DEFAULT_PLATFORM_SETTINGS.whatsappEnabled,
+    emailSessionId:
+      typeof byKey.get(settingKeys.emailSessionId) === 'string'
+        ? (byKey.get(settingKeys.emailSessionId) as string)
+        : DEFAULT_PLATFORM_SETTINGS.emailSessionId,
+    whatsappSessionId:
+      typeof byKey.get(settingKeys.whatsappSessionId) === 'string'
+        ? (byKey.get(settingKeys.whatsappSessionId) as string)
+        : DEFAULT_PLATFORM_SETTINGS.whatsappSessionId,
     logoLightUrl:
       typeof byKey.get(settingKeys.logoLightUrl) === 'string'
         ? (byKey.get(settingKeys.logoLightUrl) as string)
@@ -91,6 +103,8 @@ export async function updatePlatformSettings(
     { key: settingKeys.defaultEventTimezone, value: input.defaultEventTimezone },
     { key: settingKeys.registrationEnabled, value: input.registrationEnabled },
     { key: settingKeys.whatsappEnabled, value: input.whatsappEnabled },
+    { key: settingKeys.emailSessionId, value: input.emailSessionId },
+    { key: settingKeys.whatsappSessionId, value: input.whatsappSessionId },
     { key: settingKeys.logoLightUrl, value: input.logoLightUrl },
     { key: settingKeys.logoDarkUrl, value: input.logoDarkUrl },
     { key: settingKeys.faviconUrl, value: input.faviconUrl },

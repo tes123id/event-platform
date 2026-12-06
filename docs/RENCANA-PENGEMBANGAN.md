@@ -90,7 +90,7 @@ Detail lengkap ada di Bagian 2.5 dan Bagian 14.
 | Dashboard & laporan | P0 | Sedang | Semua data | Definisi metrik harus konsisten |
 | Audit log | P0 | Rendah–sedang | Auth, organisasi | Aksi sensitif |
 | Notifikasi in-app | P2 | Rendah | — | Tidak menghambat MVP |
-| Email transaksional | P1 | Sedang | SMTP/provider | Diperlukan untuk reset password/undangan |
+| Email transaksional | P1 | Selesai | Notif System | Diperlukan untuk reset password/undangan |
 | Sertifikat | P3 | Sedang | Attendance | Pasca-MVP |
 | Pembayaran/ticketing | P3 | Tinggi | — | Di luar MVP |
 
@@ -199,7 +199,7 @@ flowchart LR
     N -->|/api/v1| API[Express API]
     API --> DB[(PostgreSQL)]
     API --> OBJ[(S3-compatible Object Storage)]
-    API --> MAIL[SMTP / Email Provider]
+    API --> MAIL[Notif System]
     API --> JOB[Job Runner]
     JOB --> DB
     ADMIN[Super Admin] --> U
@@ -1613,7 +1613,7 @@ Setiap environment memiliki database, bucket, secret, dan domain terpisah. Janga
 Rencana perintah:
 
 ```bash
-docker compose up -d          # postgres, minio, mailpit
+docker compose up -d          # postgres, minio
 pnpm install
 pnpm db:migrate
 pnpm db:seed
@@ -1624,7 +1624,6 @@ URL lokal:
 
 - Web: `http://localhost:5173`
 - API: `http://localhost:3000`
-- Mailpit: `http://localhost:8025`
 - MinIO: `http://localhost:9001`
 
 Scanner kamera berfungsi di `localhost` tanpa HTTPS.
@@ -1658,7 +1657,7 @@ Internet
       → Express API (Docker/Node service)
           → PostgreSQL managed
           → S3-compatible storage
-          → SMTP/email provider
+          → Notif System (email/WhatsApp)
           → Job runner (advisory lock)
 ```
 
@@ -1689,11 +1688,8 @@ STORAGE_REGION=
 STORAGE_BUCKET=
 STORAGE_ACCESS_KEY=
 STORAGE_SECRET_KEY=
-SMTP_HOST=
-SMTP_PORT=
-SMTP_USER=
-SMTP_PASSWORD=
-MAIL_FROM=
+NOTIF_API_URL=
+NOTIF_API_KEY=
 SUPER_ADMIN_EMAIL=
 SUPER_ADMIN_PASSWORD=
 RATE_LIMIT_ENABLED=true
@@ -1845,7 +1841,7 @@ Keputusan D1–D14 harus dikonfirmasi sebelum modul terkait diimplementasikan.
 2. **Tetapkan tim dan kapasitas** (backend, frontend, QA, desain).
 3. **Kickoff proyek**:
    - Scaffold monorepo.
-   - Setup CI, Docker, PostgreSQL, MinIO, Mailpit.
+   - Setup CI, Docker, PostgreSQL, MinIO, dan Notif System.
    - Finalisasi ERD dan OpenAPI v0.
    - Design token dan app shell.
 4. **Demo awal** di akhir minggu pertama.

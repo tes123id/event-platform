@@ -28,16 +28,16 @@ Cakupan: aplikasi web, API, autentikasi, tenant isolation, QR, upload/import, ex
 
 1. Belum ada external penetration test.
 2. CSV export belum memiliki proteksi formula injection eksplisit; tambahkan jika user-generated value bisa diawali `=`, `+`, `-`, atau `@`.
-3. SMTP bergantung pada konfigurasi operator; tanpa SMTP, email transaksional tidak terkirim dan tautan undangan/tiket hanya tersedia di aplikasi.
+3. Pengiriman email/WhatsApp bergantung pada Notif System; tanpa integrasi aktif, notifikasi tidak terkirim dan tautan undangan/tiket hanya tersedia di aplikasi.
 4. Rate limit berbasis memori proses; untuk multi-instance gunakan Redis store.
 5. Belum ada WAF/anti-bot di depan endpoint publik.
-6. Notifikasi WhatsApp memakai Notif System (API key hanya di backend); notifikasi in-app dan email transaksional tersedia.
+6. Notifikasi email dan WhatsApp memakai Notif System (API key hanya di backend); session pengirim dipilih Super Admin.
 
 ## Checklist sebelum go-live
 
 - [ ] Ganti semua secret default.
 - [ ] HTTPS aktif dan `Secure` cookie terverifikasi.
-- [ ] SMTP diuji.
+- [ ] Session email dan WhatsApp Notif System diuji.
 - [ ] Backup + restore drill berhasil.
 - [ ] UAT AC-01–AC-24 ditandatangani.
 - [ ] Load test registrasi/check-in pada staging.

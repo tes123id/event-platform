@@ -1,31 +1,14 @@
 import type { RegistrationStatus } from '@event-platform/shared';
-import { NotifApiError, NotifClient } from '@tes123id/notif-sdk';
+import { NotifApiError } from '@tes123id/notif-sdk';
 import { env } from '../config/env';
 import { getPlatformSettings } from '../modules/admin/platform-settings.service';
 import { logger } from './logger';
+import { getNotifClient, isNotifConfigured } from './notif';
 
 const WHATSAPP_MESSAGE_LIMIT = 4000;
 
-let client: NotifClient | null = null;
-
-function getClient(): NotifClient | null {
-  if (!env.NOTIF_API_URL || !env.NOTIF_API_KEY) {
-    return null;
-  }
-
-  if (!client) {
-    client = new NotifClient({
-      baseUrl: env.NOTIF_API_URL,
-      apiKey: env.NOTIF_API_KEY,
-      defaultSessionId: env.NOTIF_SESSION_ID,
-    });
-  }
-
-  return client;
-}
-
 export function isWhatsAppConfigured(): boolean {
-  return Boolean(env.NOTIF_API_URL && env.NOTIF_API_KEY);
+  return isNotifConfigured();
 }
 
 export async function isWhatsAppEnabled(): Promise<boolean> {
@@ -81,12 +64,27 @@ export async function sendWhatsAppMessage(input: {
   to: string;
   message: string;
 }): Promise<boolean> {
-  if (!(await isWhatsAppEnabled())) {
+  if (!isWhatsAppConfigured()) {
+    return false;
+  }
+
+  let sessionId = '';
+
+  try {
+    const settings = await getPlatformSettings();
+
+    if (!settings.whatsappEnabled) {
+      return false;
+    }
+
+    sessionId = settings.whatsappSessionId;
+  } catch (error) {
+    logger.error({ err: error }, 'whatsapp_settings_read_failed');
     return false;
   }
 
   const target = normalizeWhatsAppTarget(input.to);
-  const notif = getClient();
+  const notif = getNotifClient();
 
   if (!target || !notif) {
     return false;
@@ -94,7 +92,7 @@ export async function sendWhatsAppMessage(input: {
 
   try {
     await notif.send({
-      channel: 'WHATSAPP',
+      ...(sessionId ? { sessionId } : { channel: 'WHATSAPP' }),
       target,
       message: clampMessage(input.message),
     });
@@ -128,9 +126,24 @@ export async function sendWhatsAppBulk(entries: WhatsAppBulkEntry[]): Promise<Wh
     return { sent: 0, failed: 0, skipped: 0 };
   }
 
-  const notif = getClient();
+  const notif = getNotifClient();
 
-  if (!notif || !(await isWhatsAppEnabled())) {
+  if (!notif || !isWhatsAppConfigured()) {
+    return { sent: 0, failed: 0, skipped: entries.length };
+  }
+
+  let sessionId = '';
+
+  try {
+    const settings = await getPlatformSettings();
+
+    if (!settings.whatsappEnabled) {
+      return { sent: 0, failed: 0, skipped: entries.length };
+    }
+
+    sessionId = settings.whatsappSessionId;
+  } catch (error) {
+    logger.error({ err: error }, 'whatsapp_settings_read_failed');
     return { sent: 0, failed: 0, skipped: entries.length };
   }
 
@@ -154,7 +167,7 @@ export async function sendWhatsAppBulk(entries: WhatsAppBulkEntry[]): Promise<Wh
 
   try {
     const result = await notif.sendBulk({
-      channel: 'WHATSAPP',
+      ...(sessionId ? { sessionId } : { channel: 'WHATSAPP' }),
       items: [...itemsByTarget.entries()].map(([target, message]) => ({ target, message })),
     });
 

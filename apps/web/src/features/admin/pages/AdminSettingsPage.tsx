@@ -1,8 +1,9 @@
-import type { PlatformSettings } from '@event-platform/shared';
+import type { NotificationSessionList, PlatformSettings } from '@event-platform/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ImageIcon,
   LoaderCircle,
+  Mail,
   MessageCircle,
   Save,
   Settings2,
@@ -77,10 +78,46 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const [timezone, setTimezone] = useState(settings.defaultEventTimezone);
   const [registrationEnabled, setRegistrationEnabled] = useState(settings.registrationEnabled);
   const [whatsappEnabled, setWhatsappEnabled] = useState(settings.whatsappEnabled);
+  const [emailSessionId, setEmailSessionId] = useState(settings.emailSessionId);
+  const [whatsappSessionId, setWhatsappSessionId] = useState(settings.whatsappSessionId);
   const [logoLightUrl, setLogoLightUrl] = useState(settings.logoLightUrl);
   const [logoDarkUrl, setLogoDarkUrl] = useState(settings.logoDarkUrl);
   const [faviconUrl, setFaviconUrl] = useState(settings.faviconUrl);
   const [error, setError] = useState<string | null>(null);
+
+  const sessionsQuery = useQuery({
+    queryKey: ['admin', 'notification-sessions'],
+    queryFn: async (): Promise<NotificationSessionList> => {
+      const response = await apiFetch<NotificationSessionList>('/admin/notification-sessions');
+      return response.data;
+    },
+    retry: false,
+  });
+
+  const notificationSessions = sessionsQuery.data?.items ?? [];
+
+  function sessionOptions(channel: 'EMAIL' | 'WHATSAPP', currentId: string) {
+    const options = [
+      { value: '', label: 'Otomatis — session CONNECTED pertama' },
+      ...notificationSessions
+        .filter((session) => session.channel === channel)
+        .map((session) => ({
+          value: session.id,
+          label: session.name,
+          description: `${session.status}${session.identifier ? ` · ${session.identifier}` : ''}`,
+        })),
+    ];
+
+    if (currentId && !options.some((option) => option.value === currentId)) {
+      options.push({
+        value: currentId,
+        label: 'Session tersimpan',
+        description: 'Tidak ditemukan pada daftar session saat ini',
+      });
+    }
+
+    return options;
+  }
 
   const mutation = useMutation({
     mutationFn: async (input: PlatformSettings) => {
@@ -113,6 +150,8 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
       defaultEventTimezone: timezone,
       registrationEnabled,
       whatsappEnabled,
+      emailSessionId,
+      whatsappSessionId,
       logoLightUrl,
       logoDarkUrl,
       faviconUrl,
@@ -169,6 +208,68 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
               </span>
             </span>
           </label>
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <div className="flex items-center gap-2">
+          <MessageCircle className="size-5 text-emerald-600" aria-hidden="true" />
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Channel notifikasi</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Email dan WhatsApp dikirim melalui Notif System. Pilih session pengirim untuk
+              masing-masing channel.
+            </p>
+          </div>
+        </div>
+
+        {sessionsQuery.data?.configured === false ? (
+          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            Integrasi Notif System belum dikonfigurasi di server. Isi NOTIF_API_URL dan
+            NOTIF_API_KEY terlebih dahulu.
+          </p>
+        ) : null}
+        {sessionsQuery.isError ? (
+          <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+            Gagal memuat session Notif System.
+          </p>
+        ) : null}
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <Mail className="size-4 text-sky-600" aria-hidden="true" />
+              <p className="text-sm font-medium text-slate-700">Session email</p>
+            </div>
+            <SearchableSelect
+              value={emailSessionId}
+              onChange={setEmailSessionId}
+              options={sessionOptions('EMAIL', emailSessionId)}
+              searchPlaceholder="Cari session email..."
+              ariaLabel="Session notifikasi email"
+              className="mt-1.5"
+            />
+            <p className="mt-1.5 text-xs leading-5 text-slate-500">
+              Kosongkan untuk memakai session EMAIL CONNECTED pertama.
+            </p>
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <MessageCircle className="size-4 text-emerald-600" aria-hidden="true" />
+              <p className="text-sm font-medium text-slate-700">Session WhatsApp</p>
+            </div>
+            <SearchableSelect
+              value={whatsappSessionId}
+              onChange={setWhatsappSessionId}
+              options={sessionOptions('WHATSAPP', whatsappSessionId)}
+              searchPlaceholder="Cari session WhatsApp..."
+              ariaLabel="Session notifikasi WhatsApp"
+              className="mt-1.5"
+            />
+            <p className="mt-1.5 text-xs leading-5 text-slate-500">
+              Kosongkan untuk memakai session WHATSAPP CONNECTED pertama.
+            </p>
+          </div>
           <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
             <input
               type="checkbox"
@@ -183,8 +284,8 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
                   Notifikasi WhatsApp aktif
                 </span>
                 <span className="mt-0.5 block text-xs leading-5 text-slate-500">
-                  Kirim notifikasi transaksional dan pengumuman WhatsApp jika integrasi Notif System
-                  dikonfigurasi di server.
+                  Kirim notifikasi transaksional dan pengumuman WhatsApp melalui session yang
+                  dipilih.
                 </span>
               </span>
             </span>

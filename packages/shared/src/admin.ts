@@ -65,9 +65,38 @@ export const platformSettingsSchema = z.object({
   defaultEventTimezone: z.string().trim().min(1).max(80),
   registrationEnabled: z.boolean(),
   whatsappEnabled: z.boolean().default(true),
+  emailSessionId: z.string().trim().max(100).default(''),
+  whatsappSessionId: z.string().trim().max(100).default(''),
   logoLightUrl: brandingAssetSchema,
   logoDarkUrl: brandingAssetSchema,
   faviconUrl: brandingAssetSchema,
 });
 
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
+
+export const notificationChannelSchema = z.enum(['WHATSAPP', 'TELEGRAM', 'EMAIL', 'FCM']);
+export const notificationSessionStatusSchema = z.enum([
+  'INIT',
+  'QR_PENDING',
+  'CONNECTED',
+  'DISCONNECTED',
+  'ERROR',
+]);
+
+export const notificationSessionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  channel: notificationChannelSchema,
+  status: notificationSessionStatusSchema,
+  identifier: z.string().nullable(),
+  lastConnected: z.string().nullable(),
+});
+
+export type NotificationSession = z.infer<typeof notificationSessionSchema>;
+
+export const notificationSessionListSchema = z.object({
+  items: z.array(notificationSessionSchema),
+  configured: z.boolean(),
+});
+
+export type NotificationSessionList = z.infer<typeof notificationSessionListSchema>;

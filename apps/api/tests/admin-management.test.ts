@@ -214,6 +214,8 @@ describe('admin organization and event monitoring', () => {
       defaultEventTimezone: 'Asia/Makassar',
       registrationEnabled: true,
       whatsappEnabled: true,
+      emailSessionId: 'email-session-test',
+      whatsappSessionId: 'wa-session-test',
       logoLightUrl: '',
       logoDarkUrl: '',
       faviconUrl: '',
@@ -225,6 +227,8 @@ describe('admin organization and event monitoring', () => {
       defaultEventTimezone: 'Asia/Makassar',
       registrationEnabled: true,
       whatsappEnabled: true,
+      emailSessionId: 'email-session-test',
+      whatsappSessionId: 'wa-session-test',
       logoLightUrl: '',
       logoDarkUrl: '',
       faviconUrl: '',
@@ -233,6 +237,16 @@ describe('admin organization and event monitoring', () => {
     const audit = await adminAgent.get('/api/v1/admin/audit-logs?action=platform.settings.update');
     expect(audit.status).toBe(200);
     expect(audit.body.data.items.length).toBeGreaterThan(0);
+  });
+
+  it('reports Notif System session configuration', async () => {
+    const response = await adminAgent.get('/api/v1/admin/notification-sessions');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({
+      items: [],
+      configured: false,
+    });
   });
 
   it('exposes platform branding publicly', async () => {
