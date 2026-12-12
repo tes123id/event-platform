@@ -97,9 +97,15 @@ export function DashboardLayout() {
 
     const settingsChildren: NavItem[] = [];
 
-    if (permissions.has(PERMISSION_KEYS.EVENT_UPDATE)) {
+    if (
+      permissions.has(PERMISSION_KEYS.EVENT_UPDATE) ||
+      permissions.has(PERMISSION_KEYS.EVENT_PUBLISH) ||
+      permissions.has(PERMISSION_KEYS.EVENT_ARCHIVE) ||
+      permissions.has(PERMISSION_KEYS.EVENT_DELETE) ||
+      permissions.has(PERMISSION_KEYS.EVENT_CREATE)
+    ) {
       settingsChildren.push({
-        label: 'Edit event',
+        label: 'Atur Event',
         to: eventEditLink,
         icon: Pencil,
         end: true,

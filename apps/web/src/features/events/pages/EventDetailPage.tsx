@@ -6,9 +6,7 @@ import {
   Award,
   CalendarDays,
   Clock3,
-  Copy,
   ExternalLink,
-  Eye,
   IdCard,
   ListChecks,
   LoaderCircle,
@@ -17,11 +15,10 @@ import {
   Pencil,
   ScanLine,
   Settings2,
-  Trash2,
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
@@ -70,7 +67,6 @@ const tabLabels: Record<EventTab, string> = {
 
 export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -88,10 +84,7 @@ export function EventDetailPage() {
       ? paramTab
       : 'overview';
   const [actionError, setActionError] = useState<string | null>(null);
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
 
   const eventQuery = useQuery({
     queryKey: ['event', eventId],
@@ -108,52 +101,6 @@ export function EventDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['events'] });
   };
 
-  const publishMutation = useMutation({
-    mutationFn: async () => {
-      await apiFetch(`/events/${eventId}/publish`, { method: 'POST' });
-    },
-    onSuccess: () => {
-      toast.success('Event berhasil dipublish.');
-      setActionError(null);
-      refresh();
-    },
-    onError: (error) => {
-      setActionError(error instanceof ApiError ? error.message : 'Gagal mempublish event.');
-    },
-  });
-
-  const unpublishMutation = useMutation({
-    mutationFn: async () => {
-      await apiFetch(`/events/${eventId}/unpublish`, { method: 'POST' });
-    },
-    onSuccess: () => {
-      toast.success('Event berhasil di-unpublish.');
-      setActionError(null);
-      refresh();
-    },
-    onError: (error) => {
-      setActionError(error instanceof ApiError ? error.message : 'Gagal unpublish event.');
-    },
-  });
-
-  const cancelMutation = useMutation({
-    mutationFn: async (reason: string) => {
-      await apiFetch(`/events/${eventId}/cancel`, {
-        method: 'POST',
-        body: JSON.stringify({ reason }),
-      });
-    },
-    onSuccess: () => {
-      toast.success('Event berhasil dibatalkan.');
-      setActionError(null);
-      setCancelDialogOpen(false);
-      refresh();
-    },
-    onError: (error) => {
-      setActionError(error instanceof ApiError ? error.message : 'Gagal membatalkan event.');
-    },
-  });
-
   const archiveMutation = useMutation({
     mutationFn: async () => {
       await apiFetch(`/events/${eventId}/archive`, { method: 'POST' });
@@ -166,41 +113,6 @@ export function EventDetailPage() {
     },
     onError: (error) => {
       setActionError(error instanceof ApiError ? error.message : 'Gagal mengarsipkan event.');
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (reason: string) => {
-      await apiFetch(`/events/${eventId}`, {
-        method: 'DELETE',
-        body: JSON.stringify({ reason }),
-      });
-    },
-    onSuccess: () => {
-      toast.success('Event berhasil dihapus permanen.');
-      setActionError(null);
-      setDeleteDialogOpen(false);
-      void queryClient.invalidateQueries({ queryKey: ['events'] });
-      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
-      navigate('/app/events');
-    },
-    onError: (error) => {
-      setActionError(error instanceof ApiError ? error.message : 'Gagal menghapus event.');
-    },
-  });
-
-  const duplicateMutation = useMutation({
-    mutationFn: async (): Promise<EventDetail> => {
-      const response = await apiFetch<{ event: EventDetail }>(`/events/${eventId}/duplicate`, {
-        method: 'POST',
-      });
-      return response.data.event;
-    },
-    onSuccess: (event) => {
-      toast.success('Event berhasil diduplikasi.');
-      setDuplicateDialogOpen(false);
-      void queryClient.invalidateQueries({ queryKey: ['events'] });
-      navigate(`/app/events/${event.id}`);
     },
   });
 
@@ -236,9 +148,13 @@ export function EventDetailPage() {
 
   const event = eventQuery.data;
   const canEdit = event.permissions.includes(PERMISSION_KEYS.EVENT_UPDATE);
-  const canPublish = event.permissions.includes(PERMISSION_KEYS.EVENT_PUBLISH);
   const canArchive = event.permissions.includes(PERMISSION_KEYS.EVENT_ARCHIVE);
-  const canDelete = event.permissions.includes(PERMISSION_KEYS.EVENT_DELETE);
+  const canOpenEventSettings =
+    canEdit ||
+    canArchive ||
+    event.permissions.includes(PERMISSION_KEYS.EVENT_PUBLISH) ||
+    event.permissions.includes(PERMISSION_KEYS.EVENT_DELETE) ||
+    event.permissions.includes(PERMISSION_KEYS.EVENT_CREATE);
   const canManageSessions = event.permissions.includes(PERMISSION_KEYS.SESSION_MANAGE);
   const canManageParticipants = event.permissions.includes(PERMISSION_KEYS.PARTICIPANT_MANAGE);
   const canManageAttendance = event.permissions.includes(PERMISSION_KEYS.ATTENDANCE_MANUAL);
@@ -249,14 +165,7 @@ export function EventDetailPage() {
     PERMISSION_KEYS.INVITATION_CARD_MANAGE,
   );
   const canManageAnnouncements = event.permissions.includes(PERMISSION_KEYS.ANNOUNCEMENT_MANAGE);
-  const canDuplicate = event.permissions.includes(PERMISSION_KEYS.EVENT_CREATE);
-  const busy =
-    publishMutation.isPending ||
-    unpublishMutation.isPending ||
-    cancelMutation.isPending ||
-    archiveMutation.isPending ||
-    deleteMutation.isPending ||
-    duplicateMutation.isPending;
+  const busy = archiveMutation.isPending;
 
   const tabs: Array<{ id: EventTab; label: string; icon: typeof Settings2 }> = [
     { id: 'overview', label: 'Overview', icon: Settings2 },
@@ -283,20 +192,6 @@ export function EventDetailPage() {
   ];
   const activeTab = tabs.some((item) => item.id === tab) ? tab : 'overview';
 
-  function deleteEvent(reason: string | undefined) {
-    if (!reason || reason.trim().length < 3) {
-      return;
-    }
-    deleteMutation.mutate(reason.trim());
-  }
-
-  function cancelEvent(reason: string | undefined) {
-    if (!reason || reason.trim().length < 3) {
-      return;
-    }
-    cancelMutation.mutate(reason.trim());
-  }
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -316,55 +211,14 @@ export function EventDetailPage() {
                   Public page
                 </Link>
               ) : null}
-              {canDuplicate ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setDuplicateDialogOpen(true)}
-                  disabled={busy}
-                >
-                  <Copy className="size-4" aria-hidden="true" />
-                  Duplikasi
-                </Button>
-              ) : null}
-              {canEdit && event.status !== 'cancelled' ? (
+              {canOpenEventSettings ? (
                 <Link
                   to={`/app/events/${event.id}/edit`}
                   className={buttonClasses({ variant: 'secondary', size: 'sm' })}
                 >
                   <Pencil className="size-4" aria-hidden="true" />
-                  Edit
+                  Atur Event
                 </Link>
-              ) : null}
-              {canPublish && event.status === 'draft' ? (
-                <Button size="sm" onClick={() => publishMutation.mutate()} disabled={busy}>
-                  {publishMutation.isPending ? (
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Eye className="size-4" aria-hidden="true" />
-                  )}
-                  Publish
-                </Button>
-              ) : null}
-              {canPublish && event.status === 'published' ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => unpublishMutation.mutate()}
-                  disabled={busy}
-                >
-                  Unpublish
-                </Button>
-              ) : null}
-              {canPublish && (event.status === 'published' || event.status === 'ongoing') ? (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() => setCancelDialogOpen(true)}
-                  disabled={busy}
-                >
-                  Batalkan
-                </Button>
               ) : null}
               {canArchive && ['draft', 'completed', 'cancelled'].includes(event.status) ? (
                 <Button
@@ -374,17 +228,6 @@ export function EventDetailPage() {
                   disabled={busy}
                 >
                   Arsipkan
-                </Button>
-              ) : null}
-              {canDelete ? (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() => setDeleteDialogOpen(true)}
-                  disabled={busy}
-                >
-                  <Trash2 className="size-4" aria-hidden="true" />
-                  Hapus
                 </Button>
               ) : null}
             </div>
@@ -497,33 +340,8 @@ export function EventDetailPage() {
           </Card>
 
           <div className="space-y-4">
-            <Card className="p-5">
-              <h2 className="text-sm font-semibold text-slate-900">Akses Anda</h2>
-              <p className="mt-2 text-sm text-slate-500">
-                {event.permissions.includes(PERMISSION_KEYS.EVENT_UPDATE)
-                  ? 'Anda dapat mengelola event ini.'
-                  : 'Anda memiliki akses terbatas ke event ini.'}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {event.permissions.slice(0, 6).map((permission) => (
-                  <Badge key={permission} variant="neutral">
-                    {permission}
-                  </Badge>
-                ))}
-              </div>
-            </Card>
-            <Card className="p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <ScanLine className="size-4 text-brand-600" aria-hidden="true" />
-                Operasional
-              </div>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Check-in per sesi, scanner QR Flutter, dan verifikasi manual sudah aktif.
-              </p>
-              <Badge variant="brand" className="mt-3">
-                Attendance aktif
-              </Badge>
-            </Card>
+            <EventSessionsSummary event={event} canManageSessions={canManageSessions} />
+            {canManageParticipants ? <EventParticipantsSummary event={event} /> : null}
           </div>
         </div>
       ) : null}
@@ -561,24 +379,6 @@ export function EventDetailPage() {
       ) : null}
 
       <ConfirmDialog
-        open={cancelDialogOpen}
-        title="Batalkan event?"
-        description="Event yang dibatalkan tidak dapat menerima registrasi atau check-in baru. Tindakan ini tercatat di audit log."
-        confirmLabel="Batalkan event"
-        variant="danger"
-        busy={cancelMutation.isPending}
-        error={cancelMutation.error instanceof ApiError ? cancelMutation.error.message : null}
-        reason={{
-          label: 'Alasan pembatalan',
-          placeholder: 'Jelaskan alasan pembatalan (minimal 3 karakter)...',
-          required: true,
-          minLength: 3,
-        }}
-        onClose={() => setCancelDialogOpen(false)}
-        onConfirm={cancelEvent}
-      />
-
-      <ConfirmDialog
         open={archiveDialogOpen}
         title="Arsipkan event?"
         description="Event akan dipindahkan ke arsip dan tidak dapat diubah lagi."
@@ -588,35 +388,120 @@ export function EventDetailPage() {
         onClose={() => setArchiveDialogOpen(false)}
         onConfirm={() => archiveMutation.mutate()}
       />
-
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        title="Hapus event permanen?"
-        description={`Event “${event.name}” beserta seluruh sesi, registrasi, tiket, attendance, sertifikat, dan pengumuman akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`}
-        confirmLabel="Hapus permanen"
-        variant="danger"
-        busy={deleteMutation.isPending}
-        error={deleteMutation.error instanceof ApiError ? deleteMutation.error.message : null}
-        reason={{
-          label: 'Alasan menghapus event',
-          placeholder: 'Jelaskan alasan penghapusan (minimal 3 karakter)...',
-          required: true,
-          minLength: 3,
-        }}
-        onClose={() => setDeleteDialogOpen(false)}
-        onConfirm={deleteEvent}
-      />
-
-      <ConfirmDialog
-        open={duplicateDialogOpen}
-        title="Duplikasi event?"
-        description="Event akan diduplikasi sebagai draft baru, termasuk sesi, custom field, dan pengaturan registrasi. Peserta, staff, dan riwayat attendance tidak disalin."
-        confirmLabel="Duplikasi"
-        busy={duplicateMutation.isPending}
-        error={duplicateMutation.error instanceof ApiError ? duplicateMutation.error.message : null}
-        onClose={() => setDuplicateDialogOpen(false)}
-        onConfirm={() => duplicateMutation.mutate()}
-      />
     </div>
+  );
+}
+
+function EventSessionsSummary({
+  event,
+  canManageSessions,
+}: {
+  event: EventDetail;
+  canManageSessions: boolean;
+}) {
+  const sessions = event.sessions;
+
+  return (
+    <Card className="p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <CalendarDays className="size-4 text-brand-600" aria-hidden="true" />
+            Sesi
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Total sesi pada event ini</p>
+        </div>
+        <span className="text-2xl font-semibold leading-none text-slate-900">
+          {sessions.length}
+        </span>
+      </div>
+
+      {sessions.length === 0 ? (
+        <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-500">
+          Belum ada sesi yang dibuat.
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {sessions.slice(0, 3).map((session) => (
+            <li key={session.id} className="flex items-start justify-between gap-3 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-medium text-slate-800">{session.name}</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {formatEventDateTime(session.startsAt, event.timezone)}
+                </p>
+              </div>
+              <span className="shrink-0 text-xs text-slate-500">{session.rsvpCount} RSVP</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Link
+        to={`/app/events/${event.id}?tab=sessions`}
+        className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'mt-4' })}
+      >
+        {canManageSessions ? 'Kelola sesi' : 'Lihat sesi'}
+      </Link>
+    </Card>
+  );
+}
+
+function EventParticipantsSummary({ event }: { event: EventDetail }) {
+  const participantsQuery = useQuery({
+    queryKey: ['event', event.id, 'participant-counts'],
+    queryFn: async () => {
+      const [allResponse, confirmedResponse] = await Promise.all([
+        apiFetch<{ items: unknown[] }>(
+          `/events/${event.id}/participants?${new URLSearchParams({ page: '1', limit: '1' }).toString()}`,
+        ),
+        apiFetch<{ items: unknown[] }>(
+          `/events/${event.id}/participants?${new URLSearchParams({
+            page: '1',
+            limit: '1',
+            status: 'confirmed',
+          }).toString()}`,
+        ),
+      ]);
+
+      return {
+        total: allResponse.meta?.total ?? 0,
+        confirmed: confirmedResponse.meta?.total ?? 0,
+      };
+    },
+  });
+
+  return (
+    <Card className="p-5">
+      <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+        <Users className="size-4 text-brand-600" aria-hidden="true" />
+        Peserta
+      </div>
+
+      {participantsQuery.isPending ? (
+        <div className="mt-4 flex items-center gap-2 text-sm text-slate-500">
+          <LoaderCircle className="size-4 animate-spin text-brand-600" aria-hidden="true" />
+          Memuat peserta...
+        </div>
+      ) : participantsQuery.isError ? (
+        <p className="mt-3 text-sm text-slate-500">Jumlah peserta tidak dapat dimuat.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-3xl font-semibold text-slate-900">
+            {participantsQuery.data.confirmed}
+          </p>
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            peserta terkonfirmasi dari {participantsQuery.data.total} total pendaftar
+            {event.capacity ? ` · kuota ${event.capacity}` : ' · kuota tidak dibatasi'}
+          </p>
+        </>
+      )}
+
+      <Link
+        to={`/app/events/${event.id}?tab=participants`}
+        className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'mt-4' })}
+      >
+        Lihat peserta
+      </Link>
+    </Card>
   );
 }

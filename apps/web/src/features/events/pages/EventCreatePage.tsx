@@ -74,7 +74,7 @@ export function EventCreatePage() {
       <PageHeader
         eyebrow="Event"
         title="Buat Event"
-        description="Isi informasi dasar, jadwal, dan pengaturan registrasi. Event akan dibuat sebagai draft."
+        description="Ikuti tiga langkah: informasi, jadwal dan lokasi, lalu registrasi. Event akan dibuat sebagai draft."
       />
       <EventForm
         mode="create"
