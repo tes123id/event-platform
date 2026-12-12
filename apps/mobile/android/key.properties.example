@@ -1,0 +1,9 @@
+# Salin file ini menjadi key.properties lalu isi dengan kredensial keystore.
+# Jangan commit key.properties atau file keystore ke repository.
+#
+# storeFile boleh berupa path absolut, atau path relatif terhadap
+# apps/mobile/android/app/
+storePassword=ganti-password-keystore
+keyPassword=ganti-password-key
+keyAlias=upload
+storeFile=upload-keystore.jks

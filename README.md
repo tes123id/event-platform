@@ -209,6 +209,15 @@ flutter analyze
 flutter test
 ```
 
+Bump versi dan build APK release dari root repository:
+
+```bash
+pnpm mobile:bump patch
+pnpm mobile:build --bump patch --api-base-url https://event.tes123.id/api/v1
+```
+
+Detail signing, opsi build, dan lokasi output ada di [`apps/mobile/README.md`](apps/mobile/README.md).
+
 ## Perintah
 
 | Perintah                                  | Fungsi                                         |
@@ -223,6 +232,8 @@ flutter test
 | `pnpm db:generate`                        | Generate migration dari schema                 |
 | `pnpm db:migrate`                         | Apply migration (development)                  |
 | `pnpm db:migrate:prod`                    | Apply migration build production               |
+| `pnpm mobile:bump`                        | Naikkan versi aplikasi scanner                 |
+| `pnpm mobile:build`                       | Build APK release aplikasi scanner             |
 | `pnpm db:seed`                            | Seed data development                          |
 | `pnpm db:seed:prod`                       | Seed production dari build + `.env.production` |
 | `pnpm db:studio`                          | Drizzle Studio                                 |

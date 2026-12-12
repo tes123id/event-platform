@@ -20,7 +20,9 @@
     "db:migrate:prod": "pnpm --filter @event-platform/api db:migrate:prod",
     "db:seed": "pnpm --filter @event-platform/shared build && pnpm --filter @event-platform/api db:seed",
     "db:seed:prod": "pnpm --filter @event-platform/api db:seed:prod",
-    "db:studio": "pnpm --filter @event-platform/api db:studio"
+    "db:studio": "pnpm --filter @event-platform/api db:studio",
+    "mobile:bump": "bash apps/mobile/scripts/bump_version.sh",
+    "mobile:build": "bash apps/mobile/scripts/build_apk.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
