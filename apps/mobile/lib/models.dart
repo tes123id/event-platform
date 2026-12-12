@@ -23,6 +23,14 @@ class AuthUser {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'email': email,
+    'status': status,
+    'isSuperAdmin': isSuperAdmin,
+  };
+
   bool get isApproved => status == 'approved' || isSuperAdmin;
 }
 
@@ -56,6 +64,16 @@ class OperatorSession {
       checkinClosesAt: json['checkinClosesAt'] as String?,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'startsAt': startsAt,
+    'endsAt': endsAt,
+    'status': status,
+    'checkinOpensAt': checkinOpensAt,
+    'checkinClosesAt': checkinClosesAt,
+  };
 }
 
 class OperatorEvent {
@@ -87,6 +105,15 @@ class OperatorEvent {
           .toList(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'slug': slug,
+    'status': status,
+    'timezone': timezone,
+    'sessions': sessions.map((session) => session.toJson()).toList(),
+  };
 }
 
 class AttendanceResult {
@@ -142,4 +169,50 @@ class AttendanceRow {
       operatorName: json['operatorName'] as String?,
     );
   }
+}
+
+class PendingCheckin {
+  const PendingCheckin({
+    required this.id,
+    required this.operatorId,
+    required this.eventId,
+    required this.eventName,
+    required this.sessionId,
+    required this.sessionName,
+    required this.qrToken,
+    required this.queuedAt,
+  });
+
+  final String id;
+  final String operatorId;
+  final String eventId;
+  final String eventName;
+  final String sessionId;
+  final String sessionName;
+  final String qrToken;
+  final String queuedAt;
+
+  factory PendingCheckin.fromJson(Map<String, dynamic> json) {
+    return PendingCheckin(
+      id: json['id'] as String,
+      operatorId: json['operatorId'] as String,
+      eventId: json['eventId'] as String,
+      eventName: json['eventName'] as String,
+      sessionId: json['sessionId'] as String,
+      sessionName: json['sessionName'] as String,
+      qrToken: json['qrToken'] as String,
+      queuedAt: json['queuedAt'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'operatorId': operatorId,
+    'eventId': eventId,
+    'eventName': eventName,
+    'sessionId': sessionId,
+    'sessionName': sessionName,
+    'qrToken': qrToken,
+    'queuedAt': queuedAt,
+  };
 }

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -19,6 +21,8 @@ class ApiException implements Exception {
   final String message;
   final dynamic details;
 
+  bool get isNetworkError => status == 0 || code == 'NETWORK_ERROR';
+
   @override
   String toString() => message;
 }
@@ -28,6 +32,8 @@ class ApiClient {
 
   static const _baseUrlKey = 'event_platform_api_base_url';
   static const _cookieKey = 'event_platform_session_cookie';
+  static const _userKey = 'event_platform_cached_user';
+  static const _requestTimeout = Duration(seconds: 15);
   static const _defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://localhost:3000/api/v1',
@@ -78,17 +84,51 @@ class ApiClient {
 
     switch (method) {
       case 'GET':
-        return http.get(uri, headers: headers);
+        return _guardNetwork(http.get(uri, headers: headers));
       case 'POST':
-        return http.post(uri, headers: headers, body: jsonEncode(body ?? {}));
+        return _guardNetwork(
+          http.post(uri, headers: headers, body: jsonEncode(body ?? {})),
+        );
       case 'PATCH':
-        return http.patch(uri, headers: headers, body: jsonEncode(body ?? {}));
+        return _guardNetwork(
+          http.patch(uri, headers: headers, body: jsonEncode(body ?? {})),
+        );
       default:
         throw const ApiException(
           status: 0,
           code: 'INVALID_METHOD',
           message: 'HTTP method tidak valid.',
         );
+    }
+  }
+
+  Future<http.Response> _guardNetwork(Future<http.Response> request) async {
+    try {
+      return await request.timeout(_requestTimeout);
+    } on TimeoutException {
+      throw const ApiException(
+        status: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Koneksi ke server terlalu lama. Periksa jaringan Anda.',
+      );
+    } on SocketException {
+      throw const ApiException(
+        status: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Tidak dapat terhubung ke server. Periksa jaringan Anda.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        status: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Tidak dapat terhubung ke server. Periksa jaringan Anda.',
+      );
+    } on IOException {
+      throw const ApiException(
+        status: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Tidak dapat terhubung ke server. Periksa jaringan Anda.',
+      );
     }
   }
 
@@ -156,6 +196,7 @@ class ApiClient {
       (payload['data'] as Map<String, dynamic>)['user'] as Map<String, dynamic>,
     );
     await _persistCookie();
+    await saveCachedUser(user);
     return user;
   }
 
@@ -175,7 +216,33 @@ class ApiClient {
     if (user == null) {
       return null;
     }
-    return AuthUser.fromJson(user as Map<String, dynamic>);
+    final authUser = AuthUser.fromJson(user as Map<String, dynamic>);
+    await saveCachedUser(authUser);
+    return authUser;
+  }
+
+  Future<AuthUser?> loadCachedUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_userKey);
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+
+    try {
+      return AuthUser.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveCachedUser(AuthUser user) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userKey, jsonEncode(user.toJson()));
+  }
+
+  Future<void> clearCachedUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_userKey);
   }
 
   Future<void> logout() async {
@@ -192,6 +259,7 @@ class ApiClient {
   Future<void> clearSession() async {
     _cookie = null;
     await _persistCookie();
+    await clearCachedUser();
   }
 
   Future<List<OperatorEvent>> fetchOperatorContext() async {

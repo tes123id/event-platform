@@ -96,9 +96,20 @@ class _AuthGateState extends State<AuthGate> {
         _user = user;
         _loading = false;
       });
-    } catch (_) {
+    } on ApiException catch (error) {
+      final cachedUser = error.isNetworkError
+          ? await widget.api.loadCachedUser()
+          : null;
       if (!mounted) return;
       setState(() {
+        _user = cachedUser;
+        _loading = false;
+      });
+    } catch (_) {
+      final cachedUser = await widget.api.loadCachedUser();
+      if (!mounted) return;
+      setState(() {
+        _user = cachedUser;
         _loading = false;
       });
     }

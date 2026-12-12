@@ -193,6 +193,14 @@ Login memakai akun `checkin_operator` atau `event_staff` yang sudah disetujui da
 
 Build produksi sebaiknya memakai HTTPS. Izin kamera Android/iOS sudah dikonfigurasi; HTTP lokal hanya diizinkan pada manifest debug/profile Android dan local networking iOS.
 
+Fitur scanner:
+
+- Pilih event dan sesi yang ditugaskan, lalu scan QR tiket peserta dengan kamera.
+- Input token manual tersedia sebagai fallback jika kamera tidak dapat digunakan.
+- Hasil check-in langsung menampilkan nama peserta, nomor registrasi, dan sesi.
+- Mode offline: konteks event/sesi di-cache dan scan disimpan di antrean perangkat, lalu disinkronkan otomatis ketika koneksi kembali. Sesi login dan data operator juga di-cache agar aplikasi tetap dapat dibuka saat jaringan terputus.
+- Ada indikator status check-in, feedback getar/suara, senter, dan ganti kamera.
+
 Perintah verifikasi mobile:
 
 ```bash
@@ -585,6 +593,7 @@ Job `mobile` menjalankan `flutter analyze` dan `flutter test` untuk aplikasi sca
 | Branding platform: nama, logo, dan favicon     | Selesai             |
 | Kartu undangan peserta dengan QR otomatis      | Selesai             |
 | Hapus permanen event dan sesi                  | Selesai             |
+| Mode offline scanner: cache & antrean sinkron  | Selesai             |
 
 ## Belum termasuk MVP
 
