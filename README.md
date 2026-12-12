@@ -195,11 +195,14 @@ Build produksi sebaiknya memakai HTTPS. Izin kamera Android/iOS sudah dikonfigur
 
 Fitur scanner:
 
-- Pilih event dan sesi yang ditugaskan, lalu scan QR tiket peserta dengan kamera.
+- Beranda dengan bottom navigation **Beranda**, tombol scan bulat di tengah, dan **Riwayat**; kamera tidak lagi menutupi beranda.
+- Pilih event dan sesi yang ditugaskan, lalu buka halaman scanner dari tombol scan.
+- Scan QR menampilkan pratinjau nama peserta, nomor registrasi, dan sesi terlebih dahulu. Check-in baru dicatat setelah operator menekan tombol konfirmasi.
+- Peserta yang sudah check-in ditandai tanpa membuat attendance baru.
 - Input token manual tersedia sebagai fallback jika kamera tidak dapat digunakan.
-- Hasil check-in langsung menampilkan nama peserta, nomor registrasi, dan sesi.
 - Mode offline: konteks event/sesi di-cache dan scan disimpan di antrean perangkat, lalu disinkronkan otomatis ketika koneksi kembali. Sesi login dan data operator juga di-cache agar aplikasi tetap dapat dibuka saat jaringan terputus.
 - Ada indikator status check-in, feedback getar/suara, senter, dan ganti kamera.
+- Logout meminta konfirmasi dan native splash screen bermerek tersedia di Android/iOS.
 
 Perintah verifikasi mobile:
 
@@ -459,13 +462,14 @@ Bulk approve/reject memproses maksimal 50 registrasi per permintaan. Hanya regis
 | Method | Endpoint                                                   | Status   |
 | ------ | ---------------------------------------------------------- | -------- |
 | GET    | `/api/v1/attendance/context`                               | Tersedia |
+| POST   | `/api/v1/attendance/preview`                               | Tersedia |
 | POST   | `/api/v1/attendance/verify`                                | Tersedia |
 | POST   | `/api/v1/attendance/manual`                                | Tersedia |
 | GET    | `/api/v1/events/:eventId/sessions/:sessionId/attendances`  | Tersedia |
 | GET    | `/api/v1/events/:eventId/attendance/search`                | Tersedia |
 | POST   | `/api/v1/events/:eventId/attendances/:attendanceId/revoke` | Tersedia |
 
-- Scan QR divalidasi terhadap hash token, status QR, event, sesi, window check-in, status registrasi, dan duplikasi.
+- Scan QR divalidasi terhadap hash token, status QR, event, sesi, window check-in, status registrasi, dan duplikasi. Endpoint `preview` melakukan validasi yang sama tanpa mencatat attendance, sehingga aplikasi mobile dapat menampilkan data peserta lebih dulu.
 - Satu attendance valid per `(session_id, registration_id)`; partial unique index mencegah check-in ganda saat request paralel.
 - `checkin_operator` hanya dapat mengakses sesi yang ditugaskan. Revoke membutuhkan permission `attendance.correct` (owner/manager) dan menyimpan alasan + audit log.
 - Verifikasi manual di web tersedia pada tab **Kehadiran** di detail event. Scanner kamera tersedia di aplikasi Flutter.

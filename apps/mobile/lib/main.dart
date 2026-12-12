@@ -3,8 +3,8 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'api_client.dart';
 import 'models.dart';
+import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
-import 'screens/scanner_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -122,7 +122,7 @@ class _AuthGateState extends State<AuthGate> {
     }
 
     if (_user != null && _user!.isApproved) {
-      return ScannerScreen(api: widget.api, user: _user!);
+      return HomeShell(api: widget.api, user: _user!);
     }
 
     return LoginScreen(api: widget.api);

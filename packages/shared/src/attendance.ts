@@ -8,6 +8,27 @@ export const attendanceVerifyRequestSchema = z.object({
 
 export type AttendanceVerifyRequest = z.infer<typeof attendanceVerifyRequestSchema>;
 
+export const attendancePreviewRequestSchema = attendanceVerifyRequestSchema;
+
+export type AttendancePreviewRequest = z.infer<typeof attendancePreviewRequestSchema>;
+
+export const attendancePreviewSchema = z.object({
+  status: z.enum(['ready', 'already_checked_in']),
+  registrationId: z.string(),
+  participant: z.object({
+    name: z.string(),
+    registrationNumber: z.string(),
+    email: z.string().nullable(),
+  }),
+  session: z.object({
+    id: z.string(),
+    name: z.string(),
+  }),
+  checkedInAt: z.string().nullable(),
+});
+
+export type AttendancePreview = z.infer<typeof attendancePreviewSchema>;
+
 export const attendanceManualRequestSchema = z.object({
   sessionId: z.string().min(1),
   registrationId: z.string().min(1),

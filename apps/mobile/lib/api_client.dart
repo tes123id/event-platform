@@ -272,6 +272,19 @@ class ApiClient {
         .toList();
   }
 
+  Future<AttendancePreview> previewAttendance({
+    required String sessionId,
+    required String qrToken,
+  }) async {
+    final response = await _send(
+      'POST',
+      '/attendance/preview',
+      body: {'sessionId': sessionId, 'qrToken': qrToken},
+    );
+    final payload = _decode(response);
+    return AttendancePreview.fromJson(payload['data'] as Map<String, dynamic>);
+  }
+
   Future<AttendanceResult> verifyAttendance({
     required String sessionId,
     required String qrToken,

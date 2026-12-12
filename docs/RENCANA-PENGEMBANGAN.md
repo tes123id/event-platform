@@ -936,6 +936,7 @@ Catatan: `POST /events/:eventId/participants` adalah alur utama closed registrat
 | Method | Endpoint | Permission |
 |---|---|---|
 | GET | `/attendance/context` | Event/sesi sesuai scope `checkin_operator` atau event staff |
+| POST | `/attendance/preview` | `attendance.scan` — validasi QR tanpa mencatat attendance |
 | POST | `/attendance/verify` | `attendance.scan` |
 | POST | `/attendance/manual` | `attendance.manual` |
 | GET | `/events/:eventId/attendance/search?q=` | `attendance.manual` — hasil minimal untuk operator |

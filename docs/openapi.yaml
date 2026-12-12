@@ -1425,6 +1425,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OperatorContextEnvelope'
+  /api/v1/attendance/preview:
+    post:
+      tags: [Attendance]
+      summary: Pratinjau peserta dari scan QR sebelum check-in
+      description: Memvalidasi QR dan window check-in tanpa mencatat kehadiran.
+      operationId: previewAttendanceQr
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceVerifyRequest'
+      responses:
+        '200':
+          description: Data peserta dan status check-in pada sesi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendancePreviewEnvelope'
+        '403':
+          description: Sesi di luar scope operator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Sesi atau QR tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: QR salah event, registrasi tidak eligible, atau window check-in tertutup
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '410':
+          description: QR sudah dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/attendance/verify:
     post:
       tags: [Attendance]
@@ -3490,6 +3535,39 @@ components:
         checkedInAt:
           type: string
           format: date-time
+    AttendancePreview:
+      type: object
+      required: [status, registrationId, participant, session, checkedInAt]
+      properties:
+        status:
+          type: string
+          enum: [ready, already_checked_in]
+        registrationId:
+          type: string
+          format: uuid
+        participant:
+          type: object
+          required: [name, registrationNumber, email]
+          properties:
+            name:
+              type: string
+            registrationNumber:
+              type: string
+            email:
+              type: [string, 'null']
+              format: email
+        session:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        checkedInAt:
+          type: [string, 'null']
+          format: date-time
     AttendanceRow:
       type: object
       required: [id, registrationId, registrationNumber, participantName, checkedInAt, method]
@@ -3606,6 +3684,15 @@ components:
           const: true
         data:
           $ref: '#/components/schemas/AttendanceResult'
+    AttendancePreviewEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/AttendancePreview'
     AttendanceListEnvelope:
       type: object
       required: [success, data]

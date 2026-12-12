@@ -142,6 +142,46 @@ class AttendanceResult {
   }
 }
 
+class AttendancePreview {
+  const AttendancePreview({
+    required this.status,
+    required this.registrationId,
+    required this.participantName,
+    required this.registrationNumber,
+    required this.sessionId,
+    required this.sessionName,
+    this.participantEmail,
+    this.checkedInAt,
+  });
+
+  final String status;
+  final String registrationId;
+  final String participantName;
+  final String registrationNumber;
+  final String sessionId;
+  final String sessionName;
+  final String? participantEmail;
+  final String? checkedInAt;
+
+  bool get alreadyCheckedIn => status == 'already_checked_in';
+
+  factory AttendancePreview.fromJson(Map<String, dynamic> json) {
+    final participant = json['participant'] as Map<String, dynamic>;
+    final session = json['session'] as Map<String, dynamic>;
+
+    return AttendancePreview(
+      status: json['status'] as String,
+      registrationId: json['registrationId'] as String,
+      participantName: participant['name'] as String,
+      registrationNumber: participant['registrationNumber'] as String,
+      participantEmail: participant['email'] as String?,
+      sessionId: session['id'] as String,
+      sessionName: session['name'] as String,
+      checkedInAt: json['checkedInAt'] as String?,
+    );
+  }
+}
+
 class AttendanceRow {
   const AttendanceRow({
     required this.id,

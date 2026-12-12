@@ -317,6 +317,30 @@ describe('attendance scanner and manual check-in', () => {
     expect(response.body.error.code).toBe('QR_REVOKED');
   });
 
+  it('previews participant info without creating attendance', async () => {
+    const response = await ownerAgent.post('/api/v1/attendance/preview').send({
+      sessionId: sessionOneId,
+      qrToken: firstToken,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      status: 'ready',
+      participant: {
+        name: 'Peserta Scan',
+        registrationNumber: expect.stringContaining('ATT'),
+      },
+      session: { id: sessionOneId, name: 'Sesi Utama' },
+      checkedInAt: null,
+    });
+
+    const list = await ownerAgent.get(
+      `/api/v1/events/${eventId}/sessions/${sessionOneId}/attendances`,
+    );
+    expect(list.status).toBe(200);
+    expect(list.body.data.items).toHaveLength(0);
+  });
+
   it('checks in a participant by QR and prevents duplicates', async () => {
     const response = await ownerAgent.post('/api/v1/attendance/verify').send({
       sessionId: sessionOneId,
@@ -351,6 +375,20 @@ describe('attendance scanner and manual check-in', () => {
         ),
       );
     expect(auditRows.length).toBeGreaterThan(0);
+  });
+
+  it('previews an already checked-in participant', async () => {
+    const response = await ownerAgent.post('/api/v1/attendance/preview').send({
+      sessionId: sessionOneId,
+      qrToken: firstToken,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      status: 'already_checked_in',
+      participant: { name: 'Peserta Scan' },
+      checkedInAt: expect.any(String),
+    });
   });
 
   it('lists session attendance and supports participant search', async () => {

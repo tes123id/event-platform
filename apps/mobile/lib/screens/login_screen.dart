@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
-import 'scanner_screen.dart';
+import 'home_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.api});
@@ -59,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => ScannerScreen(api: widget.api, user: user),
+          builder: (_) => HomeShell(api: widget.api, user: user),
         ),
       );
     } on ApiException catch (error) {

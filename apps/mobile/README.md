@@ -6,11 +6,15 @@ Aplikasi mobile untuk operator check-in EventPlatform.
 
 - Login operator memakai cookie session API yang sama dengan web.
 - Pengaturan base URL API (emulator, simulator, atau IP LAN).
-- Pilih event dan sesi sesuai penugasan.
-- Scan QR tiket dengan kamera (`mobile_scanner`).
+- Beranda dengan bottom navigation: Beranda, tombol scan bulat di tengah, dan Riwayat.
+- Scanner berada di halaman terpisah agar kamera tidak menutupi beranda.
+- Scan QR menampilkan pratinjau data peserta lebih dulu; check-in baru dicatat setelah operator menekan tombol konfirmasi.
+- Status peserta yang sudah check-in ditampilkan tanpa membuat attendance baru.
 - Fallback input token atau URL tiket secara manual.
-- Hasil check-in sukses, duplikat, QR tidak valid, dan error window.
-- Daftar check-in terbaru pada sesi terpilih.
+- Mode offline: check-in disimpan di perangkat lalu disinkronkan otomatis saat koneksi kembali.
+- Riwayat check-in pada sesi terpilih.
+- Logout meminta konfirmasi dan mengingatkan bila masih ada antrean offline.
+- Native splash screen bermerek Event123 di Android dan iOS.
 
 ## Menjalankan
 
@@ -34,6 +38,15 @@ HTTP lokal hanya diizinkan pada build debug/profile Android melalui `usesClearte
 ```bash
 flutter analyze
 flutter test
+```
+
+## Native splash
+
+Konfigurasi splash berada di bagian `flutter_native_splash` pada
+`pubspec.yaml`. Setelah mengubah artwork atau warna, regenerasi file native:
+
+```bash
+dart run flutter_native_splash:create
 ```
 
 ## Bump versi
@@ -124,8 +137,12 @@ lib/
   api_client.dart           # HTTP client + cookie session
   models.dart               # Model response API
   offline_store.dart        # Cache konteks & antrean check-in offline
+  operator_controller.dart  # State bersama beranda, scanner, dan riwayat
   screens/login_screen.dart
-  screens/scanner_screen.dart
+  screens/home_shell.dart   # Bottom navigation + tab beranda/riwayat
+  screens/scanner_page.dart # Halaman kamera + pratinjau sebelum check-in
+assets/
+  branding/splash_logo.png  # Artwork native splash
 scripts/
   bump_version.sh           # Naikkan versi pubspec.yaml
   build_apk.sh              # Build APK release + salin ke dist/

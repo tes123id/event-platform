@@ -125,10 +125,11 @@ Sidebar berubah mengikuti konteks:
 ### Aplikasi Flutter
 
 1. Login dengan akun operator.
-2. Pilih event dan sesi.
-3. Scan QR tiket.
-4. Periksa hasil: berhasil, duplikat, QR dicabut, atau di luar window.
-5. Gunakan input token manual jika kamera bermasalah.
+2. Di beranda, pilih event dan sesi. Gunakan tab **Riwayat** untuk melihat check-in pada sesi tersebut.
+3. Buka halaman scanner dari tombol scan bulat di tengah bottom navigation.
+4. Scan QR tiket. Aplikasi menampilkan pratinjau data peserta lebih dulu.
+5. Periksa nama, nomor registrasi, dan sesi, lalu tekan **Check-in peserta**. Peserta yang sudah check-in akan ditandai.
+6. Jika kamera bermasalah, gunakan input token manual. Saat offline, check-in dapat disimpan dan disinkronkan otomatis.
 
 ### Web
 

@@ -1,5 +1,6 @@
 import type {
   AttendanceManualRequest,
+  AttendancePreview,
   AttendanceResult,
   AttendanceRow,
   AttendanceSearchRow,
@@ -127,6 +128,67 @@ async function findActiveAttendance(sessionId: string, registrationId: string) {
   return rows[0];
 }
 
+type ResolvedQrRegistration = {
+  session: SessionRow;
+  registration: {
+    id: string;
+    registrationNumber: string;
+    participantName: string;
+    email: string | null;
+  };
+};
+
+async function resolveQrRegistration(
+  access: EventAccess,
+  input: AttendanceVerifyRequest,
+): Promise<ResolvedQrRegistration> {
+  const sessionId = parseSessionId(input.sessionId);
+  assertSessionScope(access, sessionId);
+  const session = await getSessionForEvent(access.event.id, sessionId);
+  assertCheckinWindow(access, session);
+
+  const tokenHash = hmacSha256Hex(input.qrToken);
+  const rows = await db
+    .select({
+      token: participantQrTokens,
+      registration: registrations,
+      participant: participants,
+    })
+    .from(participantQrTokens)
+    .innerJoin(registrations, eq(participantQrTokens.registrationId, registrations.id))
+    .innerJoin(participants, eq(registrations.participantId, participants.id))
+    .where(eq(participantQrTokens.tokenHash, tokenHash))
+    .limit(1);
+  const row = rows[0];
+
+  if (!row) {
+    throw new AppError(404, 'QR_INVALID', 'QR tidak valid.');
+  }
+  if (row.token.revokedAt) {
+    throw new AppError(410, 'QR_REVOKED', 'QR sudah dicabut.');
+  }
+  if (row.registration.eventId !== access.event.id) {
+    throw new AppError(409, 'WRONG_EVENT', 'QR bukan untuk event ini.');
+  }
+  if (row.registration.status !== 'confirmed') {
+    throw new AppError(
+      409,
+      'REGISTRATION_NOT_ELIGIBLE',
+      'Registrasi peserta belum memenuhi syarat check-in.',
+    );
+  }
+
+  return {
+    session,
+    registration: {
+      id: row.registration.id,
+      registrationNumber: row.registration.registrationNumber,
+      participantName: row.participant.name,
+      email: row.participant.email,
+    },
+  };
+}
+
 async function insertAttendance(
   actor: { id: string; name: string },
   access: EventAccess,
@@ -219,56 +281,45 @@ async function insertAttendance(
   };
 }
 
+export async function previewQrAttendance(
+  access: EventAccess,
+  input: AttendanceVerifyRequest,
+): Promise<AttendancePreview> {
+  const { session, registration } = await resolveQrRegistration(access, input);
+  const existing = await findActiveAttendance(session.id, registration.id);
+
+  return {
+    status: existing ? 'already_checked_in' : 'ready',
+    registrationId: registration.id,
+    participant: {
+      name: registration.participantName,
+      registrationNumber: registration.registrationNumber,
+      email: registration.email,
+    },
+    session: {
+      id: session.id,
+      name: session.name,
+    },
+    checkedInAt: existing?.checkedInAt.toISOString() ?? null,
+  };
+}
+
 export async function verifyQrAttendance(
   actor: { id: string; name: string },
   access: EventAccess,
   input: AttendanceVerifyRequest,
   request?: Request,
 ): Promise<AttendanceResult> {
-  const sessionId = parseSessionId(input.sessionId);
-  assertSessionScope(access, sessionId);
-  const session = await getSessionForEvent(access.event.id, sessionId);
-  assertCheckinWindow(access, session);
-
-  const tokenHash = hmacSha256Hex(input.qrToken);
-  const rows = await db
-    .select({
-      token: participantQrTokens,
-      registration: registrations,
-      participant: participants,
-    })
-    .from(participantQrTokens)
-    .innerJoin(registrations, eq(participantQrTokens.registrationId, registrations.id))
-    .innerJoin(participants, eq(registrations.participantId, participants.id))
-    .where(eq(participantQrTokens.tokenHash, tokenHash))
-    .limit(1);
-  const row = rows[0];
-
-  if (!row) {
-    throw new AppError(404, 'QR_INVALID', 'QR tidak valid.');
-  }
-  if (row.token.revokedAt) {
-    throw new AppError(410, 'QR_REVOKED', 'QR sudah dicabut.');
-  }
-  if (row.registration.eventId !== access.event.id) {
-    throw new AppError(409, 'WRONG_EVENT', 'QR bukan untuk event ini.');
-  }
-  if (row.registration.status !== 'confirmed') {
-    throw new AppError(
-      409,
-      'REGISTRATION_NOT_ELIGIBLE',
-      'Registrasi peserta belum memenuhi syarat check-in.',
-    );
-  }
+  const { session, registration } = await resolveQrRegistration(access, input);
 
   return insertAttendance(
     actor,
     access,
     session,
     {
-      id: row.registration.id,
-      registrationNumber: row.registration.registrationNumber,
-      participantName: row.participant.name,
+      id: registration.id,
+      registrationNumber: registration.registrationNumber,
+      participantName: registration.participantName,
     },
     'qr',
     undefined,
