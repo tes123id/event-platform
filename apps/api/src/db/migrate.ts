@@ -16,6 +16,12 @@ async function main() {
 main()
   .catch((error) => {
     console.error('Migration failed:', error);
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes('SASL') || message.includes('password must be a string')) {
+      console.error(
+        'Periksa DATABASE_URL di .env.production (root) atau apps/api/.env: pastikan berisi password database.',
+      );
+    }
     process.exitCode = 1;
   })
   .finally(async () => {

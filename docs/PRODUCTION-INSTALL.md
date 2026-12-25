@@ -401,9 +401,11 @@ Restore database hanya jika migration terbaru tidak kompatibel dengan versi lama
 
 ### `SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string`
 
-Penyebab paling umum: menjalankan `pnpm db:migrate` (script development) di
-production. Script tersebut membaca `apps/api/.env`, bukan `.env.production`.
-Jika file itu tidak ada, API memakai `DATABASE_URL` default tanpa password.
+Penyebab paling umum: menjalankan `pnpm db:migrate` di production tanpa file
+env yang berisi `DATABASE_URL` lengkap dengan password. Script membaca
+`apps/api/.env`; bila file itu tidak ada, script otomatis mencoba
+`.env.production` di root repo, lalu `.env` di root repo. Jika semuanya tidak
+ada, API memakai `DATABASE_URL` default tanpa password.
 
 Perbaiki:
 

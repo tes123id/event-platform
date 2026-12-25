@@ -1,5 +1,23 @@
-import 'dotenv/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import dotenv from 'dotenv';
 import { z } from 'zod';
+
+// Load env from apps/api/.env (development). In production CLI scripts such as
+// db:migrate/db:seed may run without apps/api/.env, so fall back to the root
+// .env.production file used by PM2.
+const apiRoot = path.resolve(__dirname, '../..');
+const repoRoot = path.resolve(apiRoot, '../..');
+const envCandidates = [
+  path.join(apiRoot, '.env'),
+  path.join(repoRoot, '.env.production'),
+  path.join(repoRoot, '.env'),
+];
+const envPath = envCandidates.find((candidate) => fs.existsSync(candidate));
+
+if (envPath) {
+  dotenv.config({ path: envPath, quiet: true });
+}
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
