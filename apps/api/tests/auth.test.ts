@@ -49,6 +49,29 @@ describe('auth and moderation', () => {
     expect(response.body.error.code).toBe('CSRF_ORIGIN_MISMATCH');
   });
 
+  it('allows native client mutations without browser Origin headers', async () => {
+    const response = await request(app).post('/api/v1/auth/login').send({
+      email: userEmail,
+      password: userPassword,
+    });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).not.toBe('CSRF_ORIGIN_MISMATCH');
+  });
+
+  it('rejects cross-site browser requests even without an Origin header', async () => {
+    const response = await request(app)
+      .post('/api/v1/auth/login')
+      .set('Sec-Fetch-Site', 'cross-site')
+      .send({
+        email: userEmail,
+        password: userPassword,
+      });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('CSRF_ORIGIN_MISMATCH');
+  });
+
   it('registers a pending account and sets a session cookie', async () => {
     const response = await userAgent.post('/api/v1/auth/register').send({
       name: 'Test Phase One',

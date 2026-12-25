@@ -19,22 +19,12 @@ export const sameOriginGuard: RequestHandler = (req, res, next) => {
   }
 
   const originHeader = req.header('origin');
-  const origin = originHeader && originHeader !== 'null' ? originHeader : null;
   const refererOrigin = originOf(req.header('referer'));
-  const candidate = origin ?? refererOrigin;
+  const secFetchSite = req.header('sec-fetch-site');
+  const candidate = originHeader && originHeader !== 'null' ? originHeader : refererOrigin;
 
-  // Fail-closed for state-changing requests: require a trusted Origin/Referer.
-  // Allow missing origin only in automated tests (supertest doesn't set Origin) or explicit same-site browser navigation.
-  if (!candidate) {
-    const secFetchSite = req.header('sec-fetch-site');
-    if (
-      process.env.NODE_ENV === 'test' ||
-      secFetchSite === 'same-origin' ||
-      secFetchSite === 'same-site'
-    ) {
-      next();
-      return;
-    }
+  // Reject any explicit untrusted browser origin/referer.
+  if (candidate && !corsOrigins.includes(candidate)) {
     res.status(403).json({
       success: false,
       error: {
@@ -45,7 +35,8 @@ export const sameOriginGuard: RequestHandler = (req, res, next) => {
     return;
   }
 
-  if (!corsOrigins.includes(candidate)) {
+  // Reject opaque origins (sandboxed iframe/file) and browser-declared cross-site requests.
+  if (originHeader === 'null' || (secFetchSite === 'cross-site' && !candidate)) {
     res.status(403).json({
       success: false,
       error: {
@@ -56,5 +47,7 @@ export const sameOriginGuard: RequestHandler = (req, res, next) => {
     return;
   }
 
+  // Native mobile/desktop clients and CLI tools do not send Origin/Referer/Sec-Fetch-Site.
+  // Allow them: session cookies are SameSite=Lax and cross-site browser requests above are rejected.
   next();
 };
