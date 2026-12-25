@@ -320,16 +320,6 @@ class _HomeShellState extends State<HomeShell> {
               },
               itemBuilder: (context) => const [
                 PopupMenuItem(
-                  value: 'check_update',
-                  child: Row(
-                    children: [
-                      Icon(Icons.system_update_alt, size: 18),
-                      SizedBox(width: 10),
-                      Text('Cek Update'),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
                   value: 'profile',
                   child: Row(
                     children: [
@@ -339,6 +329,17 @@ class _HomeShellState extends State<HomeShell> {
                     ],
                   ),
                 ),
+                PopupMenuItem(
+                  value: 'check_update',
+                  child: Row(
+                    children: [
+                      Icon(Icons.system_update_alt, size: 18),
+                      SizedBox(width: 10),
+                      Text('Cek Update'),
+                    ],
+                  ),
+                ),
+                PopupMenuDivider(height: 4),
                 PopupMenuItem(
                   value: 'logout',
                   child: Row(
