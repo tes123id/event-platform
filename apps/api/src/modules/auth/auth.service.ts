@@ -598,6 +598,8 @@ export async function getSessionUser(token: string | undefined): Promise<AuthUse
 
   const rows = await db
     .select({
+      sessionId: authSessions.id,
+      lastUsedAt: authSessions.lastUsedAt,
       id: users.id,
       name: users.name,
       email: users.email,
@@ -633,8 +635,35 @@ export async function getSessionUser(token: string | undefined): Promise<AuthUse
     return null;
   }
 
-  const { twoFactorEnabled, twoFactorEmailEnabled, emailVerifiedAt, phoneVerifiedAt, ...rest } =
-    user;
+  const {
+    twoFactorEnabled,
+    twoFactorEmailEnabled,
+    emailVerifiedAt,
+    phoneVerifiedAt,
+    sessionId,
+    lastUsedAt,
+    ...rest
+  } = user;
+
+  const now = new Date();
+  const idleTimeoutMs = env.SESSION_IDLE_TIMEOUT_MINUTES * 60_000;
+  const idleMs = now.getTime() - lastUsedAt.getTime();
+
+  if (idleMs > idleTimeoutMs) {
+    await db
+      .update(authSessions)
+      .set({ revokedAt: now })
+      .where(eq(authSessions.id, sessionId));
+    return null;
+  }
+
+  // Throttle last-used updates to avoid a write on every API request.
+  if (idleMs > 5 * 60_000) {
+    await db
+      .update(authSessions)
+      .set({ lastUsedAt: now })
+      .where(eq(authSessions.id, sessionId));
+  }
 
   return {
     ...rest,

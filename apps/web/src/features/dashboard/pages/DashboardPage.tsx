@@ -1,5 +1,5 @@
 import type { OrganizationDashboard, OrganizationSummary } from '@event-platform/shared';
-import { PERMISSION_KEYS } from '@event-platform/shared';
+import { PERMISSION_KEYS, ROLE_KEYS } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -63,11 +63,37 @@ export function DashboardPage() {
     },
   });
 
+  const creationAccessQuery = useQuery({
+    queryKey: ['organizations', 'creation-access'],
+    queryFn: async () => {
+      const response = await apiFetch<{
+        creationAccess: {
+          maxActiveEvents: number | null;
+          activeEventsCount: number;
+          remainingActiveEvents: number | null;
+        };
+      }>('/organizations/creation-access');
+      return response.data.creationAccess;
+    },
+    enabled: !user?.isSuperAdmin,
+  });
+
   const organizations = organizationsQuery.data ?? [];
   const activeOrganizationId = organizationParam || organizations[0]?.id || '';
   const organization = organizations.find((item) => item.id === activeOrganizationId);
+  const canCreateOrganization = Boolean(user?.isSuperAdmin || user?.canCreateOrganization);
+  const creationAccess = creationAccessQuery.data;
+  const activeEventLimitReached = Boolean(
+    !user?.isSuperAdmin &&
+      organization?.membership?.roleKey === ROLE_KEYS.ORG_OWNER &&
+      creationAccess &&
+      creationAccess.maxActiveEvents !== null &&
+      creationAccess.remainingActiveEvents !== null &&
+      creationAccess.remainingActiveEvents <= 0,
+  );
   const canCreateEvent =
-    organization?.membership?.permissions.includes(PERMISSION_KEYS.EVENT_CREATE) ?? false;
+    (organization?.membership?.permissions.includes(PERMISSION_KEYS.EVENT_CREATE) ?? false) &&
+    !activeEventLimitReached;
 
   const dashboardQuery = useQuery({
     queryKey: ['organization-dashboard', activeOrganizationId, appliedFrom, appliedTo],
@@ -131,7 +157,11 @@ export function DashboardPage() {
         <PageHeader
           eyebrow="Workspace"
           title={`Halo, ${user?.name ?? 'Organizer'}`}
-          description="Belum ada organisasi yang dapat dikelola. Buat organisasi pertama untuk mulai mengelola event."
+          description={
+            canCreateOrganization
+              ? 'Belum ada organisasi yang dapat dikelola. Buat organisasi pertama untuk mulai mengelola event.'
+              : 'Belum ada organisasi yang dapat dikelola.'
+          }
         />
         <EmptyState
           icon={CalendarDays}
@@ -139,13 +169,15 @@ export function DashboardPage() {
           description="Dashboard analitik akan aktif setelah organisasi dan event tersedia."
           className="bg-white py-16"
           action={
-            <Link
-              to="/app/organizations/new"
-              className={buttonClasses({ className: 'w-fit' })}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Buat Organisasi
-            </Link>
+            canCreateOrganization ? (
+              <Link
+                to="/app/organizations/new"
+                className={buttonClasses({ className: 'w-fit' })}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Buat Organisasi
+              </Link>
+            ) : undefined
           }
         />
       </div>

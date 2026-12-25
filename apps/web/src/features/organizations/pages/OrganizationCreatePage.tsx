@@ -4,7 +4,7 @@ import { ArrowLeft, Building2, LoaderCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
+import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
@@ -19,6 +19,8 @@ type CreationAccess = {
   ownedOrganizations: number;
   remainingOrganizations: number | null;
   maxActiveEvents: number | null;
+  activeEventsCount: number;
+  remainingActiveEvents: number | null;
 };
 
 export function OrganizationCreatePage() {
@@ -76,7 +78,7 @@ export function OrganizationCreatePage() {
     );
   }
 
-  if (!canCreate) {
+  if (!canCreate || limitReached) {
     return <Navigate to="/app/organizations" replace />;
   }
 
@@ -127,16 +129,7 @@ export function OrganizationCreatePage() {
           ) : null}
         </div>
 
-        {limitReached ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="font-medium">Batas pembuatan organisasi sudah tercapai.</p>
-            <p className="mt-1 text-amber-800">
-              Anda sudah memiliki {access?.ownedOrganizations ?? 0} dari {access?.maxOrganizations ?? 1} organisasi yang diizinkan.
-              Hubungi admin platform untuk menambah kuota.
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={handleCreate} className="space-y-4">
             <Input
               label="Nama organisasi"
               value={name}
@@ -169,12 +162,11 @@ export function OrganizationCreatePage() {
               <Button type="submit" disabled={createMutation.isPending || name.trim().length < 2}>
                 {createMutation.isPending ? 'Membuat...' : 'Buat Organisasi'}
               </Button>
-              <Link to="/app/organizations" className="text-sm font-medium text-slate-600 hover:text-slate-900">
+              <Link to="/app/organizations" className={buttonClasses({ variant: 'secondary' })}>
                 Batal
               </Link>
             </div>
           </form>
-        )}
       </Card>
     </div>
   );

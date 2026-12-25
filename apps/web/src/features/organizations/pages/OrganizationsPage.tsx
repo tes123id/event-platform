@@ -25,6 +25,8 @@ type CreationAccess = {
   ownedOrganizations: number;
   remainingOrganizations: number | null;
   maxActiveEvents: number | null;
+  activeEventsCount: number;
+  remainingActiveEvents: number | null;
 };
 
 export function OrganizationsPage() {
@@ -86,18 +88,7 @@ export function OrganizationsPage() {
         <Card className="flex gap-3 border-amber-200 bg-amber-50 p-4">
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
           <p className="text-sm leading-6 text-amber-800">
-            Akun Anda belum memiliki izin platform untuk membuat organisasi. Hubungi Super Admin
-            jika Anda ingin membuat organisasi baru.
-          </p>
-        </Card>
-      ) : null}
-
-      {canCreateOrganization && limitReached ? (
-        <Card className="flex gap-3 border-amber-200 bg-amber-50 p-4">
-          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
-          <p className="text-sm leading-6 text-amber-800">
-            Batas pembuatan organisasi Anda sudah tercapai ({creationAccess?.ownedOrganizations ?? 0}
-            /{creationAccess?.maxOrganizations ?? 1}). Hubungi Super Admin untuk menambah kuota.
+            Akun Anda belum memiliki izin untuk membuat organisasi.
           </p>
         </Card>
       ) : null}
@@ -181,7 +172,7 @@ export function OrganizationsPage() {
           description={
             showCreateButton
               ? 'Buat organisasi pertama untuk mulai mengelola event, anggota tim, dan akses operator.'
-              : 'Anda belum menjadi anggota organisasi mana pun. Hubungi Super Admin untuk mendapatkan akses/kuota membuat organisasi.'
+              : 'Anda belum menjadi anggota organisasi mana pun.'
           }
           action={
             showCreateButton ? (

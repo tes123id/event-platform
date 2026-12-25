@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { env } from '../src/config/env';
 import { db, pool } from '../src/db/client';
-import { auditLogs, users } from '../src/db/schema';
+import { auditLogs, authSessions, users } from '../src/db/schema';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const userEmail = `phase1-${suffix}@example.com`;
@@ -205,6 +205,24 @@ describe('auth and moderation', () => {
     expect(logout.status).toBe(200);
 
     const me = await userAgent.get('/api/v1/auth/me');
+    expect(me.status).toBe(200);
+    expect(me.body.data.user).toBeNull();
+  });
+
+  it('revokes a session after the idle timeout', async () => {
+    expect(userId).toBeTruthy();
+    const idleAgent = request.agent(app);
+    const login = await idleAgent
+      .post('/api/v1/auth/login')
+      .send({ email: userEmail, password: hasSuperAdmin ? newUserPassword : userPassword });
+    expect(login.status).toBe(200);
+
+    await db
+      .update(authSessions)
+      .set({ lastUsedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) })
+      .where(eq(authSessions.userId, userId!));
+
+    const me = await idleAgent.get('/api/v1/auth/me');
     expect(me.status).toBe(200);
     expect(me.body.data.user).toBeNull();
   });

@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import type { EventCategory, OrganizationSummary } from '@event-platform/shared';
-import { PERMISSION_KEYS } from '@event-platform/shared';
+import { PERMISSION_KEYS, ROLE_KEYS } from '@event-platform/shared';
 import { Building2, LoaderCircle } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { apiFetch } from '../../../lib/api';
+import { useAuth } from '../../auth/AuthProvider';
 import { EventForm } from '../components/EventForm';
 
 type CreationAccess = {
@@ -17,9 +18,12 @@ type CreationAccess = {
   ownedOrganizations: number;
   remainingOrganizations: number | null;
   maxActiveEvents: number | null;
+  activeEventsCount: number;
+  remainingActiveEvents: number | null;
 };
 
 export function EventCreatePage() {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const requestedOrgId = searchParams.get('org') ?? undefined;
 
@@ -68,6 +72,20 @@ export function EventCreatePage() {
     organization.membership?.permissions.includes(PERMISSION_KEYS.EVENT_CREATE),
   );
 
+  const creationAccess = creationAccessQuery.data;
+  const ownerQuotaReached = Boolean(
+    !user?.isSuperAdmin &&
+      creationAccess &&
+      creationAccess.maxActiveEvents !== null &&
+      creationAccess.remainingActiveEvents !== null &&
+      creationAccess.remainingActiveEvents <= 0,
+  );
+  const availableOrganizations = ownerQuotaReached
+    ? manageableOrganizations.filter(
+        (organization) => organization.membership?.roleKey !== ROLE_KEYS.ORG_OWNER,
+      )
+    : manageableOrganizations;
+
   if (manageableOrganizations.length === 0) {
     return (
       <div className="space-y-6">
@@ -86,6 +104,10 @@ export function EventCreatePage() {
     );
   }
 
+  if (availableOrganizations.length === 0) {
+    return <Navigate to="/app/events" replace />;
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -102,7 +124,7 @@ export function EventCreatePage() {
       />
       <EventForm
         mode="create"
-        organizations={manageableOrganizations}
+        organizations={availableOrganizations}
         categories={categoriesQuery.data ?? []}
         initialOrganizationId={requestedOrgId}
       />

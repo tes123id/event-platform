@@ -496,7 +496,7 @@ export async function createEvent(
         if (activeCount >= effectiveLimit) {
           throw new ConflictError(
             'ACTIVE_EVENT_LIMIT_REACHED',
-            `Batas event aktif tercapai (${activeCount}/${effectiveLimit}). Arsipkan/selesaikan event lain atau minta admin menambah kuota.`,
+            'Batas event aktif sudah tercapai.',
           );
         }
       }

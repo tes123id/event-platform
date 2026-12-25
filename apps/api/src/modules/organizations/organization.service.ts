@@ -18,12 +18,13 @@ import {
   ROLE_KEYS,
   ROLE_PERMISSIONS,
 } from '@event-platform/shared';
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { env } from '../../config/env';
 import { db } from '../../db/client';
 import {
   auditLogs,
+  events,
   organizationInvitations,
   organizationMembers,
   organizations,
@@ -472,27 +473,55 @@ async function countOwnedOrganizations(userId: string): Promise<number> {
   return rows.length;
 }
 
+async function countActiveEventsForOwner(userId: string): Promise<number> {
+  const rows = await db
+    .select({ count: count() })
+    .from(events)
+    .innerJoin(
+      organizationMembers,
+      and(
+        eq(organizationMembers.organizationId, events.organizationId),
+        eq(organizationMembers.userId, userId),
+        eq(organizationMembers.roleKey, ROLE_KEYS.ORG_OWNER),
+        eq(organizationMembers.status, 'active'),
+      ),
+    )
+    .where(sql`${events.status} in ('draft', 'published', 'ongoing')`);
+
+  return Number(rows[0]?.count ?? 0);
+}
+
 export async function getOrganizationCreationAccess(actor: AuthUser): Promise<{
   canCreateOrganization: boolean;
   maxOrganizations: number | null;
   ownedOrganizations: number;
   remainingOrganizations: number | null;
   maxActiveEvents: number | null;
+  activeEventsCount: number;
+  remainingActiveEvents: number | null;
 }> {
   const canCreate = actor.isSuperAdmin || actor.canCreateOrganization;
   const ownedOrganizations = actor.isSuperAdmin ? 0 : await countOwnedOrganizations(actor.id);
+  const activeEventsCount = actor.isSuperAdmin ? 0 : await countActiveEventsForOwner(actor.id);
   const maxOrganizations = actor.isSuperAdmin ? null : (actor.maxOrganizations ?? null);
+  const maxActiveEvents = actor.isSuperAdmin ? null : (actor.maxActiveEvents ?? null);
   const remainingOrganizations =
     !canCreate || actor.isSuperAdmin || maxOrganizations === null
       ? null
       : Math.max(0, maxOrganizations - ownedOrganizations);
+  const remainingActiveEvents =
+    !canCreate || actor.isSuperAdmin || maxActiveEvents === null
+      ? null
+      : Math.max(0, maxActiveEvents - activeEventsCount);
 
   return {
     canCreateOrganization: canCreate,
     maxOrganizations,
     ownedOrganizations,
     remainingOrganizations,
-    maxActiveEvents: actor.isSuperAdmin ? null : (actor.maxActiveEvents ?? null),
+    maxActiveEvents,
+    activeEventsCount,
+    remainingActiveEvents,
   };
 }
 
@@ -503,7 +532,7 @@ export async function createOrganization(
 ): Promise<OrganizationSummary> {
   if (!actor.isSuperAdmin) {
     if (!actor.canCreateOrganization) {
-      throw new ForbiddenError('Akun Anda belum memiliki izin untuk membuat organisasi. Hubungi admin platform.', 'ORGANIZATION_CREATE_FORBIDDEN');
+      throw new ForbiddenError('Akun Anda belum memiliki izin untuk membuat organisasi.', 'ORGANIZATION_CREATE_FORBIDDEN');
     }
 
     const max = actor.maxOrganizations ?? 1;
@@ -512,9 +541,7 @@ export async function createOrganization(
     if (owned >= max) {
       throw new ConflictError(
         'ORG_CREATION_LIMIT_REACHED',
-        max === 1
-          ? 'Anda sudah memiliki 1 organisasi. Batas pembuatan organisasi Anda sudah tercapai.'
-          : `Batas pembuatan organisasi tercapai (${owned}/${max}). Hubungi admin platform untuk menambah kuota.`,
+        'Batas pembuatan organisasi sudah tercapai.',
       );
     }
   }
@@ -541,9 +568,7 @@ export async function createOrganization(
       if (ownedRows.length >= max) {
         throw new ConflictError(
           'ORG_CREATION_LIMIT_REACHED',
-          max === 1
-            ? 'Anda sudah memiliki 1 organisasi. Batas pembuatan organisasi Anda sudah tercapai.'
-            : `Batas pembuatan organisasi tercapai (${ownedRows.length}/${max}). Hubungi admin platform untuk menambah kuota.`,
+          'Batas pembuatan organisasi sudah tercapai.',
         );
       }
     }

@@ -14,6 +14,7 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((value) => (value === undefined ? undefined : value === 'true')),
+  SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(60 * 24 * 30).default(1440),
   QR_TOKEN_SECRET: z.string().min(16).default('dev-only-qr-secret-change-me'),
   SUPER_ADMIN_EMAIL: z
     .string()

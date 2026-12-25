@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { EventStatus, EventSummary, OrganizationSummary } from '@event-platform/shared';
-import { EVENT_STATUSES, PERMISSION_KEYS } from '@event-platform/shared';
+import { EVENT_STATUSES, PERMISSION_KEYS, ROLE_KEYS } from '@event-platform/shared';
 import {
   Building2,
   CalendarDays,
@@ -22,6 +22,7 @@ import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { apiFetch } from '../../../lib/api';
 import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
+import { useAuth } from '../../auth/AuthProvider';
 import {
   eventLocationText,
   eventStatusLabel,
@@ -32,7 +33,14 @@ import {
 
 type EventListStatus = EventStatus | 'active';
 
+type CreationAccess = {
+  maxActiveEvents: number | null;
+  activeEventsCount: number;
+  remainingActiveEvents: number | null;
+};
+
 export function EventsPage() {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const updateFilters = useQueryFilters();
   const [statusParam] = useQueryState('status');
@@ -52,6 +60,15 @@ export function EventsPage() {
     },
   });
 
+  const creationAccessQuery = useQuery({
+    queryKey: ['organizations', 'creation-access'],
+    queryFn: async () => {
+      const response = await apiFetch<{ creationAccess: CreationAccess }>('/organizations/creation-access');
+      return response.data.creationAccess;
+    },
+    enabled: !user?.isSuperAdmin,
+  });
+
   const organizations = organizationsQuery.data ?? [];
   const selectedOrganization =
     organizations.find((organization) => organization.id === searchParams.get('org')) ??
@@ -59,6 +76,17 @@ export function EventsPage() {
   const organizationId = selectedOrganization?.id;
   const canCreate =
     selectedOrganization?.membership?.permissions.includes(PERMISSION_KEYS.EVENT_CREATE) ?? false;
+  const isOwner = selectedOrganization?.membership?.roleKey === ROLE_KEYS.ORG_OWNER;
+  const creationAccess = creationAccessQuery.data;
+  const activeEventLimitReached = Boolean(
+    !user?.isSuperAdmin &&
+      isOwner &&
+      creationAccess &&
+      creationAccess.maxActiveEvents !== null &&
+      creationAccess.remainingActiveEvents !== null &&
+      creationAccess.remainingActiveEvents <= 0,
+  );
+  const canCreateEvent = canCreate && Boolean(organizationId) && !activeEventLimitReached;
 
   const eventsQuery = useQuery({
     queryKey: ['events', organizationId, { status, searchParam, page }],
@@ -142,7 +170,7 @@ export function EventsPage() {
         title="Event"
         description="Kelola event, sesi, visibilitas, dan pengaturan registrasi organisasi."
         actions={
-          canCreate && organizationId ? (
+          canCreateEvent ? (
             <Link to={`/app/events/new?org=${organizationId}`} className={buttonClasses()}>
               <Plus className="size-4" aria-hidden="true" />
               Buat Event
@@ -260,7 +288,7 @@ export function EventsPage() {
           title="Belum ada event"
           description="Buat event pertama, tambahkan sesi, lalu publish ke halaman publik."
           action={
-            canCreate && organizationId ? (
+            canCreateEvent ? (
               <Link to={`/app/events/new?org=${organizationId}`} className={buttonClasses()}>
                 <Plus className="size-4" aria-hidden="true" />
                 Buat Event
