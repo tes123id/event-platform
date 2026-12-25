@@ -197,6 +197,7 @@ Sidebar berubah mengikuti konteks:
 - Pengecekan update memakai **build number** (aplikasi update jika build server lebih besar dari build terpasang). Versi tetap diperlukan dan ditampilkan di dialog/summary.
 - Aktifkan **Update wajib** bila pengguna tidak boleh menunda update. Jika nonaktif, pengguna dapat memilih **Nanti**.
 - **Catatan rilis** opsional, akan tampil di dialog update aplikasi.
+- Pengguna dapat membuka menu **Download App** di dashboard workspace untuk melihat versi terbaru dan mengunduh aplikasi lewat tombol **Download Aplikasi**.
 - Aplikasi mobile memeriksa update otomatis saat dijalankan dan menyediakan menu titik tiga → **Cek Update**.
 - Jika versi server lebih baru, aplikasi menampilkan dialog update. Pada update wajib, tombol **Nanti** tidak ada dan tombol back tidak menutup dialog; pengguna harus menekan **Update Sekarang** untuk membuka URL unduhan.
 

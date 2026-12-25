@@ -15,6 +15,7 @@ import {
   Pencil,
   ScanLine,
   Settings,
+  Smartphone,
   Users,
 } from 'lucide-react';
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
@@ -235,6 +236,7 @@ export function DashboardLayout() {
       icon: ArrowLeft,
       end: true,
     });
+    navItems.push({ label: 'Download App', to: '/app/download-app', icon: Smartphone });
   } else if (isManager) {
     navItems = [
       { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
@@ -248,6 +250,7 @@ export function DashboardLayout() {
             },
           ]
         : []),
+      { label: 'Download App', to: '/app/download-app', icon: Smartphone },
     ];
   } else {
     navItems = [
@@ -262,6 +265,7 @@ export function DashboardLayout() {
             },
           ]
         : []),
+      { label: 'Download App', to: '/app/download-app', icon: Smartphone },
     ];
   }
 

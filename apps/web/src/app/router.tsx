@@ -104,6 +104,11 @@ const WorkspaceSettingsPage = L(
   () => import('../features/dashboard/pages/WorkspaceSettingsPage'),
   'WorkspaceSettingsPage',
 );
+const DownloadAppPage = L(
+  () => import('../features/dashboard/pages/DownloadAppPage'),
+  'DownloadAppPage',
+);
+
 const ProfilePage = L(() => import('../features/auth/pages/ProfilePage'), 'ProfilePage');
 const AdminDashboardPage = L(
   () => import('../features/admin/pages/AdminDashboardPage'),
@@ -183,6 +188,7 @@ const router = createBrowserRouter([
       { path: 'events/:eventId/edit', element: <EventEditPage /> },
       { path: 'check-in', element: <CheckinPage /> },
       { path: 'reports', element: <WorkspaceReportsPage /> },
+      { path: 'download-app', element: <DownloadAppPage /> },
       { path: 'settings', element: <WorkspaceSettingsPage /> },
       { path: 'profile', element: <ProfilePage /> },
     ],
