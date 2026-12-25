@@ -69,6 +69,14 @@ android {
                 }
         }
     }
+
+    lint {
+        // Lint rilis AGP 9.x dapat crash pada JDK < 21 saat menganalisis
+        // dependency (mis. url_launcher_android). Analyze/test tetap berjalan
+        // terpisah; matikan lintVital agar build release tidak terblokir.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
 }
 
 kotlin {
