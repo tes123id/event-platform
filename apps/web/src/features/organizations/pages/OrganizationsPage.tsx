@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { OrganizationSummary } from '@event-platform/shared';
 import {
   ArrowRight,
@@ -9,34 +9,27 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
+import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
-import { Textarea } from '../../../components/ui/Textarea';
-import { useToast } from '../../../components/ui/ToastProvider';
-import { apiFetch, ApiError } from '../../../lib/api';
+import { apiFetch } from '../../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { displayRoleName, organizationStatusLabel, organizationStatusVariant } from '../labels';
 
+type CreationAccess = {
+  canCreateOrganization: boolean;
+  maxOrganizations: number | null;
+  ownedOrganizations: number;
+  remainingOrganizations: number | null;
+  maxActiveEvents: number | null;
+};
+
 export function OrganizationsPage() {
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
-  const canCreateOrganization = Boolean(user?.isSuperAdmin || user?.canCreateOrganization);
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const [showCreate, setShowCreate] = useState(
-    () => canCreateOrganization && searchParams.get('create') === '1',
-  );
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
 
   const organizationsQuery = useQuery({
     queryKey: ['organizations'],
@@ -46,64 +39,31 @@ export function OrganizationsPage() {
     },
   });
 
-  const createMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiFetch<{ organization: OrganizationSummary }>('/organizations', {
-        method: 'POST',
-        body: JSON.stringify({
-          name,
-          description: description.trim() || undefined,
-          contactEmail: contactEmail.trim() || undefined,
-        }),
-      });
-      return response.data.organization;
-    },
-    onSuccess: (organization) => {
-      toast.success('Organisasi berhasil dibuat.');
-      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
-      navigate(`/app/organizations/${organization.id}`);
-    },
-    onError: (error) => {
-      setFormError(
-        error instanceof ApiError ? error.message : 'Gagal membuat organisasi. Coba lagi.',
-      );
+  const creationAccessQuery = useQuery({
+    queryKey: ['organizations', 'creation-access'],
+    queryFn: async () => {
+      const response = await apiFetch<{ creationAccess: CreationAccess }>('/organizations/creation-access');
+      return response.data.creationAccess;
     },
   });
 
-  function openCreateForm() {
-    if (!canCreateOrganization) {
-      return;
-    }
+  const creationAccess = creationAccessQuery.data;
+  const organizations = organizationsQuery.data ?? [];
+  const canCreateOrganization = Boolean(
+    user?.isSuperAdmin || creationAccess?.canCreateOrganization || user?.canCreateOrganization,
+  );
+  // Hanya sembunyikan tombol jika data kuota sudah jelas menunjukkan limit habis.
+  const limitReached = Boolean(
+    !user?.isSuperAdmin &&
+      creationAccessQuery.isSuccess &&
+      creationAccess?.maxOrganizations !== null &&
+      creationAccess?.maxOrganizations !== undefined &&
+      (creationAccess.remainingOrganizations ?? 1) <= 0,
+  );
+  const showCreateButton = canCreateOrganization && !limitReached;
 
-    createMutation.reset();
-    setFormError(null);
-    setShowCreate(true);
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.set('create', '1');
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function closeCreateForm() {
-    setShowCreate(false);
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete('create');
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function handleCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError(null);
-    createMutation.mutate();
+  if (searchParams.get('create') === '1' && (canCreateOrganization || user?.isSuperAdmin)) {
+    return <Navigate to="/app/organizations/new" replace />;
   }
 
   return (
@@ -111,13 +71,13 @@ export function OrganizationsPage() {
       <PageHeader
         eyebrow="Workspace"
         title="Organisasi"
-        description="Buat organisasi, kelola profil, anggota, undangan, dan role akses."
+        description="Kelola profil organisasi, anggota, undangan, dan role akses."
         actions={
-          canCreateOrganization && !showCreate ? (
-            <Button onClick={openCreateForm}>
+          showCreateButton ? (
+            <Link to="/app/organizations/new" className={buttonClasses()}>
               <Plus className="size-4" aria-hidden="true" />
               Buat Organisasi
-            </Button>
+            </Link>
           ) : undefined
         }
       />
@@ -132,67 +92,26 @@ export function OrganizationsPage() {
         </Card>
       ) : null}
 
-      {showCreate && canCreateOrganization ? (
-        <Card className="p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">Organisasi baru</h2>
-              <p className="mt-1 text-sm text-slate-500">Anda akan menjadi owner organisasi ini.</p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={closeCreateForm}>
-              Tutup
-            </Button>
-          </div>
-
-          <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={handleCreate}>
-            <div className="sm:col-span-2">
-              <Input
-                label="Nama organisasi"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Contoh: Komunitas Teknologi Nusantara"
-                minLength={2}
-                maxLength={120}
-                required
-              />
-            </div>
-            <Input
-              label="Email kontak"
-              type="email"
-              value={contactEmail}
-              onChange={(event) => setContactEmail(event.target.value)}
-              placeholder="halo@organisasi.id"
-              hint="Opsional"
-            />
-            <div className="hidden sm:block" />
-            <div className="sm:col-span-2">
-              <Textarea
-                label="Deskripsi"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Ceritakan singkat tentang organisasi Anda..."
-                rows={3}
-                maxLength={2000}
-                hint="Opsional, maksimal 2.000 karakter."
-              />
-            </div>
-
-            {formError ? (
-              <p className="sm:col-span-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-                {formError}
-              </p>
-            ) : null}
-
-            <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" onClick={closeCreateForm}>
-                Batal
-              </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Membuat...' : 'Buat Organisasi'}
-              </Button>
-            </div>
-          </form>
+      {canCreateOrganization && limitReached ? (
+        <Card className="flex gap-3 border-amber-200 bg-amber-50 p-4">
+          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="text-sm leading-6 text-amber-800">
+            Batas pembuatan organisasi Anda sudah tercapai ({creationAccess?.ownedOrganizations ?? 0}
+            /{creationAccess?.maxOrganizations ?? 1}). Hubungi Super Admin untuk menambah kuota.
+          </p>
         </Card>
+      ) : null}
+
+      {canCreateOrganization && creationAccessQuery.isSuccess && creationAccess && !user?.isSuperAdmin ? (
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="neutral">
+            Organisasi: {creationAccess.ownedOrganizations}
+            {creationAccess.maxOrganizations === null ? ' / Unlimited' : ` / ${creationAccess.maxOrganizations}`}
+          </Badge>
+          <Badge variant="neutral">
+            Batas event aktif: {creationAccess.maxActiveEvents === null ? 'Unlimited' : creationAccess.maxActiveEvents}
+          </Badge>
+        </div>
       ) : null}
 
       {organizationsQuery.isPending ? (
@@ -214,9 +133,9 @@ export function OrganizationsPage() {
             Coba lagi
           </Button>
         </Card>
-      ) : organizationsQuery.data && organizationsQuery.data.length > 0 ? (
+      ) : organizations.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {organizationsQuery.data.map((organization) => (
+          {organizations.map((organization) => (
             <Card key={organization.id} className="flex flex-col p-5">
               <div className="flex items-start justify-between gap-3">
                 <span className="flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
@@ -247,7 +166,7 @@ export function OrganizationsPage() {
               </div>
               <Link
                 to={`/app/organizations/${organization.id}`}
-                className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
+                className="mt-5 inline-flex cursor-pointer items-center gap-1 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Kelola organisasi
                 <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -260,9 +179,17 @@ export function OrganizationsPage() {
           icon={Building2}
           title="Belum ada organisasi"
           description={
-            canCreateOrganization
+            showCreateButton
               ? 'Buat organisasi pertama untuk mulai mengelola event, anggota tim, dan akses operator.'
-              : 'Anda belum menjadi anggota organisasi mana pun. Hubungi Super Admin untuk mendapatkan akses membuat organisasi.'
+              : 'Anda belum menjadi anggota organisasi mana pun. Hubungi Super Admin untuk mendapatkan akses/kuota membuat organisasi.'
+          }
+          action={
+            showCreateButton ? (
+              <Link to="/app/organizations/new" className={buttonClasses({ size: 'sm' })}>
+                <Plus className="size-4" aria-hidden="true" />
+                Buat Organisasi
+              </Link>
+            ) : undefined
           }
         />
       )}

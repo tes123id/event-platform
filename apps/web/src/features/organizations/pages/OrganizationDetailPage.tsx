@@ -131,7 +131,7 @@ export function OrganizationDetailPage() {
     <div className="space-y-6">
       <Link
         to="/app/organizations"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900"
+        className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Semua organisasi

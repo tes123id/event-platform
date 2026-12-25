@@ -321,11 +321,11 @@ adminRouter.post(
 adminRouter.post(
   '/users/:id/organization-permission',
   asyncHandler(async (req, res) => {
-    const { canCreateOrganization } = organizationPermissionSchema.parse(req.body);
+    const input = organizationPermissionSchema.parse(req.body);
     const user = await updateUserOrganizationPermission(
       req.user!.id,
       getRouteParam(req, 'id'),
-      canCreateOrganization,
+      input,
       req,
     );
     res.json({ success: true, data: { user } });

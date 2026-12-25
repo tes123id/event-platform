@@ -8,6 +8,7 @@ import {
   authSessions,
   eventCategories,
   events,
+  organizationMembers,
   organizations,
   registrations,
   users,
@@ -78,7 +79,7 @@ export async function listAdminUsers(query: AdminUsersQuery) {
   };
 }
 
-export async function getAdminUser(id: string): Promise<AuthUser> {
+export async function getAdminUser(id: string): Promise<AuthUser & { ownedOrganizationsCount: number; ownedActiveEventsCount: number }> {
   const rows = await db.select().from(users).where(eq(users.id, id)).limit(1);
   const user = rows[0];
 
@@ -86,7 +87,28 @@ export async function getAdminUser(id: string): Promise<AuthUser> {
     throw new NotFoundError('Pengguna tidak ditemukan.');
   }
 
-  return toAdminUser(user);
+  const owned = await db
+    .select({ id: organizationMembers.organizationId })
+    .from(organizationMembers)
+    .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
+    .where(and(eq(organizationMembers.userId, user.id), eq(organizationMembers.roleKey, 'org_owner'), eq(organizationMembers.status, 'active'), sql`${organizations.status} != 'archived'`));
+
+  const activeEvents = await db
+    .select({ count: count() })
+    .from(events)
+    .innerJoin(organizations, eq(organizations.id, events.organizationId))
+    .innerJoin(
+      organizationMembers,
+      and(
+        eq(organizationMembers.organizationId, organizations.id),
+        eq(organizationMembers.userId, user.id),
+        eq(organizationMembers.roleKey, 'org_owner'),
+        eq(organizationMembers.status, 'active'),
+      ),
+    )
+    .where(sql`${events.status} in ('draft','published','ongoing')`);
+
+  return { ...toAdminUser(user), ownedOrganizationsCount: owned.length, ownedActiveEventsCount: Number(activeEvents[0]?.count ?? 0) };
 }
 
 export async function moderateUser(
@@ -191,10 +213,17 @@ export async function moderateUser(
   return toAdminUser(updatedUser);
 }
 
+export interface OrganizationPermissionInput {
+  canCreateOrganization: boolean;
+  // null = unlimited. undefined = keep default on grant (1 org, 5 active events).
+  maxOrganizations?: number | null;
+  maxActiveEvents?: number | null;
+}
+
 export async function updateUserOrganizationPermission(
   actorId: string,
   targetId: string,
-  canCreateOrganization: boolean,
+  input: OrganizationPermissionInput,
   request: Request,
 ): Promise<AuthUser> {
   const targetRows = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
@@ -211,8 +240,43 @@ export async function updateUserOrganizationPermission(
     );
   }
 
-  if (target.canCreateOrganization === canCreateOrganization) {
+  const nextCanCreate = input.canCreateOrganization;
+  const nextMaxOrganizations = nextCanCreate
+    ? (input.maxOrganizations === undefined ? (target.maxOrganizations ?? 1) : input.maxOrganizations)
+    : null;
+  const nextMaxActiveEvents = nextCanCreate
+    ? (input.maxActiveEvents === undefined ? (target.maxActiveEvents ?? 5) : input.maxActiveEvents)
+    : null;
+
+  const unchanged =
+    target.canCreateOrganization === nextCanCreate &&
+    target.maxOrganizations === nextMaxOrganizations &&
+    target.maxActiveEvents === nextMaxActiveEvents;
+
+  if (unchanged) {
     return toAdminUser(target);
+  }
+
+  // When lowering org limit, make sure existing owned org count still fits.
+  if (nextCanCreate && nextMaxOrganizations !== null) {
+    const owned = await db
+      .select({ id: organizationMembers.organizationId })
+      .from(organizationMembers)
+      .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
+      .where(
+        and(
+          eq(organizationMembers.userId, target.id),
+          eq(organizationMembers.roleKey, 'org_owner'),
+          eq(organizationMembers.status, 'active'),
+          sql`${organizations.status} != 'archived'`,
+        ),
+      );
+    if (owned.length > nextMaxOrganizations) {
+      throw new ConflictError(
+        'ORG_LIMIT_BELOW_CURRENT',
+        `Pengguna sudah memiliki ${owned.length} organisasi. Batas tidak boleh lebih kecil dari jumlah organisasi yang sudah dimiliki.`,
+      );
+    }
   }
 
   let updatedUser: UserRow | undefined;
@@ -220,7 +284,12 @@ export async function updateUserOrganizationPermission(
   await db.transaction(async (tx) => {
     const updatedRows = await tx
       .update(users)
-      .set({ canCreateOrganization, updatedAt: new Date() })
+      .set({
+        canCreateOrganization: nextCanCreate,
+        maxOrganizations: nextMaxOrganizations,
+        maxActiveEvents: nextMaxActiveEvents,
+        updatedAt: new Date(),
+      })
       .where(eq(users.id, target.id))
       .returning();
 
@@ -232,8 +301,16 @@ export async function updateUserOrganizationPermission(
       entityType: 'user',
       entityId: target.id,
       action: 'user.organization_permission.update',
-      beforeData: { canCreateOrganization: target.canCreateOrganization },
-      afterData: { canCreateOrganization },
+      beforeData: {
+        canCreateOrganization: target.canCreateOrganization,
+        maxOrganizations: target.maxOrganizations,
+        maxActiveEvents: target.maxActiveEvents,
+      },
+      afterData: {
+        canCreateOrganization: nextCanCreate,
+        maxOrganizations: nextMaxOrganizations,
+        maxActiveEvents: nextMaxActiveEvents,
+      },
       ip: request.ip ?? null,
       userAgent: request.get('user-agent') ?? null,
     });

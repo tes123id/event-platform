@@ -99,7 +99,7 @@ export function SearchableSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white text-left text-slate-700 shadow-sm outline-none transition-colors',
+          'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white text-left text-slate-700 shadow-sm outline-none transition-colors',
           'hover:border-slate-300 focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/20',
           'disabled:cursor-not-allowed disabled:opacity-60',
           size === 'sm' ? 'h-9 px-2.5 text-xs' : 'h-10 px-3 text-sm',

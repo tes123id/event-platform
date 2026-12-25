@@ -131,6 +131,21 @@ export const updateCustomRoleRequestSchema = z.object({
 export type CreateCustomRoleRequest = z.infer<typeof createCustomRoleRequestSchema>;
 export type UpdateCustomRoleRequest = z.infer<typeof updateCustomRoleRequestSchema>;
 
+const safeLogoUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((value) => {
+    if (!value) return true;
+    if (value.startsWith('/uploads/')) return /^\/uploads\/[a-z0-9/_\-.]+\.(png|jpe?g|webp|gif|svg|ico)$/i.test(value);
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' || url.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }, 'URL logo tidak valid.');
+
 export const createOrganizationRequestSchema = z.object({
   name: z.string().trim().min(2).max(120),
   slug: z
@@ -142,7 +157,7 @@ export const createOrganizationRequestSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug hanya boleh huruf kecil, angka, dan tanda hubung.')
     .optional(),
   description: z.string().trim().max(2000).optional(),
-  logoUrl: z.string().trim().max(500).optional(),
+  logoUrl: safeLogoUrlSchema.optional(),
   contactEmail: z.string().trim().email().max(200).optional(),
 });
 
@@ -151,7 +166,7 @@ export type CreateOrganizationRequest = z.infer<typeof createOrganizationRequest
 export const updateOrganizationRequestSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   description: z.string().trim().max(2000).nullable().optional(),
-  logoUrl: z.string().trim().max(500).nullable().optional(),
+  logoUrl: safeLogoUrlSchema.nullable().optional(),
   contactEmail: z.string().trim().email().max(200).nullable().optional(),
 });
 

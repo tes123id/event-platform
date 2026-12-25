@@ -456,14 +456,97 @@ export async function getOrganizationDetail(
   };
 }
 
+async function countOwnedOrganizations(userId: string): Promise<number> {
+  const rows = await db
+    .select({ id: organizationMembers.organizationId })
+    .from(organizationMembers)
+    .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
+    .where(
+      and(
+        eq(organizationMembers.userId, userId),
+        eq(organizationMembers.roleKey, ROLE_KEYS.ORG_OWNER),
+        eq(organizationMembers.status, 'active'),
+        ne(organizations.status, 'archived'),
+      ),
+    );
+  return rows.length;
+}
+
+export async function getOrganizationCreationAccess(actor: AuthUser): Promise<{
+  canCreateOrganization: boolean;
+  maxOrganizations: number | null;
+  ownedOrganizations: number;
+  remainingOrganizations: number | null;
+  maxActiveEvents: number | null;
+}> {
+  const canCreate = actor.isSuperAdmin || actor.canCreateOrganization;
+  const ownedOrganizations = actor.isSuperAdmin ? 0 : await countOwnedOrganizations(actor.id);
+  const maxOrganizations = actor.isSuperAdmin ? null : (actor.maxOrganizations ?? null);
+  const remainingOrganizations =
+    !canCreate || actor.isSuperAdmin || maxOrganizations === null
+      ? null
+      : Math.max(0, maxOrganizations - ownedOrganizations);
+
+  return {
+    canCreateOrganization: canCreate,
+    maxOrganizations,
+    ownedOrganizations,
+    remainingOrganizations,
+    maxActiveEvents: actor.isSuperAdmin ? null : (actor.maxActiveEvents ?? null),
+  };
+}
+
 export async function createOrganization(
   actor: AuthUser,
   input: CreateOrganizationRequest,
   request?: Request,
 ): Promise<OrganizationSummary> {
+  if (!actor.isSuperAdmin) {
+    if (!actor.canCreateOrganization) {
+      throw new ForbiddenError('Akun Anda belum memiliki izin untuk membuat organisasi. Hubungi admin platform.', 'ORGANIZATION_CREATE_FORBIDDEN');
+    }
+
+    const max = actor.maxOrganizations ?? 1;
+    // Count inside a serializable check via transaction below; do a pre-check for friendly error.
+    const owned = await countOwnedOrganizations(actor.id);
+    if (owned >= max) {
+      throw new ConflictError(
+        'ORG_CREATION_LIMIT_REACHED',
+        max === 1
+          ? 'Anda sudah memiliki 1 organisasi. Batas pembuatan organisasi Anda sudah tercapai.'
+          : `Batas pembuatan organisasi tercapai (${owned}/${max}). Hubungi admin platform untuk menambah kuota.`,
+      );
+    }
+  }
+
   const slug = await findAvailableSlug(input.slug ?? input.name, Boolean(input.slug));
 
   const created = await db.transaction(async (tx) => {
+    // Lock owner row + re-check limit inside transaction to prevent race.
+    if (!actor.isSuperAdmin) {
+      const max = actor.maxOrganizations ?? 1;
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, actor.id)).for('update');
+      const ownedRows = await tx
+        .select({ id: organizationMembers.organizationId })
+        .from(organizationMembers)
+        .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
+        .where(
+          and(
+            eq(organizationMembers.userId, actor.id),
+            eq(organizationMembers.roleKey, ROLE_KEYS.ORG_OWNER),
+            eq(organizationMembers.status, 'active'),
+            ne(organizations.status, 'archived'),
+          ),
+        );
+      if (ownedRows.length >= max) {
+        throw new ConflictError(
+          'ORG_CREATION_LIMIT_REACHED',
+          max === 1
+            ? 'Anda sudah memiliki 1 organisasi. Batas pembuatan organisasi Anda sudah tercapai.'
+            : `Batas pembuatan organisasi tercapai (${ownedRows.length}/${max}). Hubungi admin platform untuk menambah kuota.`,
+        );
+      }
+    }
     const organizationRows = await tx
       .insert(organizations)
       .values({

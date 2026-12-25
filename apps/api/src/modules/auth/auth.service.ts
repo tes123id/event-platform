@@ -73,6 +73,8 @@ export function toAuthUser(
     status: user.status,
     isSuperAdmin: user.isSuperAdmin,
     canCreateOrganization: user.canCreateOrganization,
+    maxOrganizations: user.maxOrganizations ?? null,
+    maxActiveEvents: user.maxActiveEvents ?? null,
     twoFactorEnabled: user.twoFactorEnabledAt !== null,
     twoFactorEmailEnabled: user.twoFactorEmailEnabledAt !== null,
     rejectionReason: user.rejectionReason,
@@ -605,6 +607,8 @@ export async function getSessionUser(token: string | undefined): Promise<AuthUse
       status: users.status,
       isSuperAdmin: users.isSuperAdmin,
       canCreateOrganization: users.canCreateOrganization,
+      maxOrganizations: users.maxOrganizations,
+      maxActiveEvents: users.maxActiveEvents,
       twoFactorEnabled: users.twoFactorEnabledAt,
       twoFactorEmailEnabled: users.twoFactorEmailEnabledAt,
       rejectionReason: users.rejectionReason,
@@ -634,6 +638,8 @@ export async function getSessionUser(token: string | undefined): Promise<AuthUse
 
   return {
     ...rest,
+    maxOrganizations: user.maxOrganizations ?? null,
+    maxActiveEvents: user.maxActiveEvents ?? null,
     emailVerified: emailVerifiedAt !== null,
     phoneVerified: phoneVerifiedAt !== null,
     twoFactorEnabled: twoFactorEnabled !== null,

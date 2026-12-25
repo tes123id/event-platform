@@ -140,7 +140,7 @@ export function DashboardPage() {
           className="bg-white py-16"
           action={
             <Link
-              to="/app/organizations?create=1"
+              to="/app/organizations/new"
               className={buttonClasses({ className: 'w-fit' })}
             >
               <Plus className="size-4" aria-hidden="true" />

@@ -57,25 +57,41 @@ app.use(
 
 app.use('/health', healthRouter);
 
-app.use(
-  '/api',
-  sameOriginGuard,
-  rateLimit({
-    windowMs: 60_000,
-    limit: 300,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    handler: (_req, res) => {
-      res.status(429).json({
-        success: false,
-        error: {
-          code: 'RATE_LIMITED',
-          message: 'Terlalu banyak request. Silakan coba lagi.',
-        },
-      });
-    },
-  }),
-);
+const apiLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 300,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      success: false,
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Terlalu banyak request. Silakan coba lagi.',
+      },
+    });
+  },
+});
+
+const authApiLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 120,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      success: false,
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Terlalu banyak request auth. Silakan coba lagi.',
+      },
+    });
+  },
+});
+
+app.use('/api', sameOriginGuard);
+app.use('/api/v1/auth', authApiLimiter);
+app.use('/api', apiLimiter);
 
 app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');

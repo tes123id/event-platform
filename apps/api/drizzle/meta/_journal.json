@@ -99,6 +99,20 @@
       "when": 1796519969481,
       "tag": "0013_conscious_azazel",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796525000000,
+      "tag": "0014_org_event_creation_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796525000001,
+      "tag": "0015_quota_query_indexes",
+      "breakpoints": true
     }
   ]
 }

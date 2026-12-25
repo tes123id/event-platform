@@ -271,7 +271,7 @@ export function CertificateManager({ event }: CertificateManagerProps) {
                             type="button"
                             disabled={!settings.enabled || issueMutation.isPending}
                             onClick={() => setIssueTargets([candidate.registrationId])}
-                            className="text-xs font-semibold text-brand-600 hover:text-brand-700 disabled:opacity-50"
+                            className="inline-flex cursor-pointer items-center rounded-md border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             Terbitkan
                           </button>
@@ -281,7 +281,7 @@ export function CertificateManager({ event }: CertificateManagerProps) {
                             <Link
                               to={`/certificates/${candidate.certificate.code}`}
                               target="_blank"
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
                               <ExternalLink className="size-3.5" aria-hidden="true" />
                               Lihat
@@ -289,7 +289,7 @@ export function CertificateManager({ event }: CertificateManagerProps) {
                             <button
                               type="button"
                               onClick={() => void copyCertificate(candidate.certificate!.code)}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-700"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
                               <Copy className="size-3.5" aria-hidden="true" />
                               {copiedCode === candidate.certificate.code ? 'Tersalin' : 'Salin'}
@@ -298,7 +298,7 @@ export function CertificateManager({ event }: CertificateManagerProps) {
                               <button
                                 type="button"
                                 onClick={() => setRevokeTarget(candidate.certificate)}
-                                className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                                className="inline-flex cursor-pointer items-center rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                               >
                                 Cabut
                               </button>

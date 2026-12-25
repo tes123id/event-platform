@@ -288,7 +288,7 @@ export function AdminDashboardPage() {
                 Tinjau pengajuan, lalu approve/reject dengan alasan yang tercatat.
               </p>
               <Link
-                to="/admin/users?status=pending"
+                to="/admin/users/moderation"
                 className={buttonClasses({ size: 'sm', className: 'mt-3' })}
               >
                 Buka antrean

@@ -42,7 +42,7 @@ export function WorkspaceSettingsPage() {
           </p>
           <Link
             to="/app/profile"
-            className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700"
+            className="mt-4 inline-flex cursor-pointer items-center gap-1 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Buka profil dan keamanan
             <ChevronRight className="size-4" aria-hidden="true" />

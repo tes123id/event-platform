@@ -3,6 +3,7 @@ import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS } from '@event-platform/shared';
 import ExcelJS from 'exceljs';
 import { parse as parseCsv } from 'csv-parse/sync';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import path from 'node:path';
 import type { Request } from 'express';
 import { db } from '../../db/client';
 import {
@@ -45,10 +46,30 @@ function normalizePhone(value: string | undefined): string | null {
   return normalized.length > 0 ? normalized : null;
 }
 
+function isXlsxBuffer(buffer: Buffer): boolean {
+  // XLSX is a ZIP container (PK..)
+  return buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+}
+
+function isProbablyCsv(buffer: Buffer): boolean {
+  // Reject obvious binary files for CSV.
+  const sample = buffer.subarray(0, Math.min(buffer.length, 512));
+  let control = 0;
+  for (const b of sample) {
+    if (b === 0) return false;
+    if (b < 7 || (b > 13 && b < 32)) control++;
+  }
+  return control / Math.max(1, sample.length) < 0.1;
+}
+
 async function parseImportFile(buffer: Buffer, filename: string): Promise<ParsedFile> {
-  const extension = filename.toLowerCase().split('.').pop();
+  const safeName = path.basename(filename);
+  const extension = safeName.toLowerCase().split('.').pop();
 
   if (extension === 'csv') {
+    if (!isProbablyCsv(buffer)) {
+      throw new AppError(422, 'INVALID_FILE_TYPE', 'File CSV tidak valid.');
+    }
     const records = parseCsv(buffer.toString('utf8'), {
       columns: true,
       skip_empty_lines: true,
@@ -71,6 +92,9 @@ async function parseImportFile(buffer: Buffer, filename: string): Promise<Parsed
   if (extension === 'xlsx') {
     if (buffer.length > MAX_IMPORT_BYTES) {
       throw new AppError(422, 'FILE_TOO_LARGE', 'Ukuran file melebihi batas 5 MB.');
+    }
+    if (!isXlsxBuffer(buffer)) {
+      throw new AppError(422, 'INVALID_FILE_TYPE', 'File XLSX tidak valid.');
     }
 
     const workbook = new ExcelJS.Workbook();

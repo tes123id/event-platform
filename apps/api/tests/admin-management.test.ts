@@ -148,6 +148,26 @@ describe('admin organization and event monitoring', () => {
     ]);
   });
 
+  it('enforces organization creation quota limit', async () => {
+    const limited = await adminAgent
+      .post(`/api/v1/admin/users/${ownerId}/organization-permission`)
+      .send({ canCreateOrganization: true, maxOrganizations: 1, maxActiveEvents: 5 });
+    expect(limited.status).toBe(200);
+
+    const blocked = await ownerAgent.post('/api/v1/organizations').send({
+      name: `Over Quota Org ${suffix}`,
+    });
+    // user already owns 1 org from beforeAll
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe('ORG_CREATION_LIMIT_REACHED');
+
+    // restore for later tests
+    const restored = await adminAgent
+      .post(`/api/v1/admin/users/${ownerId}/organization-permission`)
+      .send({ canCreateOrganization: true, maxOrganizations: 5, maxActiveEvents: 10 });
+    expect(restored.status).toBe(200);
+  });
+
   it('grants and revokes organization creation permission', async () => {
     const revoked = await adminAgent
       .post(`/api/v1/admin/users/${ownerId}/organization-permission`)
@@ -163,9 +183,11 @@ describe('admin organization and event monitoring', () => {
 
     const granted = await adminAgent
       .post(`/api/v1/admin/users/${ownerId}/organization-permission`)
-      .send({ canCreateOrganization: true });
+      .send({ canCreateOrganization: true, maxOrganizations: 2, maxActiveEvents: 5 });
     expect(granted.status).toBe(200);
     expect(granted.body.data.user.canCreateOrganization).toBe(true);
+    expect(granted.body.data.user.maxOrganizations).toBe(2);
+    expect(granted.body.data.user.maxActiveEvents).toBe(5);
 
     const allowed = await ownerAgent.post('/api/v1/organizations').send({
       name: `Allowed Org ${suffix}`,

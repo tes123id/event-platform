@@ -225,7 +225,7 @@ penyelenggara.
   Menu              Fitur
   ----------------- -----------------------------------
   Dashboard         Statistik platform
-  Users             Manajemen dan moderasi pengguna
+  Users             Moderasi pengguna (antrean) dan list pengguna
   Organizations     Monitoring organisasi
   Events            Monitoring event seluruh platform
   Reports           Statistik platform

@@ -7,13 +7,15 @@ import {
   ScrollText,
   Settings,
   UserCheck,
+  Users,
 } from 'lucide-react';
 import { Outlet } from 'react-router-dom';
 import { AppShell, type NavItem } from './AppShell';
 
 const navItems: NavItem[] = [
   { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, end: true },
-  { label: 'Moderasi Pengguna', to: '/admin/users?status=pending', icon: UserCheck },
+  { label: 'Moderasi Pengguna', to: '/admin/users/moderation', icon: UserCheck },
+  { label: 'List Pengguna', to: '/admin/users', icon: Users, end: true },
   { label: 'Organisasi', to: '/admin/organizations', icon: Building2 },
   { label: 'Event', to: '/admin/events', icon: CalendarDays },
   { label: 'Laporan', to: '/admin/reports', icon: BarChart3 },

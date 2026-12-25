@@ -27,7 +27,7 @@ export function buttonClasses(options?: {
   className?: string;
 }) {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors',
+    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-medium transition-colors',
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
     'disabled:cursor-not-allowed disabled:opacity-50',
     variantClasses[options?.variant ?? 'primary'],

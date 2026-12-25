@@ -252,6 +252,7 @@ export function DashboardLayout() {
   } else {
     navItems = [
       { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
+      { label: 'Organisasi', to: '/app/organizations', icon: Building2 },
       ...(activeOrganization
         ? [
             {

@@ -3,12 +3,21 @@ import type { EventCategory, OrganizationSummary } from '@event-platform/shared'
 import { PERMISSION_KEYS } from '@event-platform/shared';
 import { Building2, LoaderCircle } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Badge } from '../../../components/ui/Badge';
 import { buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { apiFetch } from '../../../lib/api';
 import { EventForm } from '../components/EventForm';
+
+type CreationAccess = {
+  canCreateOrganization: boolean;
+  maxOrganizations: number | null;
+  ownedOrganizations: number;
+  remainingOrganizations: number | null;
+  maxActiveEvents: number | null;
+};
 
 export function EventCreatePage() {
   const [searchParams] = useSearchParams();
@@ -27,6 +36,14 @@ export function EventCreatePage() {
     queryFn: async () => {
       const response = await apiFetch<{ items: EventCategory[] }>('/public/categories');
       return response.data.items;
+    },
+  });
+
+  const creationAccessQuery = useQuery({
+    queryKey: ['organizations', 'creation-access'],
+    queryFn: async () => {
+      const response = await apiFetch<{ creationAccess: CreationAccess }>('/organizations/creation-access');
+      return response.data.creationAccess;
     },
   });
 
@@ -75,6 +92,13 @@ export function EventCreatePage() {
         eyebrow="Event"
         title="Buat Event"
         description="Ikuti tiga langkah: informasi, jadwal dan lokasi, lalu registrasi. Event akan dibuat sebagai draft."
+        actions={
+          creationAccessQuery.data ? (
+            <Badge variant="neutral">
+              Kuota event aktif: {creationAccessQuery.data.maxActiveEvents === null ? 'Unlimited' : `maks ${creationAccessQuery.data.maxActiveEvents}`}
+            </Badge>
+          ) : undefined
+        }
       />
       <EventForm
         mode="create"

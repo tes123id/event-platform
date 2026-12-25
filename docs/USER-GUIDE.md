@@ -161,8 +161,8 @@ Sidebar berubah mengikuti konteks:
 - Lupa password: gunakan tautan **Lupa password?** di halaman login.
 - Tautan reset berlaku 60 menit dan mencabut semua sesi lama.
 - Ubah password: buka **Profil dan keamanan → Ubah Password**, masukkan password saat ini dan password baru. Sesi di perangkat lain akan dicabut otomatis.
-- Super Admin dapat membuka moderasi pengguna dari menu akun.
-- Super Admin dapat memberi atau mencabut izin **Buat organisasi** melalui halaman **Moderasi Pengguna**.
+- Super Admin dapat membuka **Moderasi Pengguna** (antrean akun pending) dan **List Pengguna** (seluruh akun) dari menu Admin Platform.
+- Super Admin dapat memberi atau mencabut izin **Buat organisasi** melalui halaman **List Pengguna**.
 - Owner/manager dapat membuka **Organisasi → Peserta** untuk mencari dan menggabungkan peserta duplikat. Registrasi peserta sumber dipindahkan ke peserta tujuan; merge ditolak jika ada registrasi pada event yang sama.
 - Logout tersedia di menu akun dan tab **Ubah Password**; keduanya meminta konfirmasi sebelum sesi dicabut. Sidebar tidak memiliki tombol logout.
 - Gunakan ikon matahari/bulan di topbar untuk beralih mode terang/gelap. Preferensi disimpan di browser.

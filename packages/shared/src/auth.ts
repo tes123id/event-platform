@@ -8,6 +8,8 @@ export const authUserSchema = z.object({
   status: z.enum(USER_STATUSES),
   isSuperAdmin: z.boolean(),
   canCreateOrganization: z.boolean(),
+  maxOrganizations: z.number().int().min(1).nullable(),
+  maxActiveEvents: z.number().int().min(1).nullable(),
   phone: z.string().nullable(),
   emailVerified: z.boolean(),
   phoneVerified: z.boolean(),

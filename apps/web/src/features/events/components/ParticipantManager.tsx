@@ -538,7 +538,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                           <button
                             type="button"
                             onClick={() => setSelectedRegistrationId(registration.id)}
-                            className="text-xs font-semibold text-brand-600 hover:text-brand-700"
+                            className="inline-flex cursor-pointer items-center rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                           >
                             Detail
                           </button>
@@ -548,7 +548,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                                 type="button"
                                 disabled={busy || !writable}
                                 onClick={() => approveMutation.mutate(registration.id)}
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:text-emerald-700 disabled:opacity-50"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
                                 Approve
@@ -557,7 +557,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                                 type="button"
                                 disabled={busy || !writable}
                                 onClick={() => setReasonAction({ registration, action: 'reject' })}
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-50"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 <XCircle className="size-3.5" aria-hidden="true" />
                                 Reject
@@ -569,7 +569,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                               type="button"
                               disabled={busy || !writable}
                               onClick={() => setReasonAction({ registration, action: 'cancel' })}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-700 disabled:opacity-50"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <Ban className="size-3.5" aria-hidden="true" />
                               Cancel
@@ -580,7 +580,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
                               type="button"
                               disabled={busy || !writable}
                               onClick={() => setReissueTarget(registration)}
-                              className="text-xs font-semibold text-amber-600 hover:text-amber-700 disabled:opacity-50"
+                              className="inline-flex cursor-pointer items-center rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               Reissue QR
                             </button>

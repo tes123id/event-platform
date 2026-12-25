@@ -19,8 +19,8 @@ export class NotFoundError extends AppError {
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message = 'Anda tidak memiliki akses ke resource ini.') {
-    super(403, 'FORBIDDEN', message);
+  constructor(message = 'Anda tidak memiliki akses ke resource ini.', code = 'FORBIDDEN') {
+    super(403, code, message);
   }
 }
 

@@ -23,8 +23,10 @@ import {
   eventStaff,
   eventStaffSessions,
   events,
+  organizationMembers,
   organizations,
   registrations,
+  users,
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
 import {
@@ -408,6 +410,27 @@ export async function listOrganizationEvents(
   };
 }
 
+const ACTIVE_EVENT_STATUSES: EventStatus[] = ['draft', 'published', 'ongoing'];
+
+async function countActiveEventsForOwner(ownerUserId: string): Promise<number> {
+  // Count active events across organizations owned by this user.
+  const rows = await db
+    .select({ count: count() })
+    .from(events)
+    .innerJoin(organizations, eq(organizations.id, events.organizationId))
+    .innerJoin(
+      organizationMembers,
+      and(
+        eq(organizationMembers.organizationId, organizations.id),
+        eq(organizationMembers.userId, ownerUserId),
+        eq(organizationMembers.roleKey, 'org_owner'),
+        eq(organizationMembers.status, 'active'),
+      ),
+    )
+    .where(inArray(events.status, ACTIVE_EVENT_STATUSES));
+  return Number(rows[0]?.count ?? 0);
+}
+
 export async function createEvent(
   actor: AuthUser,
   access: OrganizationAccess,
@@ -431,6 +454,54 @@ export async function createEvent(
   const eventCode = await findAvailableEventCode(slug);
 
   const created = await db.transaction(async (tx) => {
+    // Enforce active-event quota atomically (lock owner row) to prevent race.
+    const ownerRows = await tx
+      .select({
+        userId: users.id,
+        isSuperAdmin: users.isSuperAdmin,
+        canCreateOrganization: users.canCreateOrganization,
+        maxActiveEvents: users.maxActiveEvents,
+      })
+      .from(organizationMembers)
+      .innerJoin(users, eq(users.id, organizationMembers.userId))
+      .where(
+        and(
+          eq(organizationMembers.organizationId, access.organization.id),
+          eq(organizationMembers.roleKey, 'org_owner'),
+          eq(organizationMembers.status, 'active'),
+        ),
+      )
+      .limit(1)
+      .for('update');
+    const owner = ownerRows[0];
+    if (owner && !owner.isSuperAdmin && owner.canCreateOrganization) {
+      const limit = owner.maxActiveEvents; // null = unlimited
+      if (limit !== null) {
+        const effectiveLimit = Math.max(1, limit);
+        const activeRows = await tx
+          .select({ count: count() })
+          .from(events)
+          .innerJoin(organizations, eq(organizations.id, events.organizationId))
+          .innerJoin(
+            organizationMembers,
+            and(
+              eq(organizationMembers.organizationId, organizations.id),
+              eq(organizationMembers.userId, owner.userId),
+              eq(organizationMembers.roleKey, 'org_owner'),
+              eq(organizationMembers.status, 'active'),
+            ),
+          )
+          .where(inArray(events.status, ACTIVE_EVENT_STATUSES));
+        const activeCount = Number(activeRows[0]?.count ?? 0);
+        if (activeCount >= effectiveLimit) {
+          throw new ConflictError(
+            'ACTIVE_EVENT_LIMIT_REACHED',
+            `Batas event aktif tercapai (${activeCount}/${effectiveLimit}). Arsipkan/selesaikan event lain atau minta admin menambah kuota.`,
+          );
+        }
+      }
+    }
+
     const rows = await tx
       .insert(events)
       .values({

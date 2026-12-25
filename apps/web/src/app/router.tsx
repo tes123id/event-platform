@@ -1,49 +1,64 @@
+import { Suspense, lazy } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
-import { AdminDashboardPage } from '../features/admin/pages/AdminDashboardPage';
-import { AdminAuditLogsPage } from '../features/admin/pages/AdminAuditLogsPage';
-import { AdminExportsPage } from '../features/admin/pages/AdminExportsPage';
-import { AdminEventsPage } from '../features/admin/pages/AdminEventsPage';
-import { AdminOrganizationsPage } from '../features/admin/pages/AdminOrganizationsPage';
-import { AdminReportsPage } from '../features/admin/pages/AdminReportsPage';
-import { AdminSettingsPage } from '../features/admin/pages/AdminSettingsPage';
-import { AdminUsersPage } from '../features/admin/pages/AdminUsersPage';
 import { RequireAuth, RequireSuperAdmin } from '../features/auth/RequireAuth';
-import { PublicCertificatePage } from '../features/certificates/pages/PublicCertificatePage';
-import { AccountStatusPage } from '../features/auth/pages/AccountStatusPage';
-import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
-import { LoginPage } from '../features/auth/pages/LoginPage';
-import { ProfilePage } from '../features/auth/pages/ProfilePage';
-import { RegisterPage } from '../features/auth/pages/RegisterPage';
-import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage';
-import { CheckinPage } from '../features/dashboard/pages/CheckinPage';
-import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
-import { WorkspaceSettingsPage } from '../features/dashboard/pages/WorkspaceSettingsPage';
-import { EventCreatePage } from '../features/events/pages/EventCreatePage';
-import { EventDetailPage } from '../features/events/pages/EventDetailPage';
-import { EventEditPage } from '../features/events/pages/EventEditPage';
-import { EventsPage } from '../features/events/pages/EventsPage';
 import { NotFoundPage } from '../features/misc/NotFoundPage';
-import { InvitationAcceptPage } from '../features/organizations/pages/InvitationAcceptPage';
-import { OrganizationDetailPage } from '../features/organizations/pages/OrganizationDetailPage';
-import { OrganizationsPage } from '../features/organizations/pages/OrganizationsPage';
-import { HomePage } from '../features/public/pages/HomePage';
-import { LegalPage } from '../features/public/pages/LegalPage';
-import { PublicEventDetailPage } from '../features/public/pages/PublicEventDetailPage';
-import { PublicEventsPage } from '../features/public/pages/PublicEventsPage';
-import { PublicRegistrationPage } from '../features/public/pages/PublicRegistrationPage';
-import { RegistrationStatusPage } from '../features/public/pages/RegistrationStatusPage';
-import { RegistrationSuccessPage } from '../features/public/pages/RegistrationSuccessPage';
-import { TicketPage } from '../features/public/pages/TicketPage';
-import { WorkspaceReportsPage } from '../features/reports/pages/WorkspaceReportsPage';
+import { RouteErrorPage } from '../features/misc/RouteErrorPage';
 import { AdminLayout } from './layouts/AdminLayout';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { PublicLayout } from './layouts/PublicLayout';
+
+function PageFallback() {
+  return <div className="p-6 text-sm text-slate-500">Memuat halaman...</div>;
+}
+
+function L(loader: () => Promise<any>, name: string) {
+  const C = lazy(() => loader().then((m) => ({ default: m[name] })));
+  return function LazyRoute(props: any) {
+    return <Suspense fallback={<PageFallback />}><C {...props} /></Suspense>;
+  };
+}
+
+const HomePage = L(() => import('../features/public/pages/HomePage'), 'HomePage');
+const PublicEventsPage = L(() => import('../features/public/pages/PublicEventsPage'), 'PublicEventsPage');
+const PublicEventDetailPage = L(() => import('../features/public/pages/PublicEventDetailPage'), 'PublicEventDetailPage');
+const PublicRegistrationPage = L(() => import('../features/public/pages/PublicRegistrationPage'), 'PublicRegistrationPage');
+const RegistrationSuccessPage = L(() => import('../features/public/pages/RegistrationSuccessPage'), 'RegistrationSuccessPage');
+const RegistrationStatusPage = L(() => import('../features/public/pages/RegistrationStatusPage'), 'RegistrationStatusPage');
+const TicketPage = L(() => import('../features/public/pages/TicketPage'), 'TicketPage');
+const PublicCertificatePage = L(() => import('../features/certificates/pages/PublicCertificatePage'), 'PublicCertificatePage');
+const LegalPage = L(() => import('../features/public/pages/LegalPage'), 'LegalPage');
+const LoginPage = L(() => import('../features/auth/pages/LoginPage'), 'LoginPage');
+const RegisterPage = L(() => import('../features/auth/pages/RegisterPage'), 'RegisterPage');
+const ForgotPasswordPage = L(() => import('../features/auth/pages/ForgotPasswordPage'), 'ForgotPasswordPage');
+const ResetPasswordPage = L(() => import('../features/auth/pages/ResetPasswordPage'), 'ResetPasswordPage');
+const AccountStatusPage = L(() => import('../features/auth/pages/AccountStatusPage'), 'AccountStatusPage');
+const InvitationAcceptPage = L(() => import('../features/organizations/pages/InvitationAcceptPage'), 'InvitationAcceptPage');
+const DashboardPage = L(() => import('../features/dashboard/pages/DashboardPage'), 'DashboardPage');
+const OrganizationsPage = L(() => import('../features/organizations/pages/OrganizationsPage'), 'OrganizationsPage');
+const OrganizationCreatePage = L(() => import('../features/organizations/pages/OrganizationCreatePage'), 'OrganizationCreatePage');
+const OrganizationDetailPage = L(() => import('../features/organizations/pages/OrganizationDetailPage'), 'OrganizationDetailPage');
+const EventsPage = L(() => import('../features/events/pages/EventsPage'), 'EventsPage');
+const EventCreatePage = L(() => import('../features/events/pages/EventCreatePage'), 'EventCreatePage');
+const EventDetailPage = L(() => import('../features/events/pages/EventDetailPage'), 'EventDetailPage');
+const EventEditPage = L(() => import('../features/events/pages/EventEditPage'), 'EventEditPage');
+const CheckinPage = L(() => import('../features/dashboard/pages/CheckinPage'), 'CheckinPage');
+const WorkspaceReportsPage = L(() => import('../features/reports/pages/WorkspaceReportsPage'), 'WorkspaceReportsPage');
+const WorkspaceSettingsPage = L(() => import('../features/dashboard/pages/WorkspaceSettingsPage'), 'WorkspaceSettingsPage');
+const ProfilePage = L(() => import('../features/auth/pages/ProfilePage'), 'ProfilePage');
+const AdminDashboardPage = L(() => import('../features/admin/pages/AdminDashboardPage'), 'AdminDashboardPage');
+const AdminAuditLogsPage = L(() => import('../features/admin/pages/AdminAuditLogsPage'), 'AdminAuditLogsPage');
+const AdminExportsPage = L(() => import('../features/admin/pages/AdminExportsPage'), 'AdminExportsPage');
+const AdminEventsPage = L(() => import('../features/admin/pages/AdminEventsPage'), 'AdminEventsPage');
+const AdminOrganizationsPage = L(() => import('../features/admin/pages/AdminOrganizationsPage'), 'AdminOrganizationsPage');
+const AdminReportsPage = L(() => import('../features/admin/pages/AdminReportsPage'), 'AdminReportsPage');
+const AdminSettingsPage = L(() => import('../features/admin/pages/AdminSettingsPage'), 'AdminSettingsPage');
+const AdminUsersPage = L(() => import('../features/admin/pages/AdminUsersPage'), 'AdminUsersPage');
 
 const router = createBrowserRouter([
   {
     path: '/',
     element: <PublicLayout />,
-    errorElement: <NotFoundPage />,
+    errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <HomePage /> },
       { path: 'events', element: <PublicEventsPage /> },
@@ -70,10 +85,12 @@ const router = createBrowserRouter([
         <DashboardLayout />
       </RequireAuth>
     ),
-    errorElement: <NotFoundPage />,
+    errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'organizations', element: <OrganizationsPage /> },
+      { path: 'organizations/create', element: <OrganizationCreatePage /> },
+      { path: 'organizations/new', element: <OrganizationCreatePage /> },
       { path: 'organizations/:orgId', element: <OrganizationDetailPage /> },
       { path: 'events', element: <EventsPage /> },
       { path: 'events/new', element: <EventCreatePage /> },
@@ -92,10 +109,11 @@ const router = createBrowserRouter([
         <AdminLayout />
       </RequireSuperAdmin>
     ),
-    errorElement: <NotFoundPage />,
+    errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <AdminDashboardPage /> },
-      { path: 'users', element: <AdminUsersPage /> },
+      { path: 'users/moderation', element: <AdminUsersPage mode="moderation" /> },
+      { path: 'users', element: <AdminUsersPage mode="list" /> },
       { path: 'organizations', element: <AdminOrganizationsPage /> },
       { path: 'events', element: <AdminEventsPage /> },
       { path: 'reports', element: <AdminReportsPage /> },

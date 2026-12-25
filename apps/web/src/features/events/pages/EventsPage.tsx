@@ -245,7 +245,7 @@ export function EventsPage() {
                 </div>
                 <Link
                   to={`/app/events/${event.id}`}
-                  className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
+                  className="mt-5 inline-flex cursor-pointer items-center gap-1 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Buka event
                   <ChevronRight className="size-3.5" aria-hidden="true" />

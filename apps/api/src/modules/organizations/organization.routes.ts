@@ -23,6 +23,7 @@ import {
 } from '../../middlewares/organization';
 import {
   createOrganization,
+  getOrganizationCreationAccess,
   getOrganizationDetail,
   inviteOrganizationMember,
   listOrganizationInvitations,
@@ -63,6 +64,19 @@ organizationRouter.get(
       success: true,
       data: {
         items: await listUserOrganizations(req.user!.id),
+        creationAccess: await getOrganizationCreationAccess(req.user!),
+      },
+    });
+  }),
+);
+
+organizationRouter.get(
+  '/creation-access',
+  asyncHandler(async (req, res) => {
+    res.json({
+      success: true,
+      data: {
+        creationAccess: await getOrganizationCreationAccess(req.user!),
       },
     });
   }),
@@ -71,14 +85,6 @@ organizationRouter.get(
 organizationRouter.post(
   '/',
   asyncHandler(async (req, res) => {
-    if (!req.user!.isSuperAdmin && !req.user!.canCreateOrganization) {
-      throw new AppError(
-        403,
-        'ORGANIZATION_CREATE_FORBIDDEN',
-        'Akun Anda belum memiliki izin untuk membuat organisasi. Hubungi admin platform.',
-      );
-    }
-
     const input = createOrganizationRequestSchema.parse(req.body);
     const organization = await createOrganization(req.user!, input, req);
 

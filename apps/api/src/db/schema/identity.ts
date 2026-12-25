@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -30,6 +31,8 @@ export const users = pgTable(
     status: userStatusEnum('status').notNull().default('pending'),
     isSuperAdmin: boolean('is_super_admin').notNull().default(false),
     canCreateOrganization: boolean('can_create_organization').notNull().default(false),
+    maxOrganizations: integer('max_organizations'),
+    maxActiveEvents: integer('max_active_events'),
     twoFactorSecret: text('two_factor_secret'),
     twoFactorEnabledAt: timestamp('two_factor_enabled_at', { withTimezone: true }),
     twoFactorEmailEnabledAt: timestamp('two_factor_email_enabled_at', { withTimezone: true }),

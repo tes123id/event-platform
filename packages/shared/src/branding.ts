@@ -13,11 +13,13 @@ export function isBrandingAssetValue(value: string): boolean {
   }
 
   if (value.startsWith('data:')) {
+    // Only allow safe raster/svg+xml icon-like data URLs.
     return BRANDING_DATA_URL_PATTERN.test(value);
   }
 
   if (value.startsWith('/')) {
-    return true;
+    // Only allow local uploaded assets served by this app.
+    return /^\/uploads\/[a-z0-9/_-]+\.(png|jpe?g|webp|gif|svg|ico)$/i.test(value);
   }
 
   try {
