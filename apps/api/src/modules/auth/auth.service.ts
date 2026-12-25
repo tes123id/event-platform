@@ -1299,6 +1299,23 @@ export async function resetPassword(input: ResetPasswordRequest, request: Reques
   });
 }
 
+export async function verifyCurrentPassword(actor: AuthUser, password: string): Promise<void> {
+  const rows = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(eq(users.id, actor.id))
+    .limit(1);
+  const user = rows[0];
+
+  if (!user) {
+    throw new UnauthorizedError();
+  }
+
+  if (!(await verifyPassword(user.passwordHash, password))) {
+    throw new AppError(400, 'INVALID_CURRENT_PASSWORD', 'Password saat ini tidak valid.');
+  }
+}
+
 export async function changePassword(
   actor: AuthUser,
   input: ChangePasswordRequest,

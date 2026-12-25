@@ -14,9 +14,6 @@ class _ProfileApi extends ApiClient {
 
   @override
   Future<AuthUser?> me() async => user;
-
-  @override
-  Future<List<PasskeyInfo>> fetchPasskeys() async => const [];
 }
 
 void main() {
@@ -59,7 +56,8 @@ void main() {
         home: ProfileScreen(api: _ProfileApi(user), user: user),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Detail Profil'), findsOneWidget);
     expect(find.text('Setting PassKey'), findsOneWidget);
@@ -68,7 +66,7 @@ void main() {
     expect(find.text('operator@example.com'), findsOneWidget);
 
     await tester.drag(find.byType(ListView), const Offset(0, -2500));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.textContaining('Versi'), findsOneWidget);
   });
 }

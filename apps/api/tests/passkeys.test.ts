@@ -104,6 +104,18 @@ describe('passkeys', () => {
     expect(verify.status).toBe(400);
   });
 
+  it('verifies current password for local PassKey activation', async () => {
+    const wrong = await agent
+      .post('/api/v1/auth/verify-password')
+      .send({ password: 'password-salah' });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.error.code).toBe('INVALID_CURRENT_PASSWORD');
+
+    const valid = await agent.post('/api/v1/auth/verify-password').send({ password });
+    expect(valid.status).toBe(200);
+    expect(valid.body.data.valid).toBe(true);
+  });
+
   it('returns 404 when deleting an unknown passkey', async () => {
     const response = await agent.delete(
       '/api/v1/auth/passkeys/00000000-0000-0000-0000-000000000000',

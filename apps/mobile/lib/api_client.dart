@@ -4,8 +4,6 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
-import 'package:passkeys/authenticator.dart';
-import 'package:passkeys/types.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
@@ -203,42 +201,13 @@ class ApiClient {
     return user;
   }
 
-  Future<AuthUser> loginWithPasskey({String? email}) async {
-    final optionsResponse = await _send(
+  Future<void> verifyPassword(String password) async {
+    final response = await _send(
       'POST',
-      '/auth/passkeys/login/options',
-      body: {
-        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
-      },
+      '/auth/verify-password',
+      body: {'password': password},
     );
-    final optionsPayload = _decode(optionsResponse);
-    final optionsData = optionsPayload['data'] as Map<String, dynamic>;
-    final challengeId = optionsData['challengeId'] as String;
-
-    final authenticator = PasskeyAuthenticator();
-    final credential = await authenticator.authenticate(
-      AuthenticateRequestType.fromJsonString(
-        jsonEncode(optionsData['options']),
-      ),
-    );
-
-    final verifyResponse = await _send(
-      'POST',
-      '/auth/passkeys/login/verify',
-      body: {
-        'challengeId': challengeId,
-        'response': jsonDecode(credential.toJsonString()),
-      },
-    );
-    _captureCookie(verifyResponse);
-    final verifyPayload = _decode(verifyResponse);
-    final user = AuthUser.fromJson(
-      (verifyPayload['data'] as Map<String, dynamic>)['user']
-          as Map<String, dynamic>,
-    );
-    await _persistCookie();
-    await saveCachedUser(user);
-    return user;
+    _decode(response);
   }
 
   Future<void> changePassword({
@@ -250,50 +219,6 @@ class ApiClient {
       '/auth/change-password',
       body: {'currentPassword': currentPassword, 'newPassword': newPassword},
     );
-    _decode(response);
-  }
-
-  Future<List<PasskeyInfo>> fetchPasskeys() async {
-    final response = await _send('GET', '/auth/passkeys');
-    final payload = _decode(response);
-    final data = payload['data'] as Map<String, dynamic>;
-    final items = data['items'] as List<dynamic>? ?? [];
-    return items
-        .map((item) => PasskeyInfo.fromJson(item as Map<String, dynamic>))
-        .toList();
-  }
-
-  Future<PasskeyInfo> registerPasskey({String? name}) async {
-    final optionsResponse = await _send(
-      'POST',
-      '/auth/passkeys/register/options',
-      body: const {},
-    );
-    final optionsPayload = _decode(optionsResponse);
-    final optionsData = optionsPayload['data'] as Map<String, dynamic>;
-    final challengeId = optionsData['challengeId'] as String;
-
-    final authenticator = PasskeyAuthenticator();
-    final credential = await authenticator.register(
-      RegisterRequestType.fromJsonString(jsonEncode(optionsData['options'])),
-    );
-
-    final verifyResponse = await _send(
-      'POST',
-      '/auth/passkeys/register/verify',
-      body: {
-        'challengeId': challengeId,
-        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
-        'response': jsonDecode(credential.toJsonString()),
-      },
-    );
-    final verifyPayload = _decode(verifyResponse);
-    final data = verifyPayload['data'] as Map<String, dynamic>;
-    return PasskeyInfo.fromJson(data['passkey'] as Map<String, dynamic>);
-  }
-
-  Future<void> deletePasskey(String passkeyId) async {
-    final response = await _send('DELETE', '/auth/passkeys/$passkeyId');
     _decode(response);
   }
 

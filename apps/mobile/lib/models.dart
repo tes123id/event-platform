@@ -54,40 +54,6 @@ class AuthUser {
   bool get isApproved => status == 'approved' || isSuperAdmin;
 }
 
-class PasskeyInfo {
-  const PasskeyInfo({
-    required this.id,
-    required this.name,
-    this.deviceType,
-    this.backedUp = false,
-    this.transports = const [],
-    required this.createdAt,
-    this.lastUsedAt,
-  });
-
-  final String id;
-  final String name;
-  final String? deviceType;
-  final bool backedUp;
-  final List<String> transports;
-  final String createdAt;
-  final String? lastUsedAt;
-
-  factory PasskeyInfo.fromJson(Map<String, dynamic> json) {
-    return PasskeyInfo(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      deviceType: json['deviceType'] as String?,
-      backedUp: json['backedUp'] as bool? ?? false,
-      transports: (json['transports'] as List<dynamic>? ?? [])
-          .whereType<String>()
-          .toList(),
-      createdAt: json['createdAt'] as String,
-      lastUsedAt: json['lastUsedAt'] as String?,
-    );
-  }
-}
-
 class OperatorSession {
   const OperatorSession({
     required this.id,

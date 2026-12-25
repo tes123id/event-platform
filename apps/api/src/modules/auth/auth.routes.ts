@@ -17,6 +17,7 @@ import {
   updatePhoneRequestSchema,
   updateProfileRequestSchema,
   verificationCodeSchema,
+  verifyPasswordRequestSchema,
 } from '@event-platform/shared';
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
@@ -57,6 +58,7 @@ import {
   startTwoFactorSetup,
   updatePhone,
   updateProfile,
+  verifyCurrentPassword,
   verifyEmailVerification,
   verifyPhoneVerification,
   verifyTwoFactorLogin,
@@ -258,6 +260,17 @@ authRouter.post(
     const input = twoFactorLoginEmailRequestSchema.parse(req.body);
     const result = await sendTwoFactorLoginEmail(input.challengeToken, req);
     res.json({ success: true, data: result });
+  }),
+);
+
+authRouter.post(
+  '/verify-password',
+  requireAuth,
+  changePasswordLimiter,
+  asyncHandler(async (req, res) => {
+    const input = verifyPasswordRequestSchema.parse(req.body);
+    await verifyCurrentPassword(req.user!, input.password);
+    res.json({ success: true, data: { valid: true } });
   }),
 );
 

@@ -28,7 +28,9 @@
 		<true/>
 		<key>NSCameraUsageDescription</key>
 		<string>Kamera digunakan untuk memindai QR tiket peserta saat check-in.</string>
-		<key>NSAppTransportSecurity</key>
+		<key>NSFaceIDUsageDescription</key>
+	<string>Gunakan Face ID untuk verifikasi PassKey.</string>
+	<key>NSAppTransportSecurity</key>
 		<dict>
 			<key>NSAllowsLocalNetworking</key>
 			<true/>

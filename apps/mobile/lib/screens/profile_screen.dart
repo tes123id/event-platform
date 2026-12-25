@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
 import '../app_version.dart';
+import '../local_passkey.dart';
 import '../models.dart';
-import '../passkey_errors.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.api, required this.user});
@@ -20,6 +20,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const _slate = Color(0xFF64748B);
 
   late AuthUser _user;
+  String _versionLabel = '';
 
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
@@ -27,25 +28,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _savingPassword = false;
   String? _passwordError;
 
-  List<PasskeyInfo> _passkeys = [];
-  bool _loadingPasskeys = true;
+  LocalPasskeyRecord? _localPasskey;
+  bool _loadingPasskey = true;
   bool _passkeyBusy = false;
   String? _passkeyError;
-  String _versionLabel = '';
 
   @override
   void initState() {
     super.initState();
     _user = widget.user;
     _refreshUser();
-    _loadPasskeys();
     _loadVersion();
-  }
-
-  Future<void> _loadVersion() async {
-    final label = await loadAppVersionLabel();
-    if (!mounted) return;
-    setState(() => _versionLabel = label);
+    _loadLocalPasskey();
   }
 
   @override
@@ -54,6 +48,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadVersion() async {
+    final label = await loadAppVersionLabel();
+    if (!mounted) return;
+    setState(() => _versionLabel = label);
   }
 
   Future<void> _refreshUser() async {
@@ -66,29 +66,171 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _loadPasskeys() async {
+  Future<void> _loadLocalPasskey() async {
+    final record = await LocalPasskeyStore.load();
+    if (!mounted) return;
     setState(() {
-      _loadingPasskeys = true;
+      _localPasskey = record;
+      _loadingPasskey = false;
+    });
+  }
+
+  Future<void> _enablePasskey() async {
+    final passwordController = TextEditingController();
+    String? password;
+    try {
+      password = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Aktifkan PassKey'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'PassKey disimpan hanya di perangkat ini dan diverifikasi dengan sidik jari, Face ID, atau PIN. Masukkan password akun untuk mengaktifkannya.',
+                style: TextStyle(fontSize: 13, height: 1.45, color: _slate),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Password akun',
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(passwordController.text),
+              child: const Text('Lanjutkan'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      passwordController.dispose();
+    }
+    if (password == null || !mounted) return;
+    if (password.isEmpty) {
+      setState(() => _passkeyError = 'Password akun wajib diisi.');
+      return;
+    }
+
+    setState(() {
+      _passkeyBusy = true;
       _passkeyError = null;
     });
+
     try {
-      final items = await widget.api.fetchPasskeys();
+      await widget.api.verifyPassword(password);
+      final verified = await LocalPasskeyAuthenticator.authenticate(
+        reason: 'Verifikasi untuk mengaktifkan PassKey di perangkat ini',
+      );
+      if (!mounted) return;
+      if (!verified) {
+        setState(() {
+          _passkeyError = 'Verifikasi PassKey dibatalkan.';
+          _passkeyBusy = false;
+        });
+        return;
+      }
+
+      await LocalPasskeyStore.save(email: _user.email, password: password);
+      final record = await LocalPasskeyStore.load();
       if (!mounted) return;
       setState(() {
-        _passkeys = items;
-        _loadingPasskeys = false;
+        _localPasskey = record;
+        _passkeyBusy = false;
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PassKey berhasil diaktifkan di perangkat ini.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
         _passkeyError = error.message;
-        _loadingPasskeys = false;
+        _passkeyBusy = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
-        _passkeyError = 'Gagal memuat daftar passkey.';
-        _loadingPasskeys = false;
+        _passkeyError = localAuthErrorMessage(
+          error,
+          'Gagal mengaktifkan PassKey. Coba lagi.',
+        );
+        _passkeyBusy = false;
+      });
+    }
+  }
+
+  Future<void> _disablePasskey() async {
+    final confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Nonaktifkan PassKey?'),
+            content: const Text(
+              'PassKey akan dihapus dari perangkat ini. Anda perlu login dengan password untuk masuk kembali setelah logout.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFBE123C),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Nonaktifkan'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+
+    setState(() {
+      _passkeyBusy = true;
+      _passkeyError = null;
+    });
+
+    try {
+      await LocalPasskeyAuthenticator.authenticate(
+        reason: 'Verifikasi untuk menonaktifkan PassKey',
+      );
+      await LocalPasskeyStore.clear();
+      if (!mounted) return;
+      setState(() {
+        _localPasskey = null;
+        _passkeyBusy = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PassKey dinonaktifkan dari perangkat ini.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _passkeyError = localAuthErrorMessage(
+          error,
+          'Gagal menonaktifkan PassKey. Coba lagi.',
+        );
+        _passkeyBusy = false;
       });
     }
   }
@@ -126,6 +268,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         currentPassword: currentPassword,
         newPassword: newPassword,
       );
+      if (_localPasskey != null) {
+        await LocalPasskeyStore.updatePassword(newPassword);
+        final refreshedPasskey = await LocalPasskeyStore.load();
+        if (mounted) setState(() => _localPasskey = refreshedPasskey);
+      }
       if (!mounted) return;
       _currentPasswordController.clear();
       _newPasswordController.clear();
@@ -148,137 +295,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         _passwordError = 'Gagal memperbarui password. Coba lagi.';
         _savingPassword = false;
-      });
-    }
-  }
-
-  Future<void> _registerPasskey() async {
-    final nameController = TextEditingController();
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Tambah Passkey'),
-            content: TextField(
-              controller: nameController,
-              autofocus: true,
-              maxLength: 80,
-              decoration: const InputDecoration(
-                labelText: 'Nama perangkat (opsional)',
-                hintText: 'Contoh: HP Operator',
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Batal'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Lanjutkan'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    final name = nameController.text.trim();
-    nameController.dispose();
-    if (confirmed && mounted) {
-      await _performRegisterPasskey(name);
-    }
-  }
-
-  Future<void> _performRegisterPasskey(String name) async {
-    setState(() {
-      _passkeyBusy = true;
-      _passkeyError = null;
-    });
-    try {
-      final passkey = await widget.api.registerPasskey(name: name);
-      if (!mounted) return;
-      setState(() {
-        _passkeys = [passkey, ..._passkeys];
-        _passkeyBusy = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Passkey "${passkey.name}" berhasil ditambahkan.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _passkeyError = error.message;
-        _passkeyBusy = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _passkeyError = passkeyErrorMessage(
-          error,
-          'Gagal menambahkan passkey. Coba lagi.',
-        );
-        _passkeyBusy = false;
-      });
-    }
-  }
-
-  Future<void> _deletePasskey(PasskeyInfo passkey) async {
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Hapus Passkey?'),
-            content: Text(
-              'Passkey "${passkey.name}" tidak dapat dipakai lagi untuk login setelah dihapus.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Batal'),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.red.shade600,
-                ),
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Hapus'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-
-    setState(() {
-      _passkeyBusy = true;
-      _passkeyError = null;
-    });
-    try {
-      await widget.api.deletePasskey(passkey.id);
-      if (!mounted) return;
-      setState(() {
-        _passkeys = _passkeys.where((item) => item.id != passkey.id).toList();
-        _passkeyBusy = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Passkey berhasil dihapus.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _passkeyError = error.message;
-        _passkeyBusy = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _passkeyError = 'Gagal menghapus passkey. Coba lagi.';
-        _passkeyBusy = false;
       });
     }
   }
@@ -319,7 +335,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: RefreshIndicator(
         onRefresh: () async {
           await _refreshUser();
-          await _loadPasskeys();
+          await _loadLocalPasskey();
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -450,32 +466,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            const Row(
               children: [
-                const Icon(Icons.fingerprint, color: _brand),
-                const SizedBox(width: 8),
-                const Expanded(
+                Icon(Icons.fingerprint, color: _brand),
+                SizedBox(width: 8),
+                Expanded(
                   child: Text(
                     'Setting PassKey',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _passkeyBusy ? null : _registerPasskey,
-                  icon: _passkeyBusy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.add, size: 18),
-                  label: const Text('Tambah'),
-                ),
               ],
             ),
             const SizedBox(height: 6),
             const Text(
-              'Login cepat dengan sidik jari, Face ID, atau PIN perangkat.',
+              'PassKey disimpan di perangkat ini (Keychain/Keystore), tidak dikirim ke server. Verifikasi memakai sidik jari, Face ID, atau PIN perangkat.',
               style: TextStyle(fontSize: 12, color: _slate, height: 1.5),
             ),
             if (_passkeyError != null) ...[
@@ -498,64 +503,88 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
             const SizedBox(height: 12),
-            if (_loadingPasskeys)
+            if (_loadingPasskey)
               const Center(
                 child: Padding(
                   padding: EdgeInsets.all(12),
                   child: CircularProgressIndicator(),
                 ),
               )
-            else if (_passkeys.isEmpty)
-              const Text(
-                'Belum ada passkey terdaftar di akun ini.',
-                style: TextStyle(fontSize: 13, color: _slate),
+            else if (_localPasskey == null)
+              OutlinedButton.icon(
+                onPressed: _passkeyBusy ? null : _enablePasskey,
+                icon: _passkeyBusy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.add),
+                label: const Text('Aktifkan PassKey'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
               )
-            else
-              ..._passkeys.map(_buildPasskeyTile),
+            else ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFA7F3D0)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      color: Color(0xFF047857),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'PassKey aktif di perangkat ini',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF065F46),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${_localPasskey!.email} · Diaktifkan ${_formatDate(_localPasskey!.enabledAt)}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF047857),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _passkeyBusy ? null : _disablePasskey,
+                icon: _passkeyBusy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.delete_outline),
+                label: const Text('Nonaktifkan PassKey'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFBE123C),
+                  minimumSize: const Size.fromHeight(44),
+                ),
+              ),
+            ],
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildPasskeyTile(PasskeyInfo passkey) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.key_outlined, size: 20, color: _slate),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  passkey.name,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Dibuat ${_formatDate(passkey.createdAt)}'
-                  '${passkey.lastUsedAt != null ? ' · Terakhir dipakai ${_formatDate(passkey.lastUsedAt!)}' : ''}',
-                  style: const TextStyle(fontSize: 11, color: _slate),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Hapus passkey',
-            onPressed: _passkeyBusy ? null : () => _deletePasskey(passkey),
-            icon: const Icon(Icons.delete_outline, color: Color(0xFFBE123C)),
-          ),
-        ],
       ),
     );
   }

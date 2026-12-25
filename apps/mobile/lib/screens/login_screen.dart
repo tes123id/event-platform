@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
 import '../app_version.dart';
-import '../passkey_errors.dart';
+import '../local_passkey.dart';
+import '../models.dart';
 import 'home_shell.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -54,6 +55,11 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
 
+      await LocalPasskeyStore.syncAfterPasswordLogin(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+
       if (!mounted) return;
       if (!user.isApproved) {
         setState(() {
@@ -92,10 +98,51 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final email = _emailController.text.trim();
-      final user = await widget.api.loginWithPasskey(
-        email: email.isEmpty ? null : email,
+      final record = await LocalPasskeyStore.load();
+      if (record == null) {
+        if (!mounted) return;
+        setState(() {
+          _error = 'PassKey belum aktif di perangkat ini. Masuk dengan password, lalu buka Akun → Setting PassKey.';
+          _passkeyLoading = false;
+        });
+        return;
+      }
+
+      final verified = await LocalPasskeyAuthenticator.authenticate(
+        reason: 'Verifikasi PassKey untuk masuk ke Event 123',
       );
+      if (!mounted) return;
+      if (!verified) {
+        setState(() {
+          _error = 'Verifikasi PassKey dibatalkan.';
+          _passkeyLoading = false;
+        });
+        return;
+      }
+
+      AuthUser user;
+      try {
+        user = await widget.api.login(
+          email: record.email,
+          password: record.password,
+        );
+      } on ApiException catch (error) {
+        if (!mounted) return;
+        if (error.status == 401) {
+          await LocalPasskeyStore.clear();
+          if (!mounted) return;
+          setState(() {
+            _error = 'Password akun sudah berubah. Silakan masuk dengan password lalu aktifkan ulang PassKey.';
+            _passkeyLoading = false;
+          });
+          return;
+        }
+        setState(() {
+          _error = error.message;
+          _passkeyLoading = false;
+        });
+        return;
+      }
 
       if (!mounted) return;
       if (!user.isApproved) {
@@ -112,18 +159,12 @@ class _LoginScreenState extends State<LoginScreen> {
           builder: (_) => HomeShell(api: widget.api, user: user),
         ),
       );
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _error = error.message;
-        _passkeyLoading = false;
-      });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = passkeyErrorMessage(
+        _error = localAuthErrorMessage(
           error,
-          'Login dengan passkey gagal. Silakan coba lagi.',
+          'Login dengan PassKey gagal. Silakan coba lagi.',
         );
         _passkeyLoading = false;
       });
@@ -153,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
+                  /* Text(
                     'Event 123',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
@@ -161,7 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 6), */
                   Text(
                     'Masuk dengan akun operator untuk melakukan check-in peserta.',
                     textAlign: TextAlign.center,

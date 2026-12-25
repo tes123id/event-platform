@@ -236,9 +236,9 @@ cd /var/www/event.tes123.id
 role sistem, kategori event, dan Super Admin tersedia. Jalankan ulang setelah
 update yang menambah permission baru.
 
-### Passkey (WebAuthn) untuk web dan mobile
+### Passkey untuk web
 
-Tambahkan/ pastikan variabel berikut di `.env.production` (nilai default bila
+Login passkey web membutuhkan variabel berikut di `.env.production` (nilai default bila
 kosong mengikuti host `APP_URL`):
 
 ```env
@@ -247,26 +247,12 @@ WEBAUTHN_RP_NAME=Event 123
 WEBAUTHN_ORIGINS=https://event.tes123.id
 ```
 
-Untuk login passkey native Android/iOS, buat file asosiasi domain:
+WebAuthn web tidak memerlukan `assetlinks.json` atau `apple-app-site-association`.
+Jalankan migrasi (termasuk `0016_passkeys.sql`) dengan `pnpm db:migrate:prod` atau
+`npm run db:migrate`.
 
-```bash
-ANDROID_CERT_SHA256="SHA256_FINGERPRINT_DEBUG,SHA256_FINGERPRINT_RELEASE" \
-APPLE_TEAM_ID=TEAMID1234 \
-pnpm passkey:well-known
-```
-
-Script menulis `apps/web/public/.well-known/assetlinks.json` dan
-`apps/web/public/.well-known/apple-app-site-association`. Jalankan `pnpm build`
-agar file ikut ke `apps/web/dist/.well-known/` dan dapat diakses di
-`https://event.tes123.id/.well-known/...` tanpa redirect.
-
-- Android package: `id.eventplatform.event_platform_scanner` (ubah lewat env
-  `ANDROID_PACKAGE_NAME` bila berbeda).
-- iOS bundle: `id.eventplatform.eventPlatformScanner` dan entitlement
-  Associated Domains `webcredentials:event.tes123.id` sudah ada di
-  `apps/mobile/ios/Runner/Runner.entitlements`.
-- Setelah update skema, jalankan migrasi (termasuk `0016_passkeys.sql`) dengan
-  `pnpm db:migrate:prod` atau `npm run db:migrate`.
+PassKey di aplikasi mobile bersifat lokal perangkat (biometrik/PIN via `local_auth`,
+disimpan di Keychain/Keystore) dan tidak memerlukan konfigurasi asosiasi domain di server.
 
 ## 8. Jalankan dengan PM2
 

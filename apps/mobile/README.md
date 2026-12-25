@@ -16,8 +16,8 @@ Aplikasi mobile untuk operator check-in EventPlatform.
 - Logout meminta konfirmasi dan mengingatkan bila masih ada antrean offline.
 - Tombol back di tab Beranda meminta konfirmasi keluar aplikasi; back di tab Riwayat kembali ke Beranda.
 - Native splash screen bermerek Event123 di Android dan iOS.
-- Login dengan Passkey (WebAuthn) di perangkat yang mendukung.
-- Halaman **Akun & Keamanan** (menu titik tiga → Akun): detail profil, kelola Passkey, dan ubah password.
+- PassKey lokal perangkat (biometrik/Face ID/PIN) untuk login cepat; kredensial disimpan di secure storage perangkat, tidak di server.
+- Halaman **Akun & Keamanan** (menu titik tiga → Akun): detail profil, aktif/nonaktifkan PassKey, dan ubah password.
 - Versi aplikasi tampil di halaman login serta tab Beranda/Riwayat.
 - Back di Beranda meminta konfirmasi keluar aplikasi; back di Riwayat kembali ke Beranda.
 
@@ -45,36 +45,19 @@ flutter analyze
 flutter test
 ```
 
-## Passkey (WebAuthn)
+## PassKey (biometric lokal)
 
-Login passkey memakai RP ID dari `APP_URL` (production: `event.tes123.id`).
-Untuk mengaktifkan passkey di mobile production:
+PassKey di aplikasi mobile **tidak disimpan di server**. Saat mengaktifkan PassKey dari
+menu titik tiga → **Akun** → **Setting PassKey**, aplikasi:
 
-1. Isi `.env.production` server:
-   ```env
-   WEBAUTHN_RP_ID=event.tes123.id
-   WEBAUTHN_RP_NAME=Event 123
-   WEBAUTHN_ORIGINS=https://event.tes123.id
-   ```
-2. Di root repo, generate file asosiasi domain (bisa Android saja atau keduanya):
-   ```bash
-   ANDROID_CERT_SHA256="AA:BB:..." \
-   APPLE_TEAM_ID=TEAMID1234 \
-   pnpm passkey:well-known
-   ```
-   Variabel harus berada dalam satu perintah (atau di-`export` lebih dulu). Jika hanya
-   Android, cukup isi `ANDROID_CERT_SHA256`; `apple-app-site-association` akan dilewati.
-   Lalu build/deploy web agar `https://event.tes123.id/.well-known/assetlinks.json` dan
-   `https://event.tes123.id/.well-known/apple-app-site-association` dapat diakses.
-   - Android: package `id.eventplatform.event_platform_scanner`, fingerprint sertifikat signing
-     (debug/upload/Play App Signing bila perlu).
-   - iOS: entitlement `webcredentials:event.tes123.id` sudah ada di
-     `ios/Runner/Runner.entitlements`; isi `APPLE_TEAM_ID` dan bundle ID
-     `id.eventplatform.eventPlatformScanner`.
-3. Build ulang APK/IPA setelah konfigurasi server siap.
+1. Memverifikasi password akun ke API (`/auth/verify-password`).
+2. Menyimpan kredensial terenkripsi di secure storage perangkat (Keychain iOS / Keystore Android).
+3. Meminta verifikasi biometrik/PIN perangkat (`local_auth`) saat mengaktifkan dan saat login
+   dengan PassKey.
 
-Web juga mendukung login dengan passkey di halaman login dan pengelolaan passkey di
-**Profil → Passkey**.
+Tidak perlu konfigurasi `assetlinks.json` atau `apple-app-site-association` untuk mobile.
+Jika password diubah dari perangkat lain, PassKey lokal akan gagal dan pengguna perlu login
+dengan password lalu mengaktifkan ulang PassKey.
 
 ## Native splash & ikon
 
