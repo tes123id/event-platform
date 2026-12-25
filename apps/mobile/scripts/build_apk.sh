@@ -314,11 +314,11 @@ for source in "${APK_FILES[@]}"; do
 
   filename="$(basename "$source")"
   if [[ "$filename" == "app-release.apk" ]]; then
-    destination="$OUTPUT_DIR/event-platform-scanner-$VERSION_SLUG.apk"
+    destination="$OUTPUT_DIR/event123-scanner-$VERSION_SLUG.apk"
   else
     abi="${filename#app-}"
     abi="${abi%-release.apk}"
-    destination="$OUTPUT_DIR/event-platform-scanner-$VERSION_SLUG-$abi.apk"
+    destination="$OUTPUT_DIR/event123-scanner-$VERSION_SLUG-$abi.apk"
   fi
 
   cp -f "$source" "$destination"
