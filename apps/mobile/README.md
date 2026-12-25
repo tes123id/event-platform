@@ -56,12 +56,14 @@ Untuk mengaktifkan passkey di mobile production:
    WEBAUTHN_RP_NAME=Event 123
    WEBAUTHN_ORIGINS=https://event.tes123.id
    ```
-2. Di root repo, generate file asosiasi domain:
+2. Di root repo, generate file asosiasi domain (bisa Android saja atau keduanya):
    ```bash
    ANDROID_CERT_SHA256="AA:BB:..." \
    APPLE_TEAM_ID=TEAMID1234 \
    pnpm passkey:well-known
    ```
+   Variabel harus berada dalam satu perintah (atau di-`export` lebih dulu). Jika hanya
+   Android, cukup isi `ANDROID_CERT_SHA256`; `apple-app-site-association` akan dilewati.
    Lalu build/deploy web agar `https://event.tes123.id/.well-known/assetlinks.json` dan
    `https://event.tes123.id/.well-known/apple-app-site-association` dapat diakses.
    - Android: package `id.eventplatform.event_platform_scanner`, fingerprint sertifikat signing
