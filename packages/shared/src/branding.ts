@@ -19,7 +19,9 @@ export function isBrandingAssetValue(value: string): boolean {
 
   if (value.startsWith('/')) {
     // Only allow local static/uploaded assets served by this app.
-    return /^\/(?:assets|branding|uploads)\/(?!.*\.\.)[a-z0-9/_.-]+\.(png|jpe?g|webp|gif|svg|ico)$/i.test(value);
+    return /^\/(?:assets|branding|uploads)\/(?!.*\.\.)[a-z0-9/_.-]+\.(png|jpe?g|webp|gif|svg|ico)$/i.test(
+      value,
+    );
   }
 
   try {

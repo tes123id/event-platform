@@ -48,7 +48,13 @@ function normalizePhone(value: string | undefined): string | null {
 
 function isXlsxBuffer(buffer: Buffer): boolean {
   // XLSX is a ZIP container (PK..)
-  return buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+  return (
+    buffer.length >= 4 &&
+    buffer[0] === 0x50 &&
+    buffer[1] === 0x4b &&
+    buffer[2] === 0x03 &&
+    buffer[3] === 0x04
+  );
 }
 
 function isProbablyCsv(buffer: Buffer): boolean {

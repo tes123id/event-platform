@@ -24,11 +24,27 @@ export const organizationPermissionSchema = z
   .superRefine((value, ctx) => {
     if (value.canCreateOrganization) {
       // When granting, defaults apply if omitted; explicit null means unlimited.
-      if (value.maxOrganizations !== undefined && value.maxOrganizations !== null && value.maxOrganizations < 1) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['maxOrganizations'], message: 'Minimal 1.' });
+      if (
+        value.maxOrganizations !== undefined &&
+        value.maxOrganizations !== null &&
+        value.maxOrganizations < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['maxOrganizations'],
+          message: 'Minimal 1.',
+        });
       }
-      if (value.maxActiveEvents !== undefined && value.maxActiveEvents !== null && value.maxActiveEvents < 1) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['maxActiveEvents'], message: 'Minimal 1.' });
+      if (
+        value.maxActiveEvents !== undefined &&
+        value.maxActiveEvents !== null &&
+        value.maxActiveEvents < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['maxActiveEvents'],
+          message: 'Minimal 1.',
+        });
       }
     }
   });

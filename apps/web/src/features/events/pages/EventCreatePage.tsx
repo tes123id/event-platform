@@ -46,7 +46,9 @@ export function EventCreatePage() {
   const creationAccessQuery = useQuery({
     queryKey: ['organizations', 'creation-access'],
     queryFn: async () => {
-      const response = await apiFetch<{ creationAccess: CreationAccess }>('/organizations/creation-access');
+      const response = await apiFetch<{ creationAccess: CreationAccess }>(
+        '/organizations/creation-access',
+      );
       return response.data.creationAccess;
     },
   });
@@ -75,10 +77,10 @@ export function EventCreatePage() {
   const creationAccess = creationAccessQuery.data;
   const ownerQuotaReached = Boolean(
     !user?.isSuperAdmin &&
-      creationAccess &&
-      creationAccess.maxActiveEvents !== null &&
-      creationAccess.remainingActiveEvents !== null &&
-      creationAccess.remainingActiveEvents <= 0,
+    creationAccess &&
+    creationAccess.maxActiveEvents !== null &&
+    creationAccess.remainingActiveEvents !== null &&
+    creationAccess.remainingActiveEvents <= 0,
   );
   const availableOrganizations = ownerQuotaReached
     ? manageableOrganizations.filter(
@@ -117,7 +119,10 @@ export function EventCreatePage() {
         actions={
           creationAccessQuery.data ? (
             <Badge variant="neutral">
-              Kuota event aktif: {creationAccessQuery.data.maxActiveEvents === null ? 'Unlimited' : `maks ${creationAccessQuery.data.maxActiveEvents}`}
+              Kuota event aktif:{' '}
+              {creationAccessQuery.data.maxActiveEvents === null
+                ? 'Unlimited'
+                : `maks ${creationAccessQuery.data.maxActiveEvents}`}
             </Badge>
           ) : undefined
         }

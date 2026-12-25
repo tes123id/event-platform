@@ -27,7 +27,11 @@ export const sameOriginGuard: RequestHandler = (req, res, next) => {
   // Allow missing origin only in automated tests (supertest doesn't set Origin) or explicit same-site browser navigation.
   if (!candidate) {
     const secFetchSite = req.header('sec-fetch-site');
-    if (process.env.NODE_ENV === 'test' || secFetchSite === 'same-origin' || secFetchSite === 'same-site') {
+    if (
+      process.env.NODE_ENV === 'test' ||
+      secFetchSite === 'same-origin' ||
+      secFetchSite === 'same-site'
+    ) {
       next();
       return;
     }

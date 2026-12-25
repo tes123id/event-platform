@@ -137,7 +137,8 @@ const safeLogoUrlSchema = z
   .max(500)
   .refine((value) => {
     if (!value) return true;
-    if (value.startsWith('/uploads/')) return /^\/uploads\/[a-z0-9/_\-.]+\.(png|jpe?g|webp|gif|svg|ico)$/i.test(value);
+    if (value.startsWith('/uploads/'))
+      return /^\/uploads\/[a-z0-9/_\-.]+\.(png|jpe?g|webp|gif|svg|ico)$/i.test(value);
     try {
       const url = new URL(value);
       return url.protocol === 'https:' || url.protocol === 'http:';

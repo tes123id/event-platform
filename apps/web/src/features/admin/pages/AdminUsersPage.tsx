@@ -94,7 +94,12 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
     maxEventsUnlimited: boolean;
   } | null>(null);
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
-  const [openMenu, setOpenMenu] = useState<{ userId: string; top: number; right: number; upward?: boolean } | null>(null);
+  const [openMenu, setOpenMenu] = useState<{
+    userId: string;
+    top: number;
+    right: number;
+    upward?: boolean;
+  } | null>(null);
   const [reason, setReason] = useState('');
   const queryClient = useQueryClient();
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -124,7 +129,11 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
   }, [openMenu]);
 
   const usersQuery = useQuery({
-    queryKey: ['admin', 'users', { status: effectiveStatusFilter, search: searchParam, page, mode }],
+    queryKey: [
+      'admin',
+      'users',
+      { status: effectiveStatusFilter, search: searchParam, page, mode },
+    ],
     queryFn: async (): Promise<AdminUserListData> => {
       const params = new URLSearchParams({
         page: String(page),
@@ -225,9 +234,9 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
     queryKey: ['admin', 'user-detail', detailUserId],
     enabled: Boolean(detailUserId),
     queryFn: async () => {
-      const response = await apiFetch<{ user: AuthUser & { ownedOrganizationsCount: number; ownedActiveEventsCount: number } }>(
-        `/admin/users/${detailUserId}`,
-      );
+      const response = await apiFetch<{
+        user: AuthUser & { ownedOrganizationsCount: number; ownedActiveEventsCount: number };
+      }>(`/admin/users/${detailUserId}`);
       return response.data.user;
     },
   });
@@ -285,7 +294,9 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
             : 'Kelola dan pantau seluruh akun pengguna, status, serta izin pembuatan organisasi.'
         }
         actions={
-          <Badge variant="brand">{isModeration ? 'Antrian pending' : `${data?.meta.total ?? '—'} pengguna`}</Badge>
+          <Badge variant="brand">
+            {isModeration ? 'Antrian pending' : `${data?.meta.total ?? '—'} pengguna`}
+          </Badge>
         }
       />
 
@@ -478,7 +489,9 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                             aria-label={`Aksi untuk ${user.name}`}
                             data-user-menu-trigger="true"
                             onClick={(event) => {
-                              const rect = (event.currentTarget as HTMLButtonElement).getBoundingClientRect();
+                              const rect = (
+                                event.currentTarget as HTMLButtonElement
+                              ).getBoundingClientRect();
                               const spaceBelow = window.innerHeight - rect.bottom;
                               const openUpward = spaceBelow < 260;
                               setOpenMenu((current) =>
@@ -490,7 +503,7 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                                       top: openUpward ? rect.top - 6 : rect.bottom + 6,
                                       right: window.innerWidth - rect.right,
                                       upward: openUpward,
-                                    } as any,
+                                    },
                               );
                             }}
                             className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700"
@@ -552,112 +565,128 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
         ) : null}
       </Card>
 
-      {openMenu && data ? (() => {
-        const menuUser = data.items.find((u) => u.id === openMenu.userId);
-        if (!menuUser || menuUser.isSuperAdmin) return null;
+      {openMenu && data
+        ? (() => {
+            const menuUser = data.items.find((u) => u.id === openMenu.userId);
+            if (!menuUser || menuUser.isSuperAdmin) return null;
 
-        const menuItems: Array<{
-          label: string;
-          onClick: () => void;
-          tone?: 'default' | 'danger' | 'success' | 'warning';
-        }> = [];
+            const menuItems: Array<{
+              label: string;
+              onClick: () => void;
+              tone?: 'default' | 'danger' | 'success' | 'warning';
+            }> = [];
 
-        if (menuUser.status === 'pending' || menuUser.status === 'rejected') {
-          menuItems.push({
-            label: 'Approve',
-            tone: 'success',
-            onClick: () => openDialog(menuUser, 'approve'),
-          });
-        }
-        if (menuUser.status === 'pending') {
-          menuItems.push({
-            label: 'Reject',
-            tone: 'danger',
-            onClick: () => openDialog(menuUser, 'reject'),
-          });
-        }
-        if (menuUser.status === 'approved') {
-          menuItems.push({
-            label: menuUser.canCreateOrganization ? 'Atur izin & kuota' : 'Beri izin organisasi',
-            onClick: () => {
-              permissionMutation.reset();
-              setPermissionDialog({
-                user: menuUser,
-                canCreateOrganization: true,
-                maxOrganizations: menuUser.maxOrganizations ?? 1,
-                maxActiveEvents: menuUser.maxActiveEvents ?? 5,
-                maxOrgUnlimited: menuUser.canCreateOrganization && menuUser.maxOrganizations === null,
-                maxEventsUnlimited: menuUser.canCreateOrganization && menuUser.maxActiveEvents === null,
+            if (menuUser.status === 'pending' || menuUser.status === 'rejected') {
+              menuItems.push({
+                label: 'Approve',
+                tone: 'success',
+                onClick: () => openDialog(menuUser, 'approve'),
               });
-            },
-          });
-        }
-        if (menuUser.canCreateOrganization) {
-          menuItems.push({
-            label: 'Detail izin',
-            onClick: () => {
-              permissionMutation.reset();
-              setDetailUserId(menuUser.id);
-            },
-          });
-        }
-        if (menuUser.status === 'approved') {
-          menuItems.push({
-            label: 'Suspend',
-            tone: 'warning',
-            onClick: () => openDialog(menuUser, 'suspend'),
-          });
-        }
-        if (menuUser.status === 'suspended') {
-          menuItems.push({
-            label: 'Reactivate',
-            tone: 'success',
-            onClick: () => openDialog(menuUser, 'reactivate'),
-          });
-        }
-
-        if (menuItems.length === 0) return null;
-
-        const toneClass: Record<string, string> = {
-          default: 'text-slate-700 hover:bg-slate-50',
-          danger: 'text-rose-600 hover:bg-rose-50',
-          success: 'text-emerald-600 hover:bg-emerald-50',
-          warning: 'text-amber-700 hover:bg-amber-50',
-        };
-
-        return (
-          <div
-            ref={menuRef}
-            role="menu"
-            aria-label={`Aksi pengguna ${menuUser.name}`}
-            className="fixed z-50 min-w-52 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
-            style={
-              openMenu.upward
-                ? { bottom: window.innerHeight - openMenu.top, right: openMenu.right, maxHeight: Math.max(160, openMenu.top - 12) }
-                : { top: openMenu.top, right: openMenu.right, maxHeight: Math.max(160, window.innerHeight - openMenu.top - 12) }
             }
-          >
-            <div className="border-b border-slate-100 px-3 py-2">
-              <p className="truncate text-xs font-medium text-slate-900">{menuUser.name}</p>
-              <p className="truncate text-[11px] text-slate-500">{statusLabels[menuUser.status]}</p>
-            </div>
-            {menuItems.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setOpenMenu(null);
-                  item.onClick();
-                }}
-                className={`flex w-full cursor-pointer items-center px-3 py-2 text-left text-sm ${toneClass[item.tone ?? 'default']}`}
+            if (menuUser.status === 'pending') {
+              menuItems.push({
+                label: 'Reject',
+                tone: 'danger',
+                onClick: () => openDialog(menuUser, 'reject'),
+              });
+            }
+            if (menuUser.status === 'approved') {
+              menuItems.push({
+                label: menuUser.canCreateOrganization
+                  ? 'Atur izin & kuota'
+                  : 'Beri izin organisasi',
+                onClick: () => {
+                  permissionMutation.reset();
+                  setPermissionDialog({
+                    user: menuUser,
+                    canCreateOrganization: true,
+                    maxOrganizations: menuUser.maxOrganizations ?? 1,
+                    maxActiveEvents: menuUser.maxActiveEvents ?? 5,
+                    maxOrgUnlimited:
+                      menuUser.canCreateOrganization && menuUser.maxOrganizations === null,
+                    maxEventsUnlimited:
+                      menuUser.canCreateOrganization && menuUser.maxActiveEvents === null,
+                  });
+                },
+              });
+            }
+            if (menuUser.canCreateOrganization) {
+              menuItems.push({
+                label: 'Detail izin',
+                onClick: () => {
+                  permissionMutation.reset();
+                  setDetailUserId(menuUser.id);
+                },
+              });
+            }
+            if (menuUser.status === 'approved') {
+              menuItems.push({
+                label: 'Suspend',
+                tone: 'warning',
+                onClick: () => openDialog(menuUser, 'suspend'),
+              });
+            }
+            if (menuUser.status === 'suspended') {
+              menuItems.push({
+                label: 'Reactivate',
+                tone: 'success',
+                onClick: () => openDialog(menuUser, 'reactivate'),
+              });
+            }
+
+            if (menuItems.length === 0) return null;
+
+            const toneClass: Record<string, string> = {
+              default: 'text-slate-700 hover:bg-slate-50',
+              danger: 'text-rose-600 hover:bg-rose-50',
+              success: 'text-emerald-600 hover:bg-emerald-50',
+              warning: 'text-amber-700 hover:bg-amber-50',
+            };
+
+            return (
+              <div
+                ref={menuRef}
+                role="menu"
+                aria-label={`Aksi pengguna ${menuUser.name}`}
+                className="fixed z-50 min-w-52 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+                style={
+                  openMenu.upward
+                    ? {
+                        bottom: window.innerHeight - openMenu.top,
+                        right: openMenu.right,
+                        maxHeight: Math.max(160, openMenu.top - 12),
+                      }
+                    : {
+                        top: openMenu.top,
+                        right: openMenu.right,
+                        maxHeight: Math.max(160, window.innerHeight - openMenu.top - 12),
+                      }
+                }
               >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        );
-      })() : null}
+                <div className="border-b border-slate-100 px-3 py-2">
+                  <p className="truncate text-xs font-medium text-slate-900">{menuUser.name}</p>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {statusLabels[menuUser.status]}
+                  </p>
+                </div>
+                {menuItems.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      item.onClick();
+                    }}
+                    className={`flex w-full cursor-pointer items-center px-3 py-2 text-left text-sm ${toneClass[item.tone ?? 'default']}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            );
+          })()
+        : null}
 
       {dialog ? (
         <div
@@ -738,14 +767,28 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
       ) : null}
 
       {permissionDialog ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="org-perm-title">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="org-perm-title"
+        >
           <Card className="w-full max-w-lg p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="org-perm-title" className="text-lg font-semibold text-slate-900">Izin & kuota organisasi</h2>
-                <p className="mt-1 text-sm text-slate-500">{permissionDialog.user.name} · {permissionDialog.user.email}</p>
+                <h2 id="org-perm-title" className="text-lg font-semibold text-slate-900">
+                  Izin & kuota organisasi
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {permissionDialog.user.name} · {permissionDialog.user.email}
+                </p>
               </div>
-              <button type="button" onClick={() => setPermissionDialog(null)} className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Tutup">
+              <button
+                type="button"
+                onClick={() => setPermissionDialog(null)}
+                className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Tutup"
+              >
                 <X className="size-4" />
               </button>
             </div>
@@ -755,25 +798,48 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                 <input
                   type="checkbox"
                   checked={permissionDialog.canCreateOrganization}
-                  onChange={(e) => setPermissionDialog({ ...permissionDialog, canCreateOrganization: e.target.checked })}
+                  onChange={(e) =>
+                    setPermissionDialog({
+                      ...permissionDialog,
+                      canCreateOrganization: e.target.checked,
+                    })
+                  }
                   className="mt-1"
                 />
                 <span>
-                  <span className="block text-sm font-medium text-slate-900">Izinkan membuat organisasi</span>
-                  <span className="block text-xs text-slate-500">Pengguna dapat membuat organisasi dan menjadi owner.</span>
+                  <span className="block text-sm font-medium text-slate-900">
+                    Izinkan membuat organisasi
+                  </span>
+                  <span className="block text-xs text-slate-500">
+                    Pengguna dapat membuat organisasi dan menjadi owner.
+                  </span>
                 </span>
               </label>
 
-              <div className={permissionDialog.canCreateOrganization ? 'space-y-4' : 'space-y-4 opacity-50'}>
+              <div
+                className={
+                  permissionDialog.canCreateOrganization ? 'space-y-4' : 'space-y-4 opacity-50'
+                }
+              >
                 <div>
                   <div className="flex items-center justify-between gap-3">
-                    <label className="text-sm font-medium text-slate-700">Maks. jumlah organisasi</label>
+                    <label className="text-sm font-medium text-slate-700">
+                      Maks. jumlah organisasi
+                    </label>
                     <label className="flex items-center gap-2 text-xs text-slate-600">
                       <input
                         type="checkbox"
                         disabled={!permissionDialog.canCreateOrganization}
                         checked={permissionDialog.maxOrgUnlimited}
-                        onChange={(e) => setPermissionDialog({ ...permissionDialog, maxOrgUnlimited: e.target.checked, maxOrganizations: e.target.checked ? null : (permissionDialog.maxOrganizations ?? 1) })}
+                        onChange={(e) =>
+                          setPermissionDialog({
+                            ...permissionDialog,
+                            maxOrgUnlimited: e.target.checked,
+                            maxOrganizations: e.target.checked
+                              ? null
+                              : (permissionDialog.maxOrganizations ?? 1),
+                          })
+                        }
                       />
                       Unlimited
                     </label>
@@ -781,9 +847,20 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                   <input
                     type="number"
                     min={1}
-                    disabled={!permissionDialog.canCreateOrganization || permissionDialog.maxOrgUnlimited}
-                    value={permissionDialog.maxOrgUnlimited ? '' : (permissionDialog.maxOrganizations ?? 1)}
-                    onChange={(e) => setPermissionDialog({ ...permissionDialog, maxOrganizations: Math.max(1, Number(e.target.value || 1)) })}
+                    disabled={
+                      !permissionDialog.canCreateOrganization || permissionDialog.maxOrgUnlimited
+                    }
+                    value={
+                      permissionDialog.maxOrgUnlimited
+                        ? ''
+                        : (permissionDialog.maxOrganizations ?? 1)
+                    }
+                    onChange={(e) =>
+                      setPermissionDialog({
+                        ...permissionDialog,
+                        maxOrganizations: Math.max(1, Number(e.target.value || 1)),
+                      })
+                    }
                     placeholder={permissionDialog.maxOrgUnlimited ? 'Unlimited' : '1'}
                     className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:bg-slate-50"
                   />
@@ -792,13 +869,23 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
 
                 <div>
                   <div className="flex items-center justify-between gap-3">
-                    <label className="text-sm font-medium text-slate-700">Maks. event aktif (per owner)</label>
+                    <label className="text-sm font-medium text-slate-700">
+                      Maks. event aktif (per owner)
+                    </label>
                     <label className="flex items-center gap-2 text-xs text-slate-600">
                       <input
                         type="checkbox"
                         disabled={!permissionDialog.canCreateOrganization}
                         checked={permissionDialog.maxEventsUnlimited}
-                        onChange={(e) => setPermissionDialog({ ...permissionDialog, maxEventsUnlimited: e.target.checked, maxActiveEvents: e.target.checked ? null : (permissionDialog.maxActiveEvents ?? 5) })}
+                        onChange={(e) =>
+                          setPermissionDialog({
+                            ...permissionDialog,
+                            maxEventsUnlimited: e.target.checked,
+                            maxActiveEvents: e.target.checked
+                              ? null
+                              : (permissionDialog.maxActiveEvents ?? 5),
+                          })
+                        }
                       />
                       Unlimited
                     </label>
@@ -806,36 +893,62 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                   <input
                     type="number"
                     min={1}
-                    disabled={!permissionDialog.canCreateOrganization || permissionDialog.maxEventsUnlimited}
-                    value={permissionDialog.maxEventsUnlimited ? '' : (permissionDialog.maxActiveEvents ?? 5)}
-                    onChange={(e) => setPermissionDialog({ ...permissionDialog, maxActiveEvents: Math.max(1, Number(e.target.value || 1)) })}
+                    disabled={
+                      !permissionDialog.canCreateOrganization || permissionDialog.maxEventsUnlimited
+                    }
+                    value={
+                      permissionDialog.maxEventsUnlimited
+                        ? ''
+                        : (permissionDialog.maxActiveEvents ?? 5)
+                    }
+                    onChange={(e) =>
+                      setPermissionDialog({
+                        ...permissionDialog,
+                        maxActiveEvents: Math.max(1, Number(e.target.value || 1)),
+                      })
+                    }
                     placeholder={permissionDialog.maxEventsUnlimited ? 'Unlimited' : '5'}
                     className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:bg-slate-50"
                   />
-                  <p className="mt-1 text-xs text-slate-500">Default: 5 event aktif. Minimal: 1. Status aktif = draft/published/ongoing.</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Default: 5 event aktif. Minimal: 1. Status aktif = draft/published/ongoing.
+                  </p>
                 </div>
               </div>
 
               {!permissionDialog.canCreateOrganization ? (
-                <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Mencabut izin akan mencegah pembuatan organisasi baru. Organisasi yang sudah ada tetap bisa dikelola.</p>
+                <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                  Mencabut izin akan mencegah pembuatan organisasi baru. Organisasi yang sudah ada
+                  tetap bisa dikelola.
+                </p>
               ) : null}
 
               {permissionError ? (
-                <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{permissionError}</p>
+                <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                  {permissionError}
+                </p>
               ) : null}
             </div>
 
             <div className="mt-5 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setPermissionDialog(null)}>Batal</Button>
+              <Button variant="secondary" onClick={() => setPermissionDialog(null)}>
+                Batal
+              </Button>
               <Button
                 variant={permissionDialog.canCreateOrganization ? 'primary' : 'danger'}
                 disabled={permissionMutation.isPending}
-                onClick={() => permissionMutation.mutate({
-                  user: permissionDialog.user,
-                  canCreateOrganization: permissionDialog.canCreateOrganization,
-                  maxOrganizations: permissionDialog.maxOrgUnlimited ? null : Math.max(1, permissionDialog.maxOrganizations ?? 1),
-                  maxActiveEvents: permissionDialog.maxEventsUnlimited ? null : Math.max(1, permissionDialog.maxActiveEvents ?? 5),
-                })}
+                onClick={() =>
+                  permissionMutation.mutate({
+                    user: permissionDialog.user,
+                    canCreateOrganization: permissionDialog.canCreateOrganization,
+                    maxOrganizations: permissionDialog.maxOrgUnlimited
+                      ? null
+                      : Math.max(1, permissionDialog.maxOrganizations ?? 1),
+                    maxActiveEvents: permissionDialog.maxEventsUnlimited
+                      ? null
+                      : Math.max(1, permissionDialog.maxActiveEvents ?? 5),
+                  })
+                }
               >
                 {permissionMutation.isPending ? 'Menyimpan...' : 'Simpan'}
               </Button>
@@ -845,21 +958,37 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
       ) : null}
 
       {detailUserId ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="user-detail-title">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="user-detail-title"
+        >
           <Card className="w-full max-w-lg p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="user-detail-title" className="text-lg font-semibold text-slate-900">Detail izin pengguna</h2>
-                <p className="mt-1 text-sm text-slate-500">Informasi kuota pembuatan organisasi & event.</p>
+                <h2 id="user-detail-title" className="text-lg font-semibold text-slate-900">
+                  Detail izin pengguna
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Informasi kuota pembuatan organisasi & event.
+                </p>
               </div>
-              <button type="button" onClick={() => setDetailUserId(null)} className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Tutup">
+              <button
+                type="button"
+                onClick={() => setDetailUserId(null)}
+                className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Tutup"
+              >
                 <X className="size-4" />
               </button>
             </div>
             {userDetailQuery.isPending ? (
               <p className="mt-4 text-sm text-slate-500">Memuat detail...</p>
             ) : userDetailQuery.isError ? (
-              <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">Gagal memuat detail pengguna.</p>
+              <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                Gagal memuat detail pengguna.
+              </p>
             ) : userDetailQuery.data ? (
               <div className="mt-5 space-y-3 text-sm">
                 <div className="rounded-xl bg-slate-50 p-4">
@@ -869,29 +998,45 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                 <dl className="grid grid-cols-2 gap-3">
                   <div className="rounded-lg border border-slate-200 p-3">
                     <dt className="text-xs text-slate-500">Izin buat organisasi</dt>
-                    <dd className="mt-1 font-medium text-slate-900">{userDetailQuery.data.canCreateOrganization ? 'Aktif' : 'Tidak'}</dd>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {userDetailQuery.data.canCreateOrganization ? 'Aktif' : 'Tidak'}
+                    </dd>
                   </div>
                   <div className="rounded-lg border border-slate-200 p-3">
                     <dt className="text-xs text-slate-500">Organisasi dimiliki</dt>
-                    <dd className="mt-1 font-medium text-slate-900">{userDetailQuery.data.ownedOrganizationsCount}</dd>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {userDetailQuery.data.ownedOrganizationsCount}
+                    </dd>
                   </div>
                   <div className="rounded-lg border border-slate-200 p-3">
                     <dt className="text-xs text-slate-500">Batas organisasi</dt>
-                    <dd className="mt-1 font-medium text-slate-900">{userDetailQuery.data.maxOrganizations === null ? 'Unlimited' : userDetailQuery.data.maxOrganizations}</dd>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {userDetailQuery.data.maxOrganizations === null
+                        ? 'Unlimited'
+                        : userDetailQuery.data.maxOrganizations}
+                    </dd>
                   </div>
                   <div className="rounded-lg border border-slate-200 p-3">
                     <dt className="text-xs text-slate-500">Batas event aktif</dt>
-                    <dd className="mt-1 font-medium text-slate-900">{userDetailQuery.data.maxActiveEvents === null ? 'Unlimited' : userDetailQuery.data.maxActiveEvents}</dd>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {userDetailQuery.data.maxActiveEvents === null
+                        ? 'Unlimited'
+                        : userDetailQuery.data.maxActiveEvents}
+                    </dd>
                   </div>
                   <div className="rounded-lg border border-slate-200 p-3">
                     <dt className="text-xs text-slate-500">Event aktif saat ini</dt>
-                    <dd className="mt-1 font-medium text-slate-900">{userDetailQuery.data.ownedActiveEventsCount}</dd>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {userDetailQuery.data.ownedActiveEventsCount}
+                    </dd>
                   </div>
                 </dl>
               </div>
             ) : null}
             <div className="mt-5 flex justify-end">
-              <Button variant="secondary" onClick={() => setDetailUserId(null)}>Tutup</Button>
+              <Button variant="secondary" onClick={() => setDetailUserId(null)}>
+                Tutup
+              </Button>
             </div>
           </Card>
         </div>

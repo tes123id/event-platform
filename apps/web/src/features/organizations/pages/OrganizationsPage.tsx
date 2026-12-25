@@ -44,7 +44,9 @@ export function OrganizationsPage() {
   const creationAccessQuery = useQuery({
     queryKey: ['organizations', 'creation-access'],
     queryFn: async () => {
-      const response = await apiFetch<{ creationAccess: CreationAccess }>('/organizations/creation-access');
+      const response = await apiFetch<{ creationAccess: CreationAccess }>(
+        '/organizations/creation-access',
+      );
       return response.data.creationAccess;
     },
   });
@@ -57,10 +59,10 @@ export function OrganizationsPage() {
   // Hanya sembunyikan tombol jika data kuota sudah jelas menunjukkan limit habis.
   const limitReached = Boolean(
     !user?.isSuperAdmin &&
-      creationAccessQuery.isSuccess &&
-      creationAccess?.maxOrganizations !== null &&
-      creationAccess?.maxOrganizations !== undefined &&
-      (creationAccess.remainingOrganizations ?? 1) <= 0,
+    creationAccessQuery.isSuccess &&
+    creationAccess?.maxOrganizations !== null &&
+    creationAccess?.maxOrganizations !== undefined &&
+    (creationAccess.remainingOrganizations ?? 1) <= 0,
   );
   const showCreateButton = canCreateOrganization && !limitReached;
 
@@ -93,14 +95,20 @@ export function OrganizationsPage() {
         </Card>
       ) : null}
 
-      {canCreateOrganization && creationAccessQuery.isSuccess && creationAccess && !user?.isSuperAdmin ? (
+      {canCreateOrganization &&
+      creationAccessQuery.isSuccess &&
+      creationAccess &&
+      !user?.isSuperAdmin ? (
         <div className="flex flex-wrap gap-2">
           <Badge variant="neutral">
             Organisasi: {creationAccess.ownedOrganizations}
-            {creationAccess.maxOrganizations === null ? ' / Unlimited' : ` / ${creationAccess.maxOrganizations}`}
+            {creationAccess.maxOrganizations === null
+              ? ' / Unlimited'
+              : ` / ${creationAccess.maxOrganizations}`}
           </Badge>
           <Badge variant="neutral">
-            Batas event aktif: {creationAccess.maxActiveEvents === null ? 'Unlimited' : creationAccess.maxActiveEvents}
+            Batas event aktif:{' '}
+            {creationAccess.maxActiveEvents === null ? 'Unlimited' : creationAccess.maxActiveEvents}
           </Badge>
         </div>
       ) : null}

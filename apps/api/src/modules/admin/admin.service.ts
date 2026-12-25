@@ -79,7 +79,9 @@ export async function listAdminUsers(query: AdminUsersQuery) {
   };
 }
 
-export async function getAdminUser(id: string): Promise<AuthUser & { ownedOrganizationsCount: number; ownedActiveEventsCount: number }> {
+export async function getAdminUser(
+  id: string,
+): Promise<AuthUser & { ownedOrganizationsCount: number; ownedActiveEventsCount: number }> {
   const rows = await db.select().from(users).where(eq(users.id, id)).limit(1);
   const user = rows[0];
 
@@ -91,7 +93,14 @@ export async function getAdminUser(id: string): Promise<AuthUser & { ownedOrgani
     .select({ id: organizationMembers.organizationId })
     .from(organizationMembers)
     .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
-    .where(and(eq(organizationMembers.userId, user.id), eq(organizationMembers.roleKey, 'org_owner'), eq(organizationMembers.status, 'active'), sql`${organizations.status} != 'archived'`));
+    .where(
+      and(
+        eq(organizationMembers.userId, user.id),
+        eq(organizationMembers.roleKey, 'org_owner'),
+        eq(organizationMembers.status, 'active'),
+        sql`${organizations.status} != 'archived'`,
+      ),
+    );
 
   const activeEvents = await db
     .select({ count: count() })
@@ -108,7 +117,11 @@ export async function getAdminUser(id: string): Promise<AuthUser & { ownedOrgani
     )
     .where(sql`${events.status} in ('draft','published','ongoing')`);
 
-  return { ...toAdminUser(user), ownedOrganizationsCount: owned.length, ownedActiveEventsCount: Number(activeEvents[0]?.count ?? 0) };
+  return {
+    ...toAdminUser(user),
+    ownedOrganizationsCount: owned.length,
+    ownedActiveEventsCount: Number(activeEvents[0]?.count ?? 0),
+  };
 }
 
 export async function moderateUser(
@@ -242,10 +255,14 @@ export async function updateUserOrganizationPermission(
 
   const nextCanCreate = input.canCreateOrganization;
   const nextMaxOrganizations = nextCanCreate
-    ? (input.maxOrganizations === undefined ? (target.maxOrganizations ?? 1) : input.maxOrganizations)
+    ? input.maxOrganizations === undefined
+      ? (target.maxOrganizations ?? 1)
+      : input.maxOrganizations
     : null;
   const nextMaxActiveEvents = nextCanCreate
-    ? (input.maxActiveEvents === undefined ? (target.maxActiveEvents ?? 5) : input.maxActiveEvents)
+    ? input.maxActiveEvents === undefined
+      ? (target.maxActiveEvents ?? 5)
+      : input.maxActiveEvents
     : null;
 
   const unchanged =

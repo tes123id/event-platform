@@ -532,7 +532,10 @@ export async function createOrganization(
 ): Promise<OrganizationSummary> {
   if (!actor.isSuperAdmin) {
     if (!actor.canCreateOrganization) {
-      throw new ForbiddenError('Akun Anda belum memiliki izin untuk membuat organisasi.', 'ORGANIZATION_CREATE_FORBIDDEN');
+      throw new ForbiddenError(
+        'Akun Anda belum memiliki izin untuk membuat organisasi.',
+        'ORGANIZATION_CREATE_FORBIDDEN',
+      );
     }
 
     const max = actor.maxOrganizations ?? 1;

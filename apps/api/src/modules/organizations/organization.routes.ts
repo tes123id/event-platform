@@ -15,7 +15,6 @@ import { z } from 'zod';
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireApproved } from '../../middlewares/auth';
-import { AppError } from '../../lib/app-error';
 import {
   requireOrganizationAccess,
   requireOrganizationOwner,

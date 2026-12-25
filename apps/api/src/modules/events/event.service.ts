@@ -412,25 +412,6 @@ export async function listOrganizationEvents(
 
 const ACTIVE_EVENT_STATUSES: EventStatus[] = ['draft', 'published', 'ongoing'];
 
-async function countActiveEventsForOwner(ownerUserId: string): Promise<number> {
-  // Count active events across organizations owned by this user.
-  const rows = await db
-    .select({ count: count() })
-    .from(events)
-    .innerJoin(organizations, eq(organizations.id, events.organizationId))
-    .innerJoin(
-      organizationMembers,
-      and(
-        eq(organizationMembers.organizationId, organizations.id),
-        eq(organizationMembers.userId, ownerUserId),
-        eq(organizationMembers.roleKey, 'org_owner'),
-        eq(organizationMembers.status, 'active'),
-      ),
-    )
-    .where(inArray(events.status, ACTIVE_EVENT_STATUSES));
-  return Number(rows[0]?.count ?? 0);
-}
-
 export async function createEvent(
   actor: AuthUser,
   access: OrganizationAccess,

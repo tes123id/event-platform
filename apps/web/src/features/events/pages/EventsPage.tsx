@@ -63,7 +63,9 @@ export function EventsPage() {
   const creationAccessQuery = useQuery({
     queryKey: ['organizations', 'creation-access'],
     queryFn: async () => {
-      const response = await apiFetch<{ creationAccess: CreationAccess }>('/organizations/creation-access');
+      const response = await apiFetch<{ creationAccess: CreationAccess }>(
+        '/organizations/creation-access',
+      );
       return response.data.creationAccess;
     },
     enabled: !user?.isSuperAdmin,
@@ -80,11 +82,11 @@ export function EventsPage() {
   const creationAccess = creationAccessQuery.data;
   const activeEventLimitReached = Boolean(
     !user?.isSuperAdmin &&
-      isOwner &&
-      creationAccess &&
-      creationAccess.maxActiveEvents !== null &&
-      creationAccess.remainingActiveEvents !== null &&
-      creationAccess.remainingActiveEvents <= 0,
+    isOwner &&
+    creationAccess &&
+    creationAccess.maxActiveEvents !== null &&
+    creationAccess.remainingActiveEvents !== null &&
+    creationAccess.remainingActiveEvents <= 0,
   );
   const canCreateEvent = canCreate && Boolean(organizationId) && !activeEventLimitReached;
 

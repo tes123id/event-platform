@@ -85,11 +85,11 @@ export function DashboardPage() {
   const creationAccess = creationAccessQuery.data;
   const activeEventLimitReached = Boolean(
     !user?.isSuperAdmin &&
-      organization?.membership?.roleKey === ROLE_KEYS.ORG_OWNER &&
-      creationAccess &&
-      creationAccess.maxActiveEvents !== null &&
-      creationAccess.remainingActiveEvents !== null &&
-      creationAccess.remainingActiveEvents <= 0,
+    organization?.membership?.roleKey === ROLE_KEYS.ORG_OWNER &&
+    creationAccess &&
+    creationAccess.maxActiveEvents !== null &&
+    creationAccess.remainingActiveEvents !== null &&
+    creationAccess.remainingActiveEvents <= 0,
   );
   const canCreateEvent =
     (organization?.membership?.permissions.includes(PERMISSION_KEYS.EVENT_CREATE) ?? false) &&
@@ -170,10 +170,7 @@ export function DashboardPage() {
           className="bg-white py-16"
           action={
             canCreateOrganization ? (
-              <Link
-                to="/app/organizations/new"
-                className={buttonClasses({ className: 'w-fit' })}
-              >
+              <Link to="/app/organizations/new" className={buttonClasses({ className: 'w-fit' })}>
                 <Plus className="size-4" aria-hidden="true" />
                 Buat Organisasi
               </Link>

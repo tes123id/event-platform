@@ -650,19 +650,13 @@ export async function getSessionUser(token: string | undefined): Promise<AuthUse
   const idleMs = now.getTime() - lastUsedAt.getTime();
 
   if (idleMs > idleTimeoutMs) {
-    await db
-      .update(authSessions)
-      .set({ revokedAt: now })
-      .where(eq(authSessions.id, sessionId));
+    await db.update(authSessions).set({ revokedAt: now }).where(eq(authSessions.id, sessionId));
     return null;
   }
 
   // Throttle last-used updates to avoid a write on every API request.
   if (idleMs > 5 * 60_000) {
-    await db
-      .update(authSessions)
-      .set({ lastUsedAt: now })
-      .where(eq(authSessions.id, sessionId));
+    await db.update(authSessions).set({ lastUsedAt: now }).where(eq(authSessions.id, sessionId));
   }
 
   return {
