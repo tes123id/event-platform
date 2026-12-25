@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../app_dialog.dart';
+
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../api_client.dart';
@@ -366,7 +369,7 @@ class _ScannerPageState extends State<ScannerPage> {
 
   Future<void> _openManualToken() async {
     final controller = TextEditingController(text: _manualTokenController.text);
-    final value = await showDialog<String>(
+    final value = await showAppDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Input token manual'),

@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'api_client.dart';
+import 'app_dialog.dart';
 import 'models.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppVisibility.install();
   await initializeDateFormatting('id_ID');
   final api = ApiClient();
   await api.load();

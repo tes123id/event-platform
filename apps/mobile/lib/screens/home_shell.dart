@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app_dialog.dart';
+
 import '../api_client.dart';
 import '../models.dart';
 import '../operator_controller.dart';
@@ -62,7 +64,7 @@ class _HomeShellState extends State<HomeShell> {
     if (!mounted || _sessionDialogOpen) return;
     _sessionDialogOpen = true;
 
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
@@ -92,7 +94,7 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _logout() async {
     final pendingCount = _controller.pending.length;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Logout dari aplikasi?'),
@@ -132,7 +134,7 @@ class _HomeShellState extends State<HomeShell> {
     _exitDialogOpen = true;
 
     try {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Keluar dari aplikasi?'),

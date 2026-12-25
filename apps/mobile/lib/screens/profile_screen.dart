@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_dialog.dart';
+
 import '../api_client.dart';
 import '../app_version.dart';
 import '../local_passkey.dart';
@@ -79,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final passwordController = TextEditingController();
     String? password;
     try {
-      password = await showDialog<String>(
+      password = await showAppDialog<String>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Aktifkan PassKey'),
@@ -177,7 +179,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _disablePasskey() async {
     final confirmed =
-        await showDialog<bool>(
+        await showAppDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Nonaktifkan PassKey?'),
