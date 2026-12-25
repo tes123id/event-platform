@@ -22,7 +22,7 @@ class EventPlatformApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF4F46E5),
+      seedColor: const Color(0xFF1769FF),
       brightness: Brightness.light,
     );
 

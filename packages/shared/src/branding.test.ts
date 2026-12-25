@@ -7,6 +7,9 @@ describe('branding assets', () => {
     expect(isBrandingAssetValue('https://cdn.example.com/logo.png')).toBe(true);
     expect(isBrandingAssetValue('http://localhost:3000/logo.svg')).toBe(true);
     expect(isBrandingAssetValue('/assets/logo.png')).toBe(true);
+    expect(isBrandingAssetValue('/branding/logo-light.png')).toBe(true);
+    expect(isBrandingAssetValue('/branding/favicon.ico')).toBe(true);
+    expect(isBrandingAssetValue('/uploads/branding/logo.png')).toBe(true);
     expect(isBrandingAssetValue('data:image/png;base64,iVBORw0KGgo=')).toBe(true);
     expect(isBrandingAssetValue('data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=')).toBe(true);
   });
@@ -15,6 +18,8 @@ describe('branding assets', () => {
     expect(isBrandingAssetValue('javascript:alert(1)')).toBe(false);
     expect(isBrandingAssetValue('ftp://example.com/logo.png')).toBe(false);
     expect(isBrandingAssetValue('data:text/html;base64,PHNjcmlwdD4=')).toBe(false);
+    expect(isBrandingAssetValue('/etc/passwd')).toBe(false);
+    expect(isBrandingAssetValue('/branding/../secret.png')).toBe(false);
   });
 
   it('validates the public branding response', () => {

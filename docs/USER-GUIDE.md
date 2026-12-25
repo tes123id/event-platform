@@ -175,6 +175,7 @@ Sidebar berubah mengikuti konteks:
 - Ubah **Nama platform**. Nama ini dipakai di logo teks, footer, judul tab browser, email, dan metadata halaman publik.
 - **Logo latar terang** tampil pada tema terang; **Logo latar gelap** tampil pada tema gelap dan panel gelap.
 - **Favicon** tampil sebagai ikon tab browser.
+- Aset bawaan Event123 (logo terang/gelap, favicon, ikon launcher, dan splash) tersedia di `apps/web/public/branding/` dan `apps/mobile/assets/branding/`.
 - Setiap gambar dapat diisi dengan URL `https://...` atau diunggah dari perangkat. Pratinjau tampil langsung sebelum disimpan.
 - Format gambar yang didukung: PNG, JPG, WebP, GIF, SVG, atau ICO; ukuran file maksimal 200 KB.
 - Klik **Simpan pengaturan**. Branding langsung diperbarui tanpa perlu deploy ulang.

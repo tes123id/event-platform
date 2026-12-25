@@ -24,8 +24,8 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const _brand = Color(0xFF4F46E5);
-  static const _brandDark = Color(0xFF3730A3);
+  static const _brand = Color(0xFF1769FF);
+  static const _brandDark = Color(0xFF0B57D0);
   static const _slate = Color(0xFF64748B);
 
   late final OperatorController _controller;

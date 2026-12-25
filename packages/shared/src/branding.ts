@@ -18,8 +18,8 @@ export function isBrandingAssetValue(value: string): boolean {
   }
 
   if (value.startsWith('/')) {
-    // Only allow local uploaded assets served by this app.
-    return /^\/uploads\/[a-z0-9/_-]+\.(png|jpe?g|webp|gif|svg|ico)$/i.test(value);
+    // Only allow local static/uploaded assets served by this app.
+    return /^\/(?:assets|branding|uploads)\/(?!.*\.\.)[a-z0-9/_.-]+\.(png|jpe?g|webp|gif|svg|ico)$/i.test(value);
   }
 
   try {
@@ -48,8 +48,8 @@ export const publicBrandingSchema = z.object({
 export type PublicBranding = z.infer<typeof publicBrandingSchema>;
 
 export const DEFAULT_BRANDING: PublicBranding = {
-  platformName: 'EventPlatform',
-  logoLightUrl: '',
-  logoDarkUrl: '',
-  faviconUrl: '',
+  platformName: 'Event123',
+  logoLightUrl: '/branding/logo-light.png',
+  logoDarkUrl: '/branding/logo-dark.png',
+  faviconUrl: '/branding/favicon.ico',
 };

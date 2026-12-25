@@ -1,0 +1,12 @@
+{
+  "name": "Event123",
+  "short_name": "Event123",
+  "icons": [
+    { "src": "/branding/favicon-128.png", "sizes": "128x128", "type": "image/png" },
+    { "src": "/branding/favicon-256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "/branding/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "theme_color": "#1769FF",
+  "background_color": "#FFFFFF",
+  "display": "standalone"
+}

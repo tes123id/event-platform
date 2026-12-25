@@ -91,21 +91,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Center(
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Icon(
-                        Icons.qr_code_scanner,
-                        color: Colors.white,
-                        size: 34,
-                      ),
+                    child: Image.asset(
+                      'assets/branding/logo.png',
+                      height: 48,
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Event123',
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   Text(
                     'EventPlatform Scanner',
                     textAlign: TextAlign.center,

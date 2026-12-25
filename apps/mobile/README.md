@@ -40,14 +40,29 @@ flutter analyze
 flutter test
 ```
 
-## Native splash
+## Native splash & ikon
 
 Konfigurasi splash berada di bagian `flutter_native_splash` pada
-`pubspec.yaml`. Setelah mengubah artwork atau warna, regenerasi file native:
+`pubspec.yaml` (mode terang, gelap, dan Android 12). Setelah mengubah artwork
+atau warna, regenerasi file native:
 
 ```bash
 dart run flutter_native_splash:create
 ```
+
+Ikon launcher Android (adaptive + legacy) dan iOS diatur lewat
+`flutter_launcher_icons`:
+
+```bash
+dart run flutter_launcher_icons
+```
+
+Aset sumber ada di `assets/branding/`:
+- `logo.png` / `logo_dark.png` — logo horizontal untuk UI aplikasi
+- `splash_logo.png` / `splash_logo_dark.png` — logo splash bertumpuk (terang/gelap)
+- `splash_mark.png` — ikon Android 12 splash
+- `launcher_icon.png`, `launcher_background.png`, `launcher_foreground.png` — ikon launcher (full-bleed iOS & adaptive Android)
+- File `.svg` disimpan sebagai sumber vektor untuk regenerasi aset.
 
 ## Bump versi
 
@@ -142,7 +157,7 @@ lib/
   screens/home_shell.dart   # Bottom navigation + tab beranda/riwayat
   screens/scanner_page.dart # Halaman kamera + pratinjau sebelum check-in
 assets/
-  branding/splash_logo.png  # Artwork native splash
+  branding/                 # Logo, splash, dan ikon launcher Event123
 scripts/
   bump_version.sh           # Naikkan versi pubspec.yaml
   build_apk.sh              # Build APK release + salin ke dist/
