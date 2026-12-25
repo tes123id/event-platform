@@ -95,12 +95,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       'assets/branding/logo.png',
                       height: 48,
                       fit: BoxFit.contain,
-                      semanticLabel: 'Event123',
+                      semanticLabel: 'Event 123',
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'EventPlatform Scanner',
+                    'Event 123',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,

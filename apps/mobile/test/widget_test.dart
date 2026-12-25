@@ -8,7 +8,7 @@ void main() {
   testWidgets('menampilkan form login operator', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginScreen(api: ApiClient())));
 
-    expect(find.text('EventPlatform Scanner'), findsOneWidget);
+    expect(find.text('Event 123'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);

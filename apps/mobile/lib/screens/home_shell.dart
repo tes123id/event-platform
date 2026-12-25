@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,6 +32,7 @@ class _HomeShellState extends State<HomeShell> {
   late final OperatorController _controller;
   int _tab = 0;
   bool _sessionDialogOpen = false;
+  bool _exitDialogOpen = false;
 
   @override
   void initState() {
@@ -92,12 +94,14 @@ class _HomeShellState extends State<HomeShell> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Keluar dari aplikasi?'),
+        title: const Text('Logout dari aplikasi?'),
         content: Text(
           pendingCount > 0
-              ? 'Masih ada $pendingCount check-in offline yang belum tersinkronkan. '
-                    'Data tetap tersimpan dan akan disinkronkan saat Anda masuk kembali dengan akun yang sama.'
-              : 'Anda akan keluar dari akun ${widget.user.email}.',
+              ? 'Anda akan keluar dari akun ${widget.user.email}. '
+                    'Masih ada $pendingCount check-in offline yang belum tersinkronkan; '
+                    'data tetap tersimpan dan akan disinkronkan saat Anda masuk kembali dengan akun yang sama.'
+              : 'Anda akan keluar dari akun ${widget.user.email}. '
+                    'Sesi login di perangkat ini akan dicabut.',
         ),
         actions: [
           TextButton(
@@ -106,7 +110,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Keluar'),
+            child: const Text('Logout'),
           ),
         ],
       ),
@@ -120,6 +124,43 @@ class _HomeShellState extends State<HomeShell> {
       MaterialPageRoute(builder: (_) => LoginScreen(api: widget.api)),
       (route) => false,
     );
+  }
+
+  Future<void> _confirmExitApp() async {
+    if (_exitDialogOpen) return;
+    _exitDialogOpen = true;
+
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Keluar dari aplikasi?'),
+          content: Text(
+            _controller.hasPending
+                ? 'Aplikasi Event 123 akan ditutup. '
+                      '${_controller.pending.length} check-in offline tetap tersimpan dan akan disinkronkan saat Anda membuka aplikasi kembali.'
+                : 'Aplikasi Event 123 akan ditutup. '
+                      'Sesi login tetap tersimpan untuk pembukaan berikutnya.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Keluar'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed == true) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _exitDialogOpen = false;
+    }
   }
 
   Future<void> _openScanner() async {
@@ -179,98 +220,116 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _tab == 0 ? 'Beranda' : 'Riwayat',
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
-            ),
-            Text(
-              _tab == 0
-                  ? 'Check-in peserta event'
-                  : 'Daftar check-in pada sesi terpilih',
-              style: const TextStyle(
-                fontSize: 11,
-                color: _slate,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          if (_controller.offline)
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.cloud_off, size: 13, color: Color(0xFFB45309)),
-                      SizedBox(width: 4),
-                      Text(
-                        'Offline',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFFB45309),
-                        ),
-                      ),
-                    ],
-                  ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_tab == 1) {
+          setState(() => _tab = 0);
+          return;
+        }
+        unawaited(_confirmExitApp());
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 16,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _tab == 0 ? 'Beranda' : 'Riwayat',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
                 ),
               ),
-            ),
-          PopupMenuButton<String>(
-            tooltip: 'Menu',
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) {
-              if (value == 'logout') {
-                unawaited(_logout());
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: 'logout',
-                child: Row(
-                  children: [
-                    Icon(Icons.logout, size: 18),
-                    SizedBox(width: 10),
-                    Text('Keluar'),
-                  ],
+              Text(
+                _tab == 0
+                    ? 'Check-in peserta event'
+                    : 'Daftar check-in pada sesi terpilih',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: _slate,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ],
           ),
-        ],
+          actions: [
+            if (_controller.offline)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.cloud_off,
+                          size: 13,
+                          color: Color(0xFFB45309),
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Offline',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFB45309),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            PopupMenuButton<String>(
+              tooltip: 'Menu',
+              icon: const Icon(Icons.more_vert),
+              onSelected: (value) {
+                if (value == 'logout') {
+                  unawaited(_logout());
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'logout',
+                  child: Row(
+                    children: [
+                      Icon(Icons.logout, size: 18),
+                      SizedBox(width: 10),
+                      Text('Logout'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        body: IndexedStack(
+          index: _tab,
+          children: [_buildHomeTab(), _buildHistoryTab()],
+        ),
+        bottomNavigationBar: _buildBottomNav(),
+        floatingActionButton: FloatingActionButton(
+          onPressed: _openScanner,
+          tooltip: 'Scan QR',
+          shape: const CircleBorder(),
+          backgroundColor: _brand,
+          foregroundColor: Colors.white,
+          child: const Icon(Icons.qr_code_scanner, size: 28),
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       ),
-      body: IndexedStack(
-        index: _tab,
-        children: [_buildHomeTab(), _buildHistoryTab()],
-      ),
-      bottomNavigationBar: _buildBottomNav(),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openScanner,
-        tooltip: 'Scan QR',
-        shape: const CircleBorder(),
-        backgroundColor: _brand,
-        foregroundColor: Colors.white,
-        child: const Icon(Icons.qr_code_scanner, size: 28),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
     );
   }
 

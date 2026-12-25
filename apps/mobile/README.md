@@ -1,4 +1,4 @@
-# EventPlatform Scanner (Flutter)
+# Event 123 (Flutter Scanner)
 
 Aplikasi mobile untuk operator check-in EventPlatform.
 
@@ -14,6 +14,7 @@ Aplikasi mobile untuk operator check-in EventPlatform.
 - Mode offline: check-in disimpan di perangkat lalu disinkronkan otomatis saat koneksi kembali.
 - Riwayat check-in pada sesi terpilih.
 - Logout meminta konfirmasi dan mengingatkan bila masih ada antrean offline.
+- Tombol back di tab Beranda meminta konfirmasi keluar aplikasi; back di tab Riwayat kembali ke Beranda.
 - Native splash screen bermerek Event123 di Android dan iOS.
 
 ## Menjalankan

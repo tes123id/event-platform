@@ -27,7 +27,7 @@ class EventPlatformApp extends StatelessWidget {
     );
 
     return MaterialApp(
-      title: 'EventPlatform Scanner',
+      title: 'Event 123',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -62,6 +62,14 @@ class EventPlatformApp extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             side: const BorderSide(color: Color(0xFFE2E8F0)),
           ),
+        ),
+        dialogTheme: const DialogThemeData(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+        ),
+        popupMenuTheme: const PopupMenuThemeData(
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
         ),
       ),
       home: AuthGate(api: api),
