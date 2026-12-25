@@ -39,7 +39,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/web/server.mjs'],
+    files: ['apps/web/server.mjs', 'scripts/*.mjs'],
     languageOptions: {
       globals: {
         ...globals.node,

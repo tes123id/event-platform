@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
+import '../app_version.dart';
+import '../passkey_errors.dart';
 import 'home_shell.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -13,22 +15,28 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  late final TextEditingController _serverController;
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _loading = false;
+  bool _passkeyLoading = false;
   bool _obscurePassword = true;
   String? _error;
+  String _versionLabel = '';
 
   @override
   void initState() {
     super.initState();
-    _serverController = TextEditingController(text: widget.api.baseUrl);
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    final label = await loadAppVersionLabel();
+    if (!mounted) return;
+    setState(() => _versionLabel = label);
   }
 
   @override
   void dispose() {
-    _serverController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -41,12 +49,12 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await widget.api.saveBaseUrl(_serverController.text);
       final user = await widget.api.login(
         email: _emailController.text,
         password: _passwordController.text,
       );
 
+      if (!mounted) return;
       if (!user.isApproved) {
         setState(() {
           _error =
@@ -56,22 +64,68 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => HomeShell(api: widget.api, user: user),
         ),
       );
     } on ApiException catch (error) {
+      if (!mounted) return;
       setState(() {
         _error = error.message;
         _loading = false;
       });
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         _error =
             'Tidak dapat terhubung ke server. Periksa URL API dan koneksi.';
         _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loginWithPasskey() async {
+    setState(() {
+      _passkeyLoading = true;
+      _error = null;
+    });
+
+    try {
+      final email = _emailController.text.trim();
+      final user = await widget.api.loginWithPasskey(
+        email: email.isEmpty ? null : email,
+      );
+
+      if (!mounted) return;
+      if (!user.isApproved) {
+        setState(() {
+          _error =
+              'Akun Anda berstatus ${user.status}. Hubungi admin platform untuk persetujuan.';
+          _passkeyLoading = false;
+        });
+        return;
+      }
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => HomeShell(api: widget.api, user: user),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.message;
+        _passkeyLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = passkeyErrorMessage(
+          error,
+          'Login dengan passkey gagal. Silakan coba lagi.',
+        );
+        _passkeyLoading = false;
       });
     }
   }
@@ -157,7 +211,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 16),
                           FilledButton.icon(
-                            onPressed: _loading ? null : _login,
+                            onPressed: _loading || _passkeyLoading
+                                ? null
+                                : _login,
                             icon: _loading
                                 ? const SizedBox(
                                     width: 18,
@@ -170,6 +226,29 @@ class _LoginScreenState extends State<LoginScreen> {
                                 : const Icon(Icons.login),
                             label: Text(_loading ? 'Memeriksa...' : 'Masuk'),
                             style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: _loading || _passkeyLoading
+                                ? null
+                                : _loginWithPasskey,
+                            icon: _passkeyLoading
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.fingerprint),
+                            label: Text(
+                              _passkeyLoading
+                                  ? 'Memeriksa passkey...'
+                                  : 'Masuk dengan Passkey',
+                            ),
+                            style: OutlinedButton.styleFrom(
                               minimumSize: const Size.fromHeight(48),
                             ),
                           ),
@@ -199,35 +278,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    childrenPadding: const EdgeInsets.only(bottom: 12),
-                    title: const Text(
-                      'Pengaturan server',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                  Center(
+                    child: Text(
+                      _versionLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF94A3B8),
+                      ),
                     ),
-                    children: [
-                      TextField(
-                        controller: _serverController,
-                        keyboardType: TextInputType.url,
-                        decoration: const InputDecoration(
-                          labelText: 'Base URL API',
-                          hintText: 'http://10.0.2.2:3000/api/v1',
-                          prefixIcon: Icon(Icons.dns_outlined),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Android emulator: http://10.0.2.2:3000/api/v1\n'
-                        'iOS simulator: http://localhost:3000/api/v1\n'
-                        'Perangkat fisik: gunakan IP LAN komputer server.',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF94A3B8),
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),

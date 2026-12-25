@@ -38,7 +38,7 @@ import { generateRecoveryCodes, generateTotpSecret, totpUri, verifyTotp } from '
 import { normalizeWhatsAppTarget, sendWhatsAppMessage } from '../../lib/whatsapp';
 import { getPlatformSettings } from '../admin/platform-settings.service';
 
-interface SessionMeta {
+export interface SessionMeta {
   ip?: string;
   userAgent?: string;
 }
@@ -178,7 +178,7 @@ async function consumeVerificationCode(input: {
   return { target: row.target };
 }
 
-async function createSession(userId: string, meta: SessionMeta): Promise<string> {
+export async function createSession(userId: string, meta: SessionMeta): Promise<string> {
   const token = generateOpaqueToken();
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
 

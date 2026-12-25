@@ -4,6 +4,9 @@ import {
   changePasswordRequestSchema,
   forgotPasswordRequestSchema,
   loginRequestSchema,
+  passkeyAuthenticationVerifyRequestSchema,
+  passkeyLoginOptionsRequestSchema,
+  passkeyRegistrationVerifyRequestSchema,
   registerRequestSchema,
   resetPasswordRequestSchema,
   twoFactorDisableRequestSchema,
@@ -15,17 +18,27 @@ import {
   updateProfileRequestSchema,
   verificationCodeSchema,
 } from '@event-platform/shared';
+import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireSuperAdmin } from '../../middlewares/auth';
 import {
   changePasswordLimiter,
   forgotPasswordLimiter,
   loginLimiter,
+  passkeyLimiter,
   registerLimiter,
   twoFactorLimiter,
   verificationLimiter,
 } from '../../middlewares/rate-limit';
 import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from '../../lib/cookies';
+import {
+  deletePasskey,
+  finishPasskeyAuthentication,
+  finishPasskeyRegistration,
+  listPasskeys,
+  startPasskeyAuthentication,
+  startPasskeyRegistration,
+} from './passkey.service';
 import {
   changePassword,
   disableTwoFactor,
@@ -97,6 +110,69 @@ authRouter.post(
       success: true,
       data: result,
     });
+  }),
+);
+
+authRouter.get(
+  '/passkeys',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const items = await listPasskeys(req.user!.id);
+    res.json({ success: true, data: { items } });
+  }),
+);
+
+authRouter.post(
+  '/passkeys/register/options',
+  requireAuth,
+  passkeyLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await startPasskeyRegistration(req.user!);
+    res.json({ success: true, data: result });
+  }),
+);
+
+authRouter.post(
+  '/passkeys/register/verify',
+  requireAuth,
+  passkeyLimiter,
+  asyncHandler(async (req, res) => {
+    const input = passkeyRegistrationVerifyRequestSchema.parse(req.body);
+    const passkey = await finishPasskeyRegistration(req.user!, input);
+    res.status(201).json({ success: true, data: { passkey } });
+  }),
+);
+
+authRouter.delete(
+  '/passkeys/:passkeyId',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const result = await deletePasskey(req.user!, getRouteParam(req, 'passkeyId'));
+    res.json({ success: true, data: result });
+  }),
+);
+
+authRouter.post(
+  '/passkeys/login/options',
+  passkeyLimiter,
+  asyncHandler(async (req, res) => {
+    const input = passkeyLoginOptionsRequestSchema.parse(req.body ?? {});
+    const result = await startPasskeyAuthentication(input);
+    res.json({ success: true, data: result });
+  }),
+);
+
+authRouter.post(
+  '/passkeys/login/verify',
+  passkeyLimiter,
+  asyncHandler(async (req, res) => {
+    const input = passkeyAuthenticationVerifyRequestSchema.parse(req.body);
+    const result = await finishPasskeyAuthentication(input, {
+      ip: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+    setSessionCookie(res, result.token);
+    res.json({ success: true, data: { user: result.user } });
   }),
 );
 

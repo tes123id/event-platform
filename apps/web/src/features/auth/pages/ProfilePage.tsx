@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import {
   BadgeCheck,
   CheckCircle2,
+  Fingerprint,
   KeyRound,
   LoaderCircle,
   LogOut,
@@ -25,6 +26,7 @@ import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { cn } from '../../../lib/cn';
 import { useAuth } from '../../auth/AuthProvider';
+import { PasskeySettings } from '../components/PasskeySettings';
 import { TwoFactorSettings } from '../components/TwoFactorSettings';
 
 const statusLabels: Record<UserStatus, string> = {
@@ -41,7 +43,7 @@ const statusVariants: Record<UserStatus, BadgeVariant> = {
   suspended: 'neutral',
 };
 
-type ProfileTab = 'account' | 'password' | 'two-factor';
+type ProfileTab = 'account' | 'password' | 'two-factor' | 'passkeys';
 
 const tabs: Array<{
   id: ProfileTab;
@@ -62,6 +64,12 @@ const tabs: Array<{
     icon: KeyRound,
   },
   {
+    id: 'passkeys',
+    label: 'Passkey',
+    description: 'Login biometrik perangkat',
+    icon: Fingerprint,
+  },
+  {
     id: 'two-factor',
     label: 'Autentikasi 2FA',
     description: 'Authenticator dan email',
@@ -75,6 +83,9 @@ function tabFromParam(value: string | null): ProfileTab {
   }
   if (value === 'two-factor') {
     return 'two-factor';
+  }
+  if (value === 'passkeys') {
+    return 'passkeys';
   }
   return 'account';
 }
@@ -167,6 +178,7 @@ export function ProfilePage() {
         <div className="min-w-0">
           {tab === 'account' ? <AccountTab user={user} /> : null}
           {tab === 'password' ? <PasswordTab /> : null}
+          {tab === 'passkeys' ? <PasskeySettings /> : null}
           {tab === 'two-factor' ? (
             <TwoFactorSettings onOpenAccount={() => selectTab('account')} />
           ) : null}

@@ -22,7 +22,8 @@
     "db:seed:prod": "pnpm --filter @event-platform/api db:seed:prod",
     "db:studio": "pnpm --filter @event-platform/api db:studio",
     "mobile:bump": "bash apps/mobile/scripts/bump_version.sh",
-    "mobile:build": "bash apps/mobile/scripts/build_apk.sh"
+    "mobile:build": "bash apps/mobile/scripts/build_apk.sh",
+    "passkey:well-known": "node scripts/generate-passkey-well-known.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

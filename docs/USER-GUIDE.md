@@ -180,6 +180,14 @@ Sidebar berubah mengikuti konteks:
 - Format gambar yang didukung: PNG, JPG, WebP, GIF, SVG, atau ICO; ukuran file maksimal 200 KB.
 - Klik **Simpan pengaturan**. Branding langsung diperbarui tanpa perlu deploy ulang.
 
+### Passkey (login biometrik)
+
+- Pengguna dapat menambahkan passkey dari **Profil → Passkey** (web) atau menu titik tiga →
+  **Akun** (aplikasi mobile).
+- Setelah passkey terdaftar, login dapat dilakukan melalui tombol **Masuk dengan Passkey** tanpa
+  mengetik password.
+- Passkey dapat dihapus kapan saja dari halaman pengaturan akun yang sama.
+
 ## 8. Troubleshooting
 
 | Masalah                          | Tindakan                                                       |

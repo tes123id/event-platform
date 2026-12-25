@@ -323,9 +323,12 @@ async function serveStatic(req, res, pathname) {
   }
 
   const extension = path.extname(filePath).toLowerCase();
+  const isAppleAssociation = pathname === '/.well-known/apple-app-site-association';
   const headers = {
     ...securityHeaders(),
-    'Content-Type': mimeTypes[extension] ?? 'application/octet-stream',
+    'Content-Type': isAppleAssociation
+      ? 'application/json; charset=utf-8'
+      : (mimeTypes[extension] ?? 'application/octet-stream'),
     'Cache-Control': pathname.startsWith('/assets/')
       ? 'public, max-age=31536000, immutable'
       : 'public, max-age=300',
@@ -385,7 +388,11 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  if (pathname.startsWith('/assets/') || path.extname(pathname)) {
+  if (
+    pathname.startsWith('/assets/') ||
+    pathname.startsWith('/.well-known/') ||
+    path.extname(pathname)
+  ) {
     const served = await serveStatic(req, res, pathname);
     if (served) {
       return;

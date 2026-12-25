@@ -39,6 +39,9 @@ const envSchema = z.object({
     .max(60 * 24 * 30)
     .default(1440),
   QR_TOKEN_SECRET: z.string().min(16).default('dev-only-qr-secret-change-me'),
+  WEBAUTHN_RP_ID: z.string().trim().min(1).optional(),
+  WEBAUTHN_RP_NAME: z.string().trim().min(1).max(100).optional(),
+  WEBAUTHN_ORIGINS: z.string().optional(),
   SUPER_ADMIN_EMAIL: z
     .string()
     .refine((value) => value.includes('@'), 'SUPER_ADMIN_EMAIL tidak valid')

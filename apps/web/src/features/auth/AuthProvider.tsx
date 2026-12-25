@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { startAuthentication } from '@simplewebauthn/browser';
 import type { AuthUser, LoginRequest, LoginResult, RegisterRequest } from '@event-platform/shared';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { apiFetch, ApiError } from '../../lib/api';
@@ -10,6 +11,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (input: LoginRequest) => Promise<LoginResult>;
+  loginWithPasskey: (email?: string) => Promise<AuthUser>;
   completeTwoFactor: (challengeToken: string, code: string) => Promise<AuthUser>;
   register: (input: RegisterRequest) => Promise<AuthUser>;
   logout: () => Promise<void>;
@@ -69,6 +71,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return response.data;
     }
 
+    async function loginWithPasskey(email?: string): Promise<AuthUser> {
+      const optionsResponse = await apiFetch<{
+        challengeId: string;
+        options: Parameters<typeof startAuthentication>[0]['optionsJSON'];
+      }>('/auth/passkeys/login/options', {
+        method: 'POST',
+        body: JSON.stringify(email ? { email } : {}),
+      });
+
+      const credential = await startAuthentication({
+        optionsJSON: optionsResponse.data.options,
+      });
+
+      const verifyResponse = await apiFetch<{ user: AuthUser }>('/auth/passkeys/login/verify', {
+        method: 'POST',
+        body: JSON.stringify({
+          challengeId: optionsResponse.data.challengeId,
+          response: credential,
+        }),
+      });
+
+      clearUserDataCache();
+      queryClient.setQueryData(['auth', 'me'], verifyResponse.data.user);
+      return verifyResponse.data.user;
+    }
+
     async function completeTwoFactor(challengeToken: string, code: string): Promise<AuthUser> {
       const response = await apiFetch<{ user: AuthUser }>('/auth/2fa/verify', {
         method: 'POST',
@@ -109,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: meQuery.isLoading,
       isAuthenticated: Boolean(user),
       login,
+      loginWithPasskey,
       completeTwoFactor,
       register,
       logout,

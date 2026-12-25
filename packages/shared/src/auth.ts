@@ -136,3 +136,48 @@ export const authResponseSchema = z.object({
 });
 
 export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+export const passkeyCredentialResponseSchema = z.object({
+  id: z.string().min(1),
+  rawId: z.string().min(1),
+  type: z.string().min(1),
+  response: z.record(z.string(), z.unknown()),
+  clientExtensionResults: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const passkeyRegistrationVerifyRequestSchema = z.object({
+  challengeId: z.string().min(1),
+  name: z.string().trim().min(1).max(80).optional(),
+  response: passkeyCredentialResponseSchema,
+});
+
+export type PasskeyRegistrationVerifyRequest = z.infer<
+  typeof passkeyRegistrationVerifyRequestSchema
+>;
+
+export const passkeyAuthenticationVerifyRequestSchema = z.object({
+  challengeId: z.string().min(1),
+  response: passkeyCredentialResponseSchema,
+});
+
+export type PasskeyAuthenticationVerifyRequest = z.infer<
+  typeof passkeyAuthenticationVerifyRequestSchema
+>;
+
+export const passkeyLoginOptionsRequestSchema = z.object({
+  email: z.string().trim().toLowerCase().email().optional(),
+});
+
+export type PasskeyLoginOptionsRequest = z.infer<typeof passkeyLoginOptionsRequestSchema>;
+
+export const passkeySummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  deviceType: z.string().nullable(),
+  backedUp: z.boolean(),
+  transports: z.array(z.string()),
+  createdAt: z.string(),
+  lastUsedAt: z.string().nullable(),
+});
+
+export type PasskeySummary = z.infer<typeof passkeySummarySchema>;

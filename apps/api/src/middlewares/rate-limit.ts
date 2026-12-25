@@ -73,3 +73,9 @@ export const registrationLookupLimiter = rateLimit({
   limit: 10,
   ...jsonRateLimit('Terlalu banyak pencarian status. Silakan coba lagi sebentar.'),
 });
+
+export const passkeyLimiter = rateLimit({
+  windowMs: 10 * 60_000,
+  limit: 30,
+  ...jsonRateLimit('Terlalu banyak percobaan passkey. Silakan coba lagi nanti.'),
+});

@@ -5,6 +5,11 @@ class AuthUser {
     required this.email,
     required this.status,
     required this.isSuperAdmin,
+    this.phone,
+    this.emailVerified = false,
+    this.phoneVerified = false,
+    this.twoFactorEnabled = false,
+    this.createdAt,
   });
 
   final String id;
@@ -12,6 +17,11 @@ class AuthUser {
   final String email;
   final String status;
   final bool isSuperAdmin;
+  final String? phone;
+  final bool emailVerified;
+  final bool phoneVerified;
+  final bool twoFactorEnabled;
+  final String? createdAt;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     return AuthUser(
@@ -20,6 +30,11 @@ class AuthUser {
       email: json['email'] as String,
       status: json['status'] as String,
       isSuperAdmin: json['isSuperAdmin'] as bool? ?? false,
+      phone: json['phone'] as String?,
+      emailVerified: json['emailVerified'] as bool? ?? false,
+      phoneVerified: json['phoneVerified'] as bool? ?? false,
+      twoFactorEnabled: json['twoFactorEnabled'] as bool? ?? false,
+      createdAt: json['createdAt'] as String?,
     );
   }
 
@@ -29,9 +44,48 @@ class AuthUser {
     'email': email,
     'status': status,
     'isSuperAdmin': isSuperAdmin,
+    'phone': phone,
+    'emailVerified': emailVerified,
+    'phoneVerified': phoneVerified,
+    'twoFactorEnabled': twoFactorEnabled,
+    'createdAt': createdAt,
   };
 
   bool get isApproved => status == 'approved' || isSuperAdmin;
+}
+
+class PasskeyInfo {
+  const PasskeyInfo({
+    required this.id,
+    required this.name,
+    this.deviceType,
+    this.backedUp = false,
+    this.transports = const [],
+    required this.createdAt,
+    this.lastUsedAt,
+  });
+
+  final String id;
+  final String name;
+  final String? deviceType;
+  final bool backedUp;
+  final List<String> transports;
+  final String createdAt;
+  final String? lastUsedAt;
+
+  factory PasskeyInfo.fromJson(Map<String, dynamic> json) {
+    return PasskeyInfo(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      deviceType: json['deviceType'] as String?,
+      backedUp: json['backedUp'] as bool? ?? false,
+      transports: (json['transports'] as List<dynamic>? ?? [])
+          .whereType<String>()
+          .toList(),
+      createdAt: json['createdAt'] as String,
+      lastUsedAt: json['lastUsedAt'] as String?,
+    );
+  }
 }
 
 class OperatorSession {

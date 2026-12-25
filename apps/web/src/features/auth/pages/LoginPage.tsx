@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Fingerprint, LoaderCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
@@ -31,13 +31,14 @@ function safeRedirectPath(value: string | undefined): string {
 }
 
 export function LoginPage() {
-  const { user, login, completeTwoFactor } = useAuth();
+  const { user, login, loginWithPasskey, completeTwoFactor } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPasskeySubmitting, setIsPasskeySubmitting] = useState(false);
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [twoFactorMethod, setTwoFactorMethod] = useState<'totp' | 'email'>('totp');
@@ -109,6 +110,36 @@ export function LoginPage() {
       );
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handlePasskeyLogin() {
+    setError(null);
+    setIsPasskeySubmitting(true);
+
+    try {
+      const passkeyUser = await loginWithPasskey(email.trim() || undefined);
+      clearExplicitLogout();
+
+      if (passkeyUser.status === 'approved' || passkeyUser.isSuperAdmin) {
+        navigate(passkeyUser.isSuperAdmin && !hasExplicitFrom ? '/admin' : from, {
+          replace: true,
+        });
+      } else {
+        navigate('/account-status', { replace: true });
+      }
+    } catch (submitError) {
+      if (submitError instanceof ApiError) {
+        setError(submitError.message);
+      } else if (submitError instanceof DOMException && submitError.name === 'NotAllowedError') {
+        setError('Login passkey dibatalkan atau waktu habis. Coba lagi.');
+      } else if (submitError instanceof DOMException && submitError.name === 'InvalidStateError') {
+        setError('Passkey tidak tersedia di perangkat ini.');
+      } else {
+        setError('Login dengan passkey tidak tersedia di browser atau perangkat ini.');
+      }
+    } finally {
+      setIsPasskeySubmitting(false);
     }
   }
 
@@ -298,6 +329,28 @@ export function LoginPage() {
         <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Memeriksa...' : 'Masuk ke dashboard'}
           {!isSubmitting ? <ArrowRight className="size-4" aria-hidden="true" /> : null}
+        </Button>
+
+        <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+          <span className="h-px flex-1 bg-slate-200" />
+          atau
+          <span className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className="w-full"
+          disabled={isSubmitting || isPasskeySubmitting}
+          onClick={() => void handlePasskeyLogin()}
+        >
+          {isPasskeySubmitting ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Fingerprint className="size-4" aria-hidden="true" />
+          )}
+          {isPasskeySubmitting ? 'Memeriksa passkey...' : 'Masuk dengan Passkey'}
         </Button>
 
         {error ? (
