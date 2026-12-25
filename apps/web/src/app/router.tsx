@@ -134,6 +134,10 @@ const AdminSettingsPage = L(
   'AdminSettingsPage',
 );
 const AdminUsersPage = L(() => import('../features/admin/pages/AdminUsersPage'), 'AdminUsersPage');
+const AdminMobileUpdatePage = L(
+  () => import('../features/admin/pages/AdminMobileUpdatePage'),
+  'AdminMobileUpdatePage',
+);
 
 const router = createBrowserRouter([
   {
@@ -199,6 +203,7 @@ const router = createBrowserRouter([
       { path: 'events', element: <AdminEventsPage /> },
       { path: 'reports', element: <AdminReportsPage /> },
       { path: 'audit-logs', element: <AdminAuditLogsPage /> },
+      { path: 'mobile-update', element: <AdminMobileUpdatePage /> },
       { path: 'exports', element: <AdminExportsPage /> },
       { path: 'settings', element: <AdminSettingsPage /> },
       { path: 'profile', element: <ProfilePage /> },

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_dialog.dart';
+import '../app_update.dart';
 
 import '../api_client.dart';
 import '../models.dart';
@@ -307,13 +308,27 @@ class _HomeShellState extends State<HomeShell> {
               tooltip: 'Menu',
               icon: const Icon(Icons.more_vert),
               onSelected: (value) {
-                if (value == 'profile') {
+                if (value == 'check_update') {
+                  unawaited(
+                    checkForAppUpdate(context, api: widget.api, manual: true),
+                  );
+                } else if (value == 'profile') {
                   unawaited(_openProfile());
                 } else if (value == 'logout') {
                   unawaited(_logout());
                 }
               },
               itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'check_update',
+                  child: Row(
+                    children: [
+                      Icon(Icons.system_update_alt, size: 18),
+                      SizedBox(width: 10),
+                      Text('Cek Update'),
+                    ],
+                  ),
+                ),
                 PopupMenuItem(
                   value: 'profile',
                   child: Row(

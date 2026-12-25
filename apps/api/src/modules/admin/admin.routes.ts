@@ -7,6 +7,7 @@ import {
   adminOrganizationsQuerySchema,
   adminReportExportQuerySchema,
   exportJobRequestSchema,
+  mobileAppUpdateInputSchema,
   platformSettingsSchema,
 } from '@event-platform/shared';
 import { getRouteParam } from '../../lib/params';
@@ -31,6 +32,10 @@ import {
   listAdminOrganizations,
   moderateOrganization,
 } from './organization-admin.service';
+import {
+  getMobileAppUpdateConfig,
+  updateMobileAppUpdateConfig,
+} from '../mobile-app/mobile-app.service';
 import { getPlatformSettings, updatePlatformSettings } from './platform-settings.service';
 import { buildAdminReportExport } from './report.service';
 import {
@@ -128,6 +133,29 @@ adminRouter.patch(
     res.json({
       success: true,
       data: { settings: await updatePlatformSettings(req.user!.id, input, req) },
+    });
+  }),
+);
+
+adminRouter.get(
+  '/mobile-app-update',
+  asyncHandler(async (_req, res) => {
+    res.json({
+      success: true,
+      data: { update: await getMobileAppUpdateConfig() },
+    });
+  }),
+);
+
+adminRouter.patch(
+  '/mobile-app-update',
+  asyncHandler(async (req, res) => {
+    const input = mobileAppUpdateInputSchema.parse(req.body);
+    res.json({
+      success: true,
+      data: {
+        update: await updateMobileAppUpdateConfig(req.user!.id, input, req),
+      },
     });
   }),
 );

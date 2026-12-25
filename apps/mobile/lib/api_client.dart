@@ -179,6 +179,14 @@ class ApiClient {
     await _storage.write(key: _cookieKey, value: _cookie);
   }
 
+  Future<MobileAppUpdateInfo> fetchMobileAppUpdate() async {
+    final response = await _send('GET', '/public/mobile-app/version');
+    final payload = _decode(response);
+    return MobileAppUpdateInfo.fromJson(
+      payload['data'] as Map<String, dynamic>,
+    );
+  }
+
   Future<AuthUser> login({
     required String email,
     required String password,

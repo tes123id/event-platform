@@ -15,6 +15,7 @@ Aplikasi mobile untuk operator check-in EventPlatform.
 - Riwayat check-in pada sesi terpilih.
 - Logout meminta konfirmasi dan mengingatkan bila masih ada antrean offline.
 - Tombol back di tab Beranda meminta konfirmasi keluar aplikasi; back di tab Riwayat kembali ke Beranda.
+- Cek update aplikasi otomatis saat dijalankan dan lewat menu titik tiga → **Cek Update**; mendukung update opsional (bisa ditunda) atau wajib.
 - Native splash screen bermerek Event123 di Android dan iOS.
 - PassKey lokal perangkat (biometrik/Face ID/PIN) untuk login cepat; kredensial disimpan di secure storage perangkat, tidak di server.
 - Halaman **Akun & Keamanan** (menu titik tiga → Akun): detail profil, aktif/nonaktifkan PassKey, dan ubah password.
@@ -44,6 +45,19 @@ HTTP lokal hanya diizinkan pada build debug/profile Android melalui `usesClearte
 flutter analyze
 flutter test
 ```
+
+## Update aplikasi
+
+Versi dan URL update diatur Super Admin dari **Admin → Update Mobile**:
+
+- Versi terbaru format `x.y.z` atau `x.y.z+build` (dibandingkan dengan versi terpasang).
+- URL upload/unduhan APK yang akan dibuka lewat tombol **Update Sekarang**.
+- Opsi **Update wajib**: dialog tidak dapat ditutup dengan tombol **Nanti**/back sampai aplikasi diperbarui.
+- Catatan rilis opsional ditampilkan di dialog update.
+
+Aplikasi memeriksa endpoint publik `GET /api/v1/public/mobile-app/version` saat startup dan saat menu
+titik tiga → **Cek Update** dipilih. Jika versi server lebih baru dari versi terpasang, dialog update
+ditampilkan (opsional atau wajib sesuai pengaturan admin).
 
 ## PassKey (biometric lokal)
 

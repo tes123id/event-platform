@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'api_client.dart';
 import 'app_dialog.dart';
+import 'app_update.dart';
 import 'models.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
@@ -74,7 +75,10 @@ class EventPlatformApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
         ),
       ),
-      home: AuthGate(api: api),
+      home: AppUpdateGate(
+        api: api,
+        child: AuthGate(api: api),
+      ),
     );
   }
 }

@@ -190,7 +190,16 @@ Sidebar berubah mengikuti konteks:
 - Setelah aktif, login dapat dilakukan melalui tombol **Masuk dengan Passkey** tanpa mengetik
   password. Passkey/PassKey dapat dinonaktifkan kapan saja dari halaman pengaturan akun.
 
-## 8. Troubleshooting
+## 8. Update aplikasi mobile
+
+- Super Admin membuka **Admin → Update Mobile**.
+- Isi **Versi terbaru aplikasi** (format `x.y.z` atau `x.y.z+build`, mis. `1.0.3+4`) dan **URL upload / unduhan APK**. Keduanya harus diisi bersamaan; kosongkan keduanya untuk menonaktifkan pengecekan update.
+- Aktifkan **Update wajib** bila pengguna tidak boleh menunda update. Jika nonaktif, pengguna dapat memilih **Nanti**.
+- **Catatan rilis** opsional, akan tampil di dialog update aplikasi.
+- Aplikasi mobile memeriksa update otomatis saat dijalankan dan menyediakan menu titik tiga → **Cek Update**.
+- Jika versi server lebih baru, aplikasi menampilkan dialog update. Pada update wajib, tombol **Nanti** tidak ada dan tombol back tidak menutup dialog; pengguna harus menekan **Update Sekarang** untuk membuka URL unduhan.
+
+## 9. Troubleshooting
 
 | Masalah                          | Tindakan                                                       |
 | -------------------------------- | -------------------------------------------------------------- |

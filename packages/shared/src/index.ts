@@ -8,6 +8,7 @@ export * from './constants';
 export * from './events';
 export * from './invitation-cards';
 export * from './exports';
+export * from './mobile-app';
 export * from './notifications';
 export * from './organizations';
 export * from './participants';

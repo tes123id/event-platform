@@ -276,3 +276,29 @@ class PendingCheckin {
     'queuedAt': queuedAt,
   };
 }
+
+class MobileAppUpdateInfo {
+  const MobileAppUpdateInfo({
+    required this.enabled,
+    required this.latestVersion,
+    required this.downloadUrl,
+    required this.required,
+    this.releaseNotes = '',
+  });
+
+  final bool enabled;
+  final String latestVersion;
+  final String downloadUrl;
+  final bool required;
+  final String releaseNotes;
+
+  factory MobileAppUpdateInfo.fromJson(Map<String, dynamic> json) {
+    return MobileAppUpdateInfo(
+      enabled: json['enabled'] as bool? ?? false,
+      latestVersion: json['latestVersion'] as String? ?? '',
+      downloadUrl: json['downloadUrl'] as String? ?? '',
+      required: json['required'] as bool? ?? false,
+      releaseNotes: json['releaseNotes'] as String? ?? '',
+    );
+  }
+}

@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   ScrollText,
   Settings,
+  Smartphone,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ const navItems: NavItem[] = [
   { label: 'Laporan', to: '/admin/reports', icon: BarChart3 },
   { label: 'Audit Log', to: '/admin/audit-logs', icon: ScrollText },
   { label: 'Export', to: '/admin/exports', icon: FolderDown },
+  { label: 'Update Mobile', to: '/admin/mobile-update', icon: Smartphone },
   { label: 'Pengaturan', to: '/admin/settings', icon: Settings },
 ];
 
