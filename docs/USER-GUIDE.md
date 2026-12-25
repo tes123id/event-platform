@@ -193,7 +193,8 @@ Sidebar berubah mengikuti konteks:
 ## 8. Update aplikasi mobile
 
 - Super Admin membuka **Admin → Update Mobile**.
-- Isi **Versi terbaru aplikasi** (format `x.y.z` atau `x.y.z+build`, mis. `1.0.3+4`) dan **URL upload / unduhan APK**. Keduanya harus diisi bersamaan; kosongkan keduanya untuk menonaktifkan pengecekan update.
+- Isi **Versi terbaru aplikasi** (format `x.y.z`, mis. `1.0.3`), **Build number terbaru** (mis. `4`), dan **URL upload / unduhan APK**. Ketiganya harus diisi bersamaan; kosongkan semuanya untuk menonaktifkan pengecekan update.
+- Pengecekan update memakai **build number** (aplikasi update jika build server lebih besar dari build terpasang). Versi tetap diperlukan dan ditampilkan di dialog/summary.
 - Aktifkan **Update wajib** bila pengguna tidak boleh menunda update. Jika nonaktif, pengguna dapat memilih **Nanti**.
 - **Catatan rilis** opsional, akan tampil di dialog update aplikasi.
 - Aplikasi mobile memeriksa update otomatis saat dijalankan dan menyediakan menu titik tiga → **Cek Update**.

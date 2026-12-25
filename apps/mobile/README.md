@@ -50,7 +50,8 @@ flutter test
 
 Versi dan URL update diatur Super Admin dari **Admin → Update Mobile**:
 
-- Versi terbaru format `x.y.z` atau `x.y.z+build` (dibandingkan dengan versi terpasang).
+- Versi terbaru format `x.y.z` (wajib diisi dan ditampilkan di dialog).
+- Build number terbaru ( bilangan bulat) — pengecekan update memakai build number: update tersedia jika build server lebih besar dari build terpasang (`PackageInfo.buildNumber`).
 - URL upload/unduhan APK yang akan dibuka lewat tombol **Update Sekarang**.
 - Opsi **Update wajib**: dialog tidak dapat ditutup dengan tombol **Nanti**/back sampai aplikasi diperbarui.
 - Catatan rilis opsional ditampilkan di dialog update.

@@ -283,11 +283,13 @@ class MobileAppUpdateInfo {
     required this.latestVersion,
     required this.downloadUrl,
     required this.required,
+    this.latestBuildNumber,
     this.releaseNotes = '',
   });
 
   final bool enabled;
   final String latestVersion;
+  final int? latestBuildNumber;
   final String downloadUrl;
   final bool required;
   final String releaseNotes;
@@ -296,6 +298,7 @@ class MobileAppUpdateInfo {
     return MobileAppUpdateInfo(
       enabled: json['enabled'] as bool? ?? false,
       latestVersion: json['latestVersion'] as String? ?? '',
+      latestBuildNumber: (json['latestBuildNumber'] as num?)?.toInt(),
       downloadUrl: json['downloadUrl'] as String? ?? '',
       required: json['required'] as bool? ?? false,
       releaseNotes: json['releaseNotes'] as String? ?? '',

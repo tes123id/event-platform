@@ -42,7 +42,18 @@ bool isMobileUpdateAvailable({
   required String currentVersion,
   required String currentBuildNumber,
   required String latestVersion,
+  int? latestBuildNumber,
 }) {
+  final currentBuild = int.tryParse(currentBuildNumber.trim());
+
+  // Pengecekan utama memakai build number (versionCode Android / CFBundleVersion iOS).
+  if (latestBuildNumber != null &&
+      latestBuildNumber > 0 &&
+      currentBuild != null) {
+    return latestBuildNumber > currentBuild;
+  }
+
+  // Fallback semver untuk konfigurasi lama yang belum memiliki build number.
   final current = ParsedAppVersion.tryParse(currentVersion);
   final latest = ParsedAppVersion.tryParse(latestVersion);
   if (current == null || latest == null) return false;
@@ -50,10 +61,7 @@ bool isMobileUpdateAvailable({
   if (latest.major != current.major) return latest.major > current.major;
   if (latest.minor != current.minor) return latest.minor > current.minor;
   if (latest.patch != current.patch) return latest.patch > current.patch;
-
-  if (latest.build == null) return false;
-  final currentBuild = int.tryParse(currentBuildNumber.trim()) ?? 0;
-  return latest.build! > currentBuild;
+  return false;
 }
 
 bool _updateDialogOpen = false;
@@ -70,7 +78,7 @@ Future<void> checkForAppUpdate(
     final packageInfo = await PackageInfo.fromPlatform();
     final currentLabel = packageInfo.buildNumber.trim().isEmpty
         ? packageInfo.version
-        : '${packageInfo.version}+${packageInfo.buildNumber}';
+        : '${packageInfo.version} (build ${packageInfo.buildNumber})';
 
     final available =
         info.enabled &&
@@ -79,6 +87,7 @@ Future<void> checkForAppUpdate(
           currentVersion: packageInfo.version,
           currentBuildNumber: packageInfo.buildNumber,
           latestVersion: info.latestVersion,
+          latestBuildNumber: info.latestBuildNumber,
         );
 
     if (!context.mounted) return;
@@ -207,7 +216,8 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Versi terbaru ${info.latestVersion} tersedia. '
+              'Versi terbaru ${info.latestVersion}'
+              '${info.latestBuildNumber != null ? ' (build ${info.latestBuildNumber})' : ''} tersedia. '
               'Versi terpasang Anda ${widget.currentVersionLabel}.',
               style: const TextStyle(fontSize: 14, height: 1.45),
             ),

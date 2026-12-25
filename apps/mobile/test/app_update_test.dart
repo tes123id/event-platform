@@ -29,7 +29,55 @@ void main() {
   });
 
   group('isMobileUpdateAvailable', () {
-    test('membandingkan versi semver dan build number', () {
+    test('menggunakan build number sebagai pengecekan utama', () {
+      expect(
+        isMobileUpdateAvailable(
+          currentVersion: '1.0.2',
+          currentBuildNumber: '3',
+          latestVersion: '1.0.3',
+          latestBuildNumber: 4,
+        ),
+        isTrue,
+      );
+      expect(
+        isMobileUpdateAvailable(
+          currentVersion: '1.0.2',
+          currentBuildNumber: '3',
+          latestVersion: '1.0.3',
+          latestBuildNumber: 3,
+        ),
+        isFalse,
+      );
+      expect(
+        isMobileUpdateAvailable(
+          currentVersion: '1.0.2',
+          currentBuildNumber: '3',
+          latestVersion: '1.0.2',
+          latestBuildNumber: 4,
+        ),
+        isTrue,
+      );
+      expect(
+        isMobileUpdateAvailable(
+          currentVersion: '1.0.2',
+          currentBuildNumber: '3',
+          latestVersion: '1.0.2',
+          latestBuildNumber: 2,
+        ),
+        isFalse,
+      );
+      expect(
+        isMobileUpdateAvailable(
+          currentVersion: '1.0.2',
+          currentBuildNumber: '3',
+          latestVersion: '1.0.2',
+          latestBuildNumber: 3,
+        ),
+        isFalse,
+      );
+    });
+
+    test('fallback ke versi jika build number belum tersedia', () {
       expect(
         isMobileUpdateAvailable(
           currentVersion: '1.0.2',
@@ -42,41 +90,9 @@ void main() {
         isMobileUpdateAvailable(
           currentVersion: '1.0.2',
           currentBuildNumber: '3',
-          latestVersion: '1.0.2+4',
-        ),
-        isTrue,
-      );
-      expect(
-        isMobileUpdateAvailable(
-          currentVersion: '1.0.2',
-          currentBuildNumber: '3',
-          latestVersion: '1.0.2+3',
-        ),
-        isFalse,
-      );
-      expect(
-        isMobileUpdateAvailable(
-          currentVersion: '1.0.2',
-          currentBuildNumber: '3',
           latestVersion: '1.0.2',
         ),
         isFalse,
-      );
-      expect(
-        isMobileUpdateAvailable(
-          currentVersion: '1.0.2',
-          currentBuildNumber: '3',
-          latestVersion: '1.0.2+2',
-        ),
-        isFalse,
-      );
-      expect(
-        isMobileUpdateAvailable(
-          currentVersion: '1.0.2',
-          currentBuildNumber: '3',
-          latestVersion: '1.0.10',
-        ),
-        isTrue,
       );
       expect(
         isMobileUpdateAvailable(
@@ -95,7 +111,8 @@ void main() {
     final api = _UpdateApi(
       const MobileAppUpdateInfo(
         enabled: true,
-        latestVersion: '1.0.3+4',
+        latestVersion: '1.0.3',
+        latestBuildNumber: 4,
         downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.3.apk',
         required: false,
         releaseNotes: 'Perbaikan bug.',
@@ -121,6 +138,7 @@ void main() {
     expect(find.text('Update Tersedia'), findsOneWidget);
     expect(find.text('Nanti'), findsOneWidget);
     expect(find.text('Update Sekarang'), findsOneWidget);
+    expect(find.textContaining('build 4'), findsOneWidget);
     expect(find.textContaining('Perbaikan bug.'), findsOneWidget);
 
     await tester.tap(find.text('Nanti'));
@@ -135,6 +153,7 @@ void main() {
       const MobileAppUpdateInfo(
         enabled: true,
         latestVersion: '1.0.4',
+        latestBuildNumber: 5,
         downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.4.apk',
         required: true,
       ),

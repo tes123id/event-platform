@@ -19,6 +19,7 @@ let initialConfig: MobileAppUpdateConfig | undefined;
 
 const settingKeys = [
   'mobile_app_latest_version',
+  'mobile_app_latest_build_number',
   'mobile_app_download_url',
   'mobile_app_update_required',
   'mobile_app_release_notes',
@@ -66,6 +67,7 @@ afterAll(async () => {
   if (initialConfig) {
     await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
       latestVersion: initialConfig.latestVersion,
+      latestBuildNumber: initialConfig.latestBuildNumber,
       downloadUrl: initialConfig.downloadUrl,
       required: initialConfig.required,
       releaseNotes: initialConfig.releaseNotes,
@@ -82,6 +84,7 @@ describe('mobile app update settings', () => {
   it('blocks non super admin from managing mobile update config', async () => {
     const response = await userAgent.patch('/api/v1/admin/mobile-app-update').send({
       latestVersion: '',
+      latestBuildNumber: null,
       downloadUrl: '',
       required: false,
       releaseNotes: '',
@@ -93,14 +96,24 @@ describe('mobile app update settings', () => {
   it('validates version and download URL', async () => {
     const withoutUrl = await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
       latestVersion: '1.0.3',
+      latestBuildNumber: 4,
       downloadUrl: '',
       required: false,
       releaseNotes: '',
     });
     expect(withoutUrl.status).toBe(422);
 
+    const withoutBuild = await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
+      latestVersion: '1.0.3',
+      downloadUrl: 'https://event.tes123.id/app.apk',
+      required: false,
+      releaseNotes: '',
+    });
+    expect(withoutBuild.status).toBe(422);
+
     const badVersion = await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
       latestVersion: '1.0',
+      latestBuildNumber: 4,
       downloadUrl: 'https://event.tes123.id/app.apk',
       required: false,
       releaseNotes: '',
@@ -109,6 +122,7 @@ describe('mobile app update settings', () => {
 
     const badUrl = await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
       latestVersion: '1.0.3',
+      latestBuildNumber: 4,
       downloadUrl: 'javascript:alert(1)',
       required: false,
       releaseNotes: '',
@@ -118,7 +132,8 @@ describe('mobile app update settings', () => {
 
   it('updates and exposes optional mobile update config', async () => {
     const update = await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
-      latestVersion: '1.0.3+4',
+      latestVersion: '1.0.3',
+      latestBuildNumber: 4,
       downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.3.apk',
       required: false,
       releaseNotes: 'Perbaikan bug dan fitur baru.',
@@ -126,7 +141,8 @@ describe('mobile app update settings', () => {
     expect(update.status).toBe(200);
     expect(update.body.data.update).toEqual({
       enabled: true,
-      latestVersion: '1.0.3+4',
+      latestVersion: '1.0.3',
+      latestBuildNumber: 4,
       downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.3.apk',
       required: false,
       releaseNotes: 'Perbaikan bug dan fitur baru.',
@@ -140,12 +156,14 @@ describe('mobile app update settings', () => {
   it('supports required updates', async () => {
     const update = await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
       latestVersion: '1.0.4',
+      latestBuildNumber: 5,
       downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.4.apk',
       required: true,
       releaseNotes: '',
     });
     expect(update.status).toBe(200);
     expect(update.body.data.update.required).toBe(true);
+    expect(update.body.data.update.latestBuildNumber).toBe(5);
 
     const publicResponse = await request(app).get('/api/v1/public/mobile-app/version');
     expect(publicResponse.body.data.required).toBe(true);
@@ -154,12 +172,14 @@ describe('mobile app update settings', () => {
   it('can disable update checks with empty values', async () => {
     const update = await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
       latestVersion: '',
+      latestBuildNumber: null,
       downloadUrl: '',
       required: true,
       releaseNotes: '',
     });
     expect(update.status).toBe(200);
     expect(update.body.data.update.enabled).toBe(false);
+    expect(update.body.data.update.latestBuildNumber).toBeNull();
     expect(update.body.data.update.required).toBe(false);
   });
 });

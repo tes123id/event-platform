@@ -68,6 +68,9 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [latestVersion, setLatestVersion] = useState(config.latestVersion);
+  const [latestBuildNumber, setLatestBuildNumber] = useState(
+    config.latestBuildNumber === null ? '' : String(config.latestBuildNumber),
+  );
   const [downloadUrl, setDownloadUrl] = useState(config.downloadUrl);
   const [required, setRequired] = useState(config.required);
   const [releaseNotes, setReleaseNotes] = useState(config.releaseNotes);
@@ -86,6 +89,9 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
     },
     onSuccess: (update) => {
       setLatestVersion(update.latestVersion);
+      setLatestBuildNumber(
+        update.latestBuildNumber === null ? '' : String(update.latestBuildNumber),
+      );
       setDownloadUrl(update.downloadUrl);
       setRequired(update.required);
       setReleaseNotes(update.releaseNotes);
@@ -113,6 +119,7 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
 
     const parsed = mobileAppUpdateInputSchema.safeParse({
       latestVersion,
+      latestBuildNumber,
       downloadUrl,
       required,
       releaseNotes,
@@ -154,11 +161,17 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
           </div>
         </div>
 
-        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
+        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <dt className="text-xs text-slate-500">Versi terbaru</dt>
             <dd className="mt-1 font-semibold text-slate-900">
               {config.latestVersion || 'Belum diatur'}
+            </dd>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <dt className="text-xs text-slate-500">Build number</dt>
+            <dd className="mt-1 font-semibold text-slate-900">
+              {config.latestBuildNumber === null ? 'Belum diatur' : config.latestBuildNumber}
             </dd>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
@@ -204,27 +217,42 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Input
             label="Versi terbaru aplikasi"
             name="latestVersion"
             value={latestVersion}
             onChange={(event) => setLatestVersion(event.target.value)}
-            placeholder="1.0.3 atau 1.0.3+4"
-            hint="Format x.y.z atau x.y.z+build. Contoh: 1.0.3+4. Dibandingkan dengan versi terpasang di perangkat."
+            placeholder="1.0.3"
+            hint="Format x.y.z, contoh 1.0.3. Versi tetap diperlukan dan ditampilkan di dialog update."
             maxLength={40}
           />
           <Input
-            label="URL upload / unduhan APK"
-            name="downloadUrl"
-            type="url"
-            value={downloadUrl}
-            onChange={(event) => setDownloadUrl(event.target.value)}
-            placeholder="https://event.tes123.id/downloads/event-123-1.0.3.apk"
-            hint="URL publik file APK (atau link Play Store/App Store). Tombol Update di aplikasi membuka URL ini."
-            maxLength={1000}
+            label="Build number terbaru"
+            name="latestBuildNumber"
+            type="number"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            value={latestBuildNumber}
+            onChange={(event) => setLatestBuildNumber(event.target.value)}
+            placeholder="4"
+            hint="Pengecekan update memakai build number: aplikasi memperbarui jika build di server lebih besar dari build terpasang."
+            maxLength={12}
           />
-          <div className="lg:col-span-2">
+          <div className="sm:col-span-2">
+            <Input
+              label="URL upload / unduhan APK"
+              name="downloadUrl"
+              type="url"
+              value={downloadUrl}
+              onChange={(event) => setDownloadUrl(event.target.value)}
+              placeholder="https://event.tes123.id/downloads/event-123-1.0.3.apk"
+              hint="URL publik file APK (atau link Play Store/App Store). Tombol Update di aplikasi membuka URL ini."
+              maxLength={1000}
+            />
+          </div>
+          <div className="sm:col-span-2">
             <Textarea
               label="Catatan rilis (opsional)"
               name="releaseNotes"
@@ -236,7 +264,7 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
               hint="Ditampilkan pada dialog update di aplikasi mobile."
             />
           </div>
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 lg:col-span-2">
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
             <input
               type="checkbox"
               checked={required}

@@ -6,6 +6,7 @@ import { auditLogs, platformSettings } from '../../db/schema';
 
 const settingKeys = {
   latestVersion: 'mobile_app_latest_version',
+  latestBuildNumber: 'mobile_app_latest_build_number',
   downloadUrl: 'mobile_app_download_url',
   required: 'mobile_app_update_required',
   releaseNotes: 'mobile_app_release_notes',
@@ -18,19 +19,35 @@ export async function getMobileAppUpdateConfig(): Promise<MobileAppUpdateConfig>
     .where(inArray(platformSettings.key, Object.values(settingKeys)));
 
   const byKey = new Map(rows.map((row) => [row.key, row.value]));
-  const latestVersion =
+  let latestVersion =
     typeof byKey.get(settingKeys.latestVersion) === 'string'
       ? (byKey.get(settingKeys.latestVersion) as string)
       : '';
+  const rawBuildNumber = byKey.get(settingKeys.latestBuildNumber);
+  let latestBuildNumber =
+    typeof rawBuildNumber === 'number' && Number.isInteger(rawBuildNumber) && rawBuildNumber > 0
+      ? rawBuildNumber
+      : null;
+
+  // Kompatibilitas konfigurasi lama yang menggabungkan build ke versi (mis. 1.0.3+4).
+  if (latestBuildNumber === null) {
+    const legacy = /^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\+(\d+)$/.exec(latestVersion);
+    if (legacy) {
+      latestVersion = legacy[1] ?? '';
+      latestBuildNumber = Number(legacy[2]);
+    }
+  }
+
   const downloadUrl =
     typeof byKey.get(settingKeys.downloadUrl) === 'string'
       ? (byKey.get(settingKeys.downloadUrl) as string)
       : '';
-  const enabled = latestVersion.length > 0 && downloadUrl.length > 0;
+  const enabled = latestVersion.length > 0 && latestBuildNumber !== null && downloadUrl.length > 0;
 
   return {
     enabled,
     latestVersion,
+    latestBuildNumber: enabled ? latestBuildNumber : null,
     downloadUrl,
     required: enabled && byKey.get(settingKeys.required) === true,
     releaseNotes:
@@ -46,10 +63,14 @@ export async function updateMobileAppUpdateConfig(
   request: Request,
 ): Promise<MobileAppUpdateConfig> {
   const before = await getMobileAppUpdateConfig();
-  const enabled = input.latestVersion.length > 0 && input.downloadUrl.length > 0;
+  const enabled =
+    input.latestVersion.length > 0 &&
+    input.latestBuildNumber !== null &&
+    input.downloadUrl.length > 0;
   const config: MobileAppUpdateConfig = {
     enabled,
     latestVersion: input.latestVersion,
+    latestBuildNumber: enabled ? input.latestBuildNumber : null,
     downloadUrl: input.downloadUrl,
     required: enabled && input.required,
     releaseNotes: input.releaseNotes,
@@ -57,6 +78,7 @@ export async function updateMobileAppUpdateConfig(
 
   const values = [
     { key: settingKeys.latestVersion, value: config.latestVersion },
+    { key: settingKeys.latestBuildNumber, value: config.latestBuildNumber ?? 0 },
     { key: settingKeys.downloadUrl, value: config.downloadUrl },
     { key: settingKeys.required, value: config.required },
     { key: settingKeys.releaseNotes, value: config.releaseNotes },
