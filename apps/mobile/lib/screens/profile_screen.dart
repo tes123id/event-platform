@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
+import '../app_version.dart';
 import '../models.dart';
 import '../passkey_errors.dart';
 
@@ -30,6 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loadingPasskeys = true;
   bool _passkeyBusy = false;
   String? _passkeyError;
+  String _versionLabel = '';
 
   @override
   void initState() {
@@ -37,6 +39,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _user = widget.user;
     _refreshUser();
     _loadPasskeys();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    final label = await loadAppVersionLabel();
+    if (!mounted) return;
+    setState(() => _versionLabel = label);
   }
 
   @override
@@ -321,6 +330,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildPasskeyCard(),
             const SizedBox(height: 12),
             _buildPasswordCard(),
+            const SizedBox(height: 20),
+            Center(
+              child: Text(
+                _versionLabel,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+              ),
+            ),
+            const SizedBox(height: 8),
           ],
         ),
       ),

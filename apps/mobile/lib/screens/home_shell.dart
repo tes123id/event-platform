@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
-import '../app_version.dart';
 import '../models.dart';
 import '../operator_controller.dart';
 import 'login_screen.dart';
@@ -35,7 +34,6 @@ class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
   bool _sessionDialogOpen = false;
   bool _exitDialogOpen = false;
-  String _versionLabel = '';
 
   @override
   void initState() {
@@ -43,13 +41,6 @@ class _HomeShellState extends State<HomeShell> {
     _controller = OperatorController(api: widget.api, user: widget.user);
     _controller.addListener(_onControllerChanged);
     unawaited(_controller.start());
-    _loadVersion();
-  }
-
-  Future<void> _loadVersion() async {
-    final label = await loadAppVersionLabel();
-    if (!mounted) return;
-    setState(() => _versionLabel = label);
   }
 
   @override
@@ -251,23 +242,6 @@ class _HomeShellState extends State<HomeShell> {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 16,
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(18),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 16, bottom: 2),
-                child: Text(
-                  _versionLabel,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                    color: _slate,
-                  ),
-                ),
-              ),
-            ),
-          ),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

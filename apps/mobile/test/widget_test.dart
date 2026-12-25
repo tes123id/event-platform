@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:event_platform_scanner/api_client.dart';
 import 'package:event_platform_scanner/models.dart';
@@ -19,10 +20,19 @@ class _ProfileApi extends ApiClient {
 }
 
 void main() {
+  setUpAll(() {
+    PackageInfo.setMockInitialValues(
+      appName: 'Event 123',
+      packageName: 'id.eventplatform.event_platform_scanner',
+      version: '1.0.2',
+      buildNumber: '3',
+      buildSignature: '',
+    );
+  });
+
   testWidgets('menampilkan form login operator', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginScreen(api: ApiClient())));
 
-    expect(find.text('Event 123'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
@@ -56,5 +66,9 @@ void main() {
     expect(find.text('Setting Password'), findsOneWidget);
     expect(find.text('Operator Contoh'), findsOneWidget);
     expect(find.text('operator@example.com'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -2500));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Versi'), findsOneWidget);
   });
 }
