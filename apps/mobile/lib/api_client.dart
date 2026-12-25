@@ -48,23 +48,20 @@ class ApiClient {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    baseUrl = prefs.getString(_baseUrlKey) ?? _defaultBaseUrl;
+
+    // URL API kini ditentukan saat build (--dart-define=API_BASE_URL) dan
+    // pengaturan server sudah dihapus dari UI. Hapus nilai lama yang mungkin
+    // tersimpan dari versi sebelumnya agar tidak memakai URL yang salah.
+    if (prefs.containsKey(_baseUrlKey)) {
+      await prefs.remove(_baseUrlKey);
+    }
+    baseUrl = _defaultBaseUrl;
 
     try {
       _cookie = await _storage.read(key: _cookieKey);
     } catch (_) {
       _cookie = null;
     }
-  }
-
-  Future<void> saveBaseUrl(String value) async {
-    final normalized = value.trim().replaceFirst(RegExp(r'/+$'), '');
-    if (normalized.isEmpty) {
-      return;
-    }
-    baseUrl = normalized;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_baseUrlKey, normalized);
   }
 
   Future<http.Response> _send(
