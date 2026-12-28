@@ -3,15 +3,15 @@ import { env } from '../src/config/env';
 import { sendEmailNotification } from '../src/lib/notif';
 
 const notifMocks = vi.hoisted(() => ({
-  send: vi.fn(),
+  sendEmail: vi.fn(),
 }));
 
-vi.mock('@tes123id/notif-sdk', () => ({
-  NotifClient: class {
-    send = notifMocks.send;
-    listSessions = vi.fn();
+vi.mock('@tes123.id/notification-sdk', () => ({
+  Tes123Notification: class {
+    sendEmail = notifMocks.sendEmail;
+    listConnections = vi.fn();
   },
-  NotifApiError: class NotifApiError extends Error {
+  NotificationApiError: class NotificationApiError extends Error {
     status = 0;
   },
 }));
@@ -19,7 +19,7 @@ vi.mock('@tes123id/notif-sdk', () => ({
 afterEach(() => {
   delete env.NOTIF_API_URL;
   delete env.NOTIF_API_KEY;
-  notifMocks.send.mockReset();
+  notifMocks.sendEmail.mockReset();
 });
 
 describe('Notif email delivery', () => {
@@ -32,13 +32,13 @@ describe('Notif email delivery', () => {
         html: '<p>Text</p>',
       }),
     ).resolves.toBe(false);
-    expect(notifMocks.send).not.toHaveBeenCalled();
+    expect(notifMocks.sendEmail).not.toHaveBeenCalled();
   });
 
-  it('sends email through the selected Notif session', async () => {
+  it('sends email through the selected Notif connection', async () => {
     env.NOTIF_API_URL = 'https://notif.example.com';
     env.NOTIF_API_KEY = 'ns_test';
-    notifMocks.send.mockResolvedValue({ logId: 'log-1', status: 'QUEUED', sessionId: 'email-1' });
+    notifMocks.sendEmail.mockResolvedValue({ reference: 'msg_1', status: 'queued' });
 
     await expect(
       sendEmailNotification({
@@ -50,19 +50,19 @@ describe('Notif email delivery', () => {
       }),
     ).resolves.toBe(true);
 
-    expect(notifMocks.send).toHaveBeenCalledWith({
-      sessionId: 'email-session-1',
-      target: 'user@example.com',
+    expect(notifMocks.sendEmail).toHaveBeenCalledWith({
+      connectionId: 'email-session-1',
+      to: 'user@example.com',
       subject: 'Subject',
-      message: 'Plain text',
+      body: 'Plain text',
       html: '<p>Plain text</p>',
     });
   });
 
-  it('falls back to the EMAIL channel when no session is selected', async () => {
+  it('falls back to the default email connection when no connection is selected', async () => {
     env.NOTIF_API_URL = 'https://notif.example.com';
     env.NOTIF_API_KEY = 'ns_test';
-    notifMocks.send.mockResolvedValue({ logId: 'log-2', status: 'QUEUED', sessionId: 'email-1' });
+    notifMocks.sendEmail.mockResolvedValue({ reference: 'msg_2', status: 'queued' });
 
     await expect(
       sendEmailNotification({
@@ -73,11 +73,10 @@ describe('Notif email delivery', () => {
       }),
     ).resolves.toBe(true);
 
-    expect(notifMocks.send).toHaveBeenCalledWith({
-      channel: 'EMAIL',
-      target: 'user@example.com',
+    expect(notifMocks.sendEmail).toHaveBeenCalledWith({
+      to: 'user@example.com',
       subject: 'Subject',
-      message: 'Plain text',
+      body: 'Plain text',
       html: '<p>Plain text</p>',
     });
   });

@@ -10,16 +10,14 @@ import {
 } from '../src/lib/whatsapp';
 
 const notifMocks = vi.hoisted(() => ({
-  send: vi.fn(),
-  sendBulk: vi.fn(),
+  sendWhatsApp: vi.fn(),
 }));
 
-vi.mock('@tes123id/notif-sdk', () => ({
-  NotifClient: class {
-    send = notifMocks.send;
-    sendBulk = notifMocks.sendBulk;
+vi.mock('@tes123.id/notification-sdk', () => ({
+  Tes123Notification: class {
+    sendWhatsApp = notifMocks.sendWhatsApp;
   },
-  NotifApiError: class NotifApiError extends Error {
+  NotificationApiError: class NotificationApiError extends Error {
     status = 0;
   },
 }));
@@ -89,34 +87,27 @@ describe('WhatsApp helpers', () => {
     afterEach(() => {
       delete env.NOTIF_API_URL;
       delete env.NOTIF_API_KEY;
-      notifMocks.send.mockReset();
-      notifMocks.sendBulk.mockReset();
+      notifMocks.sendWhatsApp.mockReset();
     });
 
     it('queues a single WhatsApp message with a normalized target', async () => {
       env.NOTIF_API_URL = 'https://notif.example.com';
       env.NOTIF_API_KEY = 'ns_test';
-      notifMocks.send.mockResolvedValue({ logId: 'log-1', status: 'QUEUED', sessionId: 's-1' });
+      notifMocks.sendWhatsApp.mockResolvedValue({ reference: 'msg_1', status: 'queued' });
 
       await expect(
         sendWhatsAppMessage({ to: '0812-3456-7890', message: 'Halo peserta' }),
       ).resolves.toBe(true);
-      expect(notifMocks.send).toHaveBeenCalledWith({
-        channel: 'WHATSAPP',
-        target: '6281234567890',
-        message: 'Halo peserta',
+      expect(notifMocks.sendWhatsApp).toHaveBeenCalledWith({
+        to: '6281234567890',
+        body: 'Halo peserta',
       });
     });
 
     it('deduplicates bulk targets and skips invalid numbers', async () => {
       env.NOTIF_API_URL = 'https://notif.example.com';
       env.NOTIF_API_KEY = 'ns_test';
-      notifMocks.sendBulk.mockResolvedValue({
-        batchId: 'batch-1',
-        total: 1,
-        queued: [{ target: '6281234567890', logId: 'log-1', status: 'QUEUED' }],
-        failed: [],
-      });
+      notifMocks.sendWhatsApp.mockResolvedValue({ reference: 'msg_1', status: 'queued' });
 
       const whatsapp = await import('../src/lib/whatsapp');
       const result = await whatsapp.sendWhatsAppBulk([
@@ -126,9 +117,10 @@ describe('WhatsApp helpers', () => {
       ]);
 
       expect(result).toEqual({ sent: 1, failed: 0, skipped: 2 });
-      expect(notifMocks.sendBulk).toHaveBeenCalledWith({
-        channel: 'WHATSAPP',
-        items: [{ target: '6281234567890', message: 'Halo' }],
+      expect(notifMocks.sendWhatsApp).toHaveBeenCalledTimes(1);
+      expect(notifMocks.sendWhatsApp).toHaveBeenCalledWith({
+        to: '6281234567890',
+        body: 'Halo',
       });
     });
   });

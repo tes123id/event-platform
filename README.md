@@ -115,7 +115,7 @@ VITE_TURNSTILE_SITE_KEY=
 
 Jika kedua nilai kosong, captcha tidak ditampilkan dan registrasi tetap berjalan normal.
 
-Email dan WhatsApp memakai `@tes123id/notif-sdk` dan Notif System:
+Email dan WhatsApp memakai `@tes123.id/notification-sdk` dan Notif System:
 
 ```env
 NOTIF_API_URL=https://notif.example.com
@@ -123,13 +123,15 @@ NOTIF_API_KEY=ns_xxxxxxxx
 WHATSAPP_DEFAULT_COUNTRY_CODE=62
 ```
 
-Jika `NOTIF_API_URL` atau `NOTIF_API_KEY` kosong, notifikasi email dan WhatsApp dilewati tanpa mengganggu alur registrasi. Session pengirim email dan WhatsApp dipilih oleh Super Admin di **System settings → Channel notifikasi**. Kosongkan pilihan session untuk memakai session `CONNECTED` pertama pada channel terkait.
+Jika `NOTIF_API_URL` atau `NOTIF_API_KEY` kosong, notifikasi email dan WhatsApp dilewati tanpa mengganggu alur registrasi. Koneksi pengirim email dan WhatsApp dipilih oleh Super Admin di **System settings → Channel notifikasi**. Kosongkan pilihan koneksi untuk memakai koneksi aktif default pada channel terkait.
 
-SDK `@tes123id/notif-sdk@1.0.0` disimpan sebagai tarball di `apps/api/vendor/` agar build CI dan Docker tidak memerlukan token GitHub Packages. Untuk upgrade, unduh tarball versi baru dari GitHub Packages, ganti file di folder tersebut, lalu perbarui dependency:
+SDK dipasang langsung sebagai dependency Git yang dikunci ke tag rilis:
 
-```bash
-pnpm --dir apps/api add file:vendor/tes123id-notif-sdk-<versi>.tgz
+```json
+"@tes123.id/notification-sdk": "git+ssh://git@gitlab.com/tes123.id/sso-apps/notification.git#sdk-v0.4.0"
 ```
+
+Pastikan akses SSH ke GitLab tersedia saat instalasi dependency/build. Untuk upgrade, ubah tag versi di `apps/api/package.json`, lalu jalankan `pnpm install`.
 
 Jangan pernah menaruh `NOTIF_API_KEY` di frontend.
 

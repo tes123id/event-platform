@@ -1,5 +1,5 @@
 import type { RegistrationStatus } from '@event-platform/shared';
-import { NotifApiError } from '@tes123id/notif-sdk';
+import { NotificationApiError } from '@tes123.id/notification-sdk';
 import { env } from '../config/env';
 import { getPlatformSettings } from '../modules/admin/platform-settings.service';
 import { logger } from './logger';
@@ -91,10 +91,10 @@ export async function sendWhatsAppMessage(input: {
   }
 
   try {
-    await notif.send({
-      ...(sessionId ? { sessionId } : { channel: 'WHATSAPP' }),
-      target,
-      message: clampMessage(input.message),
+    await notif.sendWhatsApp({
+      ...(sessionId ? { connectionId: sessionId } : {}),
+      to: target,
+      body: clampMessage(input.message),
     });
     return true;
   } catch (error) {
@@ -102,7 +102,7 @@ export async function sendWhatsAppMessage(input: {
       {
         err: error,
         target,
-        status: error instanceof NotifApiError ? error.status : undefined,
+        status: error instanceof NotificationApiError ? error.status : undefined,
       },
       'whatsapp_send_failed',
     );
@@ -165,29 +165,31 @@ export async function sendWhatsAppBulk(entries: WhatsAppBulkEntry[]): Promise<Wh
     return { sent: 0, failed: 0, skipped };
   }
 
-  try {
-    const result = await notif.sendBulk({
-      ...(sessionId ? { sessionId } : { channel: 'WHATSAPP' }),
-      items: [...itemsByTarget.entries()].map(([target, message]) => ({ target, message })),
-    });
+  let sent = 0;
+  let failed = 0;
 
-    return {
-      sent: result.queued.length,
-      failed: result.failed.length,
-      skipped,
-    };
-  } catch (error) {
-    logger.error(
-      {
-        err: error,
-        count: itemsByTarget.size,
-        status: error instanceof NotifApiError ? error.status : undefined,
-      },
-      'whatsapp_bulk_send_failed',
-    );
-
-    return { sent: 0, failed: itemsByTarget.size, skipped };
+  for (const [target, message] of itemsByTarget) {
+    try {
+      await notif.sendWhatsApp({
+        ...(sessionId ? { connectionId: sessionId } : {}),
+        to: target,
+        body: message,
+      });
+      sent += 1;
+    } catch (error) {
+      failed += 1;
+      logger.error(
+        {
+          err: error,
+          target,
+          status: error instanceof NotificationApiError ? error.status : undefined,
+        },
+        'whatsapp_bulk_send_failed',
+      );
+    }
   }
+
+  return { sent, failed, skipped };
 }
 
 export function registrationWhatsAppMessage(input: {
