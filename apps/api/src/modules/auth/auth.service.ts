@@ -37,6 +37,7 @@ import { logger } from '../../lib/logger';
 import { generateRecoveryCodes, generateTotpSecret, totpUri, verifyTotp } from '../../lib/totp';
 import { normalizeWhatsAppTarget, sendWhatsAppMessage } from '../../lib/whatsapp';
 import { getPlatformSettings } from '../admin/platform-settings.service';
+import { createNotification } from '../notifications/notification.service';
 
 export interface SessionMeta {
   ip?: string;
@@ -225,6 +226,23 @@ export async function registerUser(
   }
 
   const token = await createSession(user.id, meta);
+
+  const superAdminRows = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.isSuperAdmin, true));
+
+  await Promise.all(
+    superAdminRows.map((superAdmin) =>
+      createNotification({
+        userId: superAdmin.id,
+        type: 'user.registration.pending',
+        title: 'Pendaftar baru menunggu moderasi',
+        message: `${user.name} (${user.email}) mendaftar dan menunggu persetujuan.`,
+        url: '/admin/users/moderation',
+      }),
+    ),
+  );
 
   return { user: toAuthUser(user), token };
 }
