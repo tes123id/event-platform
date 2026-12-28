@@ -88,7 +88,10 @@ export function PublicEventsPage() {
       </div>
 
       <Card className="mt-8 p-4">
-        <form onSubmit={submitSearch} className="grid gap-3 sm:grid-cols-[1fr_220px_auto]">
+        <form
+          onSubmit={submitSearch}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px_auto]"
+        >
           <label className="relative block">
             <span className="sr-only">Cari event</span>
             <Search
@@ -201,12 +204,12 @@ export function PublicEventsPage() {
       </div>
 
       {meta && meta.total > 0 ? (
-        <div className="mt-6 flex items-center justify-between text-sm text-slate-500">
+        <div className="mt-6 flex flex-col gap-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>
             Menampilkan {(meta.page - 1) * meta.limit + 1}–
             {Math.min(meta.page * meta.limit, meta.total)} dari {meta.total} event
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={page <= 1 || eventsQuery.isFetching}

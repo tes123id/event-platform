@@ -497,8 +497,8 @@ function AttendanceTab({
   return (
     <>
       <Card className="p-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="text-xs font-medium text-slate-500">
               Sesi
               <SearchableSelect
@@ -515,21 +515,21 @@ function AttendanceTab({
                 ]}
                 searchPlaceholder="Cari sesi..."
                 ariaLabel="Filter sesi laporan"
-                className="mt-1 min-w-56"
+                className="mt-1 w-full sm:w-56"
               />
             </div>
-            <form onSubmit={onSearch} className="flex items-end gap-2">
-              <label className="text-xs font-medium text-slate-500">
+            <form onSubmit={onSearch} className="flex w-full items-end gap-2 sm:w-auto">
+              <label className="min-w-0 flex-1 text-xs font-medium text-slate-500 sm:flex-none">
                 Cari peserta
                 <input
                   type="search"
                   value={searchInput}
                   onChange={(eventValue) => onSearchInput(eventValue.target.value)}
                   placeholder="Nama, email, no. registrasi"
-                  className={`${controlClass} mt-1 block w-60`}
+                  className={`${controlClass} mt-1 block w-full sm:w-60`}
                 />
               </label>
-              <Button type="submit" variant="secondary">
+              <Button type="submit" variant="secondary" className="shrink-0">
                 <Search className="size-4" aria-hidden="true" />
                 Cari
               </Button>
@@ -645,7 +645,7 @@ function AttendanceTab({
                 Halaman {data.meta.page} dari {Math.max(data.meta.totalPages, 1)} ·{' '}
                 {data.meta.total} peserta
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
                   size="sm"
@@ -713,8 +713,8 @@ function ParticipantsTab({
   return (
     <>
       <Card className="p-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="text-xs font-medium text-slate-500">
               Status
               <SearchableSelect
@@ -729,21 +729,21 @@ function ParticipantsTab({
                 ]}
                 searchPlaceholder="Cari status..."
                 ariaLabel="Filter status peserta"
-                className="mt-1 w-44"
+                className="mt-1 w-full sm:w-44"
               />
             </div>
-            <form onSubmit={onSearch} className="flex items-end gap-2">
-              <label className="text-xs font-medium text-slate-500">
+            <form onSubmit={onSearch} className="flex w-full items-end gap-2 sm:w-auto">
+              <label className="min-w-0 flex-1 text-xs font-medium text-slate-500 sm:flex-none">
                 Cari peserta
                 <input
                   type="search"
                   value={searchInput}
                   onChange={(eventValue) => onSearchInput(eventValue.target.value)}
                   placeholder="Nama, email, no. registrasi"
-                  className={`${controlClass} mt-1 block w-60`}
+                  className={`${controlClass} mt-1 block w-full sm:w-60`}
                 />
               </label>
-              <Button type="submit" variant="secondary">
+              <Button type="submit" variant="secondary" className="shrink-0">
                 <Search className="size-4" aria-hidden="true" />
                 Cari
               </Button>
@@ -809,7 +809,7 @@ function ParticipantsTab({
               Halaman {data.meta.page} dari {Math.max(data.meta.totalPages, 1)} · {data.meta.total}{' '}
               registrasi
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 size="sm"

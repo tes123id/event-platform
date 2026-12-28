@@ -188,7 +188,7 @@ export function CheckinPage() {
       ) : event && session ? (
         <>
           <Card className="p-5">
-            <div className="grid gap-3 lg:grid-cols-[280px_1fr_auto] lg:items-end">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[280px_1fr_auto] lg:items-end">
               <div>
                 <p className="text-xs font-medium text-slate-500">Sesi</p>
                 <SearchableSelect
@@ -222,7 +222,7 @@ export function CheckinPage() {
                   </span>
                 </label>
               </form>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button type="submit" form="manual-checkin-search" variant="secondary">
                   Cari
                 </Button>
@@ -253,7 +253,7 @@ export function CheckinPage() {
             </p>
           ) : null}
 
-          <div className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.25fr_0.75fr]">
             <Card className="overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-5">
                 <div>

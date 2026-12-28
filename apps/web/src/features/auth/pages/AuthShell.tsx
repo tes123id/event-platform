@@ -37,7 +37,7 @@ export function AuthShell({ eyebrow, title, description, children, footer }: Aut
 
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.02fr_1fr]">
-      <div className="fixed right-4 top-4 z-20">
+      <div className="fixed right-4 top-4 z-20 hidden lg:block">
         <ThemeToggle className="bg-white/80 shadow-sm ring-1 ring-slate-200/70 backdrop-blur" />
       </div>
       <aside className="relative hidden overflow-hidden bg-slate-950 p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
@@ -92,11 +92,17 @@ export function AuthShell({ eyebrow, title, description, children, footer }: Aut
       </aside>
 
       <main className="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-14">
-        <div className="flex items-center justify-between lg:hidden">
+        <div className="flex items-center justify-between gap-3 lg:hidden">
           <Logo />
-          <Link to="/" className="text-sm font-medium text-slate-500 hover:text-slate-900">
-            Beranda
-          </Link>
+          <div className="flex items-center gap-1">
+            <Link
+              to="/"
+              className="rounded-lg px-2 py-2 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+            >
+              Beranda
+            </Link>
+            <ThemeToggle className="bg-white/80 shadow-sm ring-1 ring-slate-200/70 backdrop-blur" />
+          </div>
         </div>
 
         <div className="flex flex-1 items-center justify-center py-10">

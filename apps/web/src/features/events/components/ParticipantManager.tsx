@@ -344,7 +344,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
             </button>
           </form>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <SearchableSelect
               value={statusFilter}
               onChange={(value) => {
@@ -601,7 +601,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
               Menampilkan {(meta.page - 1) * meta.limit + 1}–
               {Math.min(meta.page * meta.limit, meta.total)} dari {meta.total} peserta
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"

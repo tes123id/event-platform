@@ -144,7 +144,10 @@ export function AdminAuditLogsPage() {
       />
 
       <Card className="p-5">
-        <form onSubmit={applyFilter} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <form
+          onSubmit={applyFilter}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6"
+        >
           <label className="text-xs font-medium text-slate-500 xl:col-span-2">
             Pencarian
             <input
@@ -296,7 +299,7 @@ export function AdminAuditLogsPage() {
               Halaman {data.meta.page} dari {Math.max(data.meta.totalPages, 1)} · {data.meta.total}{' '}
               audit
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 size="sm"

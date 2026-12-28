@@ -165,7 +165,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           <Settings2 className="size-5 text-brand-600" aria-hidden="true" />
           <h2 className="text-base font-semibold text-slate-900">Identitas platform</h2>
         </div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
             label="Nama platform"
             value={platformName}
@@ -235,7 +235,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           </p>
         ) : null}
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <div className="flex items-center gap-2">
               <Mail className="size-4 text-sky-600" aria-hidden="true" />

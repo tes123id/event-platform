@@ -917,8 +917,8 @@ export function EventForm({
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
-          <Card className="p-2 lg:sticky lg:top-24">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+          <Card className="min-w-0 p-2 lg:sticky lg:top-24">
             <nav
               className="flex gap-1 overflow-x-auto lg:flex-col"
               aria-label="Bagian formulir event"

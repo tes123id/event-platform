@@ -238,12 +238,12 @@ export function OrganizationParticipantsPanel({
               </table>
             </div>
             {meta && meta.total > 0 ? (
-              <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-500">
+              <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                 <p>
                   Menampilkan {(meta.page - 1) * meta.limit + 1}–
                   {Math.min(meta.page * meta.limit, meta.total)} dari {meta.total} peserta
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="secondary"
                     size="sm"

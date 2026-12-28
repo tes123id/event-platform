@@ -321,14 +321,16 @@ export function OrganizationMembersPanel({ organization }: OrganizationMembersPa
 
       <Card className="overflow-hidden">
         <div className="border-b border-slate-100 p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-slate-900">Anggota organisasi</h2>
               <p className="mt-1 text-sm text-slate-500">
                 Owner dapat mengubah role dan mencabut akses anggota.
               </p>
             </div>
-            <Badge variant="neutral">{members.length} anggota</Badge>
+            <Badge variant="neutral" className="shrink-0 whitespace-nowrap">
+              {members.length} anggota
+            </Badge>
           </div>
         </div>
 

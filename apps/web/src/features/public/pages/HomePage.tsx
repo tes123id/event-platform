@@ -81,8 +81,8 @@ export function HomePage() {
           className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_top,_rgba(79,70,229,0.12),_transparent_65%)]"
           aria-hidden="true"
         />
-        <div className="relative mx-auto grid max-w-7xl gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:pb-24">
-          <div>
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:pb-24">
+          <div className="min-w-0">
             <Badge variant="brand" dot>
               Platform Event
             </Badge>
@@ -115,9 +115,9 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="relative lg:pl-6">
+          <div className="relative min-w-0 lg:pl-6">
             <div
-              className="absolute -inset-6 rounded-[2rem] bg-gradient-to-tr from-brand-200/50 via-sky-100/40 to-transparent blur-2xl"
+              className="absolute -inset-4 rounded-[2rem] bg-gradient-to-tr from-brand-200/50 via-sky-100/40 to-transparent blur-2xl sm:-inset-6"
               aria-hidden="true"
             />
             <Card className="relative overflow-hidden p-0">
@@ -192,7 +192,7 @@ export function HomePage() {
       </section>
 
       <section className="border-y border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-3 sm:px-6 lg:px-8">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-10 sm:grid-cols-3 sm:px-6 lg:px-8">
           {[
             { icon: Building2, value: 'Multi-tenant', label: 'Data organisasi terisolasi' },
             { icon: Layers3, value: 'Multi-sesi', label: 'Kehadiran dicatat per sesi' },
@@ -224,7 +224,7 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (
             <Card
               key={feature.title}
@@ -242,7 +242,7 @@ export function HomePage() {
 
       <section className="bg-slate-950 py-16 text-white sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-300">
                 Alur kerja
@@ -267,7 +267,7 @@ export function HomePage() {
               </Link>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {steps.map((step) => (
                 <div
                   key={step.number}

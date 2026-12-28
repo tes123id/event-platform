@@ -131,8 +131,8 @@ export function ProfilePage() {
         description="Kelola identitas akun, keamanan login, dan verifikasi kontak."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
-        <nav aria-label="Menu profil dan keamanan" className="lg:sticky lg:top-24">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+        <nav aria-label="Menu profil dan keamanan" className="min-w-0 lg:sticky lg:top-24">
           <div className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:flex-col">
             {tabs.map((item) => {
               const active = item.id === tab;

@@ -197,7 +197,7 @@ export function AdminEventsPage() {
               Halaman {data.meta.page} dari {Math.max(1, data.meta.totalPages)} · {data.meta.total}{' '}
               event
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 size="sm"

@@ -69,9 +69,9 @@ function ConfirmDialogContent({
         }
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex gap-3">
+          <div className="flex min-w-0 gap-3">
             <span
               className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
                 variant === 'danger' ? 'bg-rose-50 text-rose-600' : 'bg-brand-50 text-brand-600'
@@ -124,7 +124,7 @@ function ConfirmDialogContent({
           </p>
         ) : null}
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onClose} disabled={busy}>
             {cancelLabel}
           </Button>

@@ -301,7 +301,7 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
       />
 
       {!isModeration ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { label: 'Total', value: counts?.total, icon: Users, variant: 'neutral' as const },
             {
@@ -366,7 +366,7 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
             </Button>
           </form>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {!isModeration ? (
               <SearchableSelect
                 value={statusFilter}
@@ -538,7 +538,7 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
               {Math.min(data.meta.page * data.meta.limit, data.meta.total)} dari {data.meta.total}{' '}
               pengguna
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"
@@ -695,9 +695,9 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
           aria-modal="true"
           aria-labelledby="moderation-title"
         >
-          <Card className="w-full max-w-md p-6">
+          <Card className="max-h-[90vh] w-full max-w-md overflow-y-auto p-6">
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2 id="moderation-title" className="text-lg font-semibold text-slate-900">
                   {actionLabels[dialog.action]}
                 </h2>
@@ -745,7 +745,7 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
               </p>
             ) : null}
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={() => setDialog(null)}>
                 Batal
               </Button>
@@ -773,9 +773,9 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
           aria-modal="true"
           aria-labelledby="org-perm-title"
         >
-          <Card className="w-full max-w-lg p-6">
+          <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2 id="org-perm-title" className="text-lg font-semibold text-slate-900">
                   Izin & kuota organisasi
                 </h2>
@@ -930,7 +930,7 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
               ) : null}
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={() => setPermissionDialog(null)}>
                 Batal
               </Button>
@@ -964,9 +964,9 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
           aria-modal="true"
           aria-labelledby="user-detail-title"
         >
-          <Card className="w-full max-w-lg p-6">
+          <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2 id="user-detail-title" className="text-lg font-semibold text-slate-900">
                   Detail izin pengguna
                 </h2>
@@ -1033,7 +1033,7 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                 </dl>
               </div>
             ) : null}
-            <div className="mt-5 flex justify-end">
+            <div className="mt-5 flex flex-wrap justify-end">
               <Button variant="secondary" onClick={() => setDetailUserId(null)}>
                 Tutup
               </Button>

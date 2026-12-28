@@ -154,7 +154,7 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
           </Badge>
         </div>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-[280px_1fr]">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
           <div>
             <p className="text-sm font-medium text-slate-700">Sesi</p>
             <SearchableSelect
@@ -177,8 +177,8 @@ export function AttendancePanel({ event }: AttendancePanelProps) {
           </div>
 
           <div>
-            <form onSubmit={submitSearch} className="flex gap-2">
-              <label className="relative block flex-1">
+            <form onSubmit={submitSearch} className="flex flex-wrap gap-2">
+              <label className="relative block min-w-0 flex-1 basis-32">
                 <span className="sr-only">Cari peserta untuk check-in</span>
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"

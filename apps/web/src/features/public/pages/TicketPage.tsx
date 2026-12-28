@@ -101,7 +101,7 @@ export function TicketPage() {
           </p>
         </div>
 
-        <div className="grid gap-6 p-6 sm:p-8 md:grid-cols-[220px_1fr]">
+        <div className="grid grid-cols-1 gap-6 p-6 sm:p-8 md:grid-cols-[220px_1fr]">
           <div className="flex flex-col items-center">
             <img
               src={ticket.qrImageDataUrl}
