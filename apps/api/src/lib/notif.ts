@@ -73,9 +73,7 @@ function mapConnectionStatus(connection: Connection): NotificationSession['statu
 
 function connectionIdentifier(connection: Connection): string | null {
   const config = (connection.config ?? {}) as Record<string, unknown>;
-  const whatsapp = connection.whatsapp as
-    | { me?: { id?: string } | string | null }
-    | undefined;
+  const whatsapp = connection.whatsapp as { me?: { id?: string } | string | null } | undefined;
   const candidates = [
     config.from,
     config.user,
@@ -133,11 +131,7 @@ export async function listNotifSessions(): Promise<NotificationSession[]> {
       },
       'notif_list_connections_failed',
     );
-    throw new AppError(
-      502,
-      'NOTIF_UNAVAILABLE',
-      'Gagal mengambil koneksi dari Notif System.',
-    );
+    throw new AppError(502, 'NOTIF_UNAVAILABLE', 'Gagal mengambil koneksi dari Notif System.');
   }
 }
 
