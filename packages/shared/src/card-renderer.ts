@@ -42,6 +42,8 @@ export interface CardRenderContext {
   closePath(): void;
   fill(): void;
   stroke(): void;
+  clip(): void;
+  arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void;
   save(): void;
   restore(): void;
   fillText(text: string, x: number, y: number): void;
@@ -133,6 +135,20 @@ function roundedRect(
   context.closePath();
 }
 
+function fillCircle(
+  context: CardRenderContext,
+  x: number,
+  y: number,
+  radius: number,
+  fillStyle: string,
+): void {
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.closePath();
+  context.fillStyle = fillStyle;
+  context.fill();
+}
+
 function wrapText(
   context: CardRenderContext,
   text: string,
@@ -167,9 +183,11 @@ function wrapText(
   }
 
   if (lines.length === maxLines) {
+    let last = lines[maxLines - 1] ?? '';
     const consumed = lines.join(' ');
-    if (consumed.length < text.length) {
-      let last = lines[maxLines - 1] ?? '';
+    const truncated = consumed.length < text.length;
+
+    if (truncated || context.measureText(last).width > maxWidth) {
       while (last.length > 0 && context.measureText(`${last}…`).width > maxWidth) {
         last = last.slice(0, -1);
       }
@@ -190,8 +208,14 @@ export function drawTicketCard(
   const accentColor = isHexColor(input.accentColor) ? input.accentColor : DEFAULT_TICKET_ACCENT;
   const backgroundImage = images.background;
   const headerImage = images.header;
+  const headerHeight = 420;
+  const cardX = 60;
+  const cardY = headerHeight + 56;
+  const cardWidth = width - cardX * 2;
+  const cardBottom = height - 44;
+  const cardHeight = cardBottom - cardY;
 
-  context.fillStyle = '#f1f5f9';
+  context.fillStyle = '#eef2f7';
   context.fillRect(0, 0, width, height);
 
   if (backgroundImage) {
@@ -200,45 +224,71 @@ export function drawTicketCard(
     context.fillRect(0, 0, width, height);
   }
 
-  const headerHeight = 480;
+  context.save();
+  roundedRect(context, 0, 0, width, headerHeight, 0);
+  context.clip();
+
   if (headerImage) {
     drawCover(context, headerImage, 0, 0, width, headerHeight);
     const overlay = context.createLinearGradient(0, 0, 0, headerHeight);
-    overlay.addColorStop(0, 'rgba(15, 23, 42, 0.68)');
-    overlay.addColorStop(0.55, 'rgba(15, 23, 42, 0.46)');
-    overlay.addColorStop(1, 'rgba(15, 23, 42, 0.62)');
+    overlay.addColorStop(0, 'rgba(15, 23, 42, 0.76)');
+    overlay.addColorStop(0.55, 'rgba(15, 23, 42, 0.54)');
+    overlay.addColorStop(1, 'rgba(15, 23, 42, 0.72)');
     context.fillStyle = overlay;
     context.fillRect(0, 0, width, headerHeight);
   } else if (backgroundImage) {
-    context.fillStyle = 'rgba(15, 23, 42, 0.68)';
+    const overlay = context.createLinearGradient(0, 0, 0, headerHeight);
+    overlay.addColorStop(0, 'rgba(15, 23, 42, 0.78)');
+    overlay.addColorStop(1, 'rgba(15, 23, 42, 0.66)');
+    context.fillStyle = overlay;
     context.fillRect(0, 0, width, headerHeight);
   } else {
-    context.fillStyle = '#0f172a';
+    const headerGradient = context.createLinearGradient(0, 0, width, headerHeight);
+    headerGradient.addColorStop(0, '#0f172a');
+    headerGradient.addColorStop(0.55, '#172033');
+    headerGradient.addColorStop(1, '#1e293b');
+    context.fillStyle = headerGradient;
     context.fillRect(0, 0, width, headerHeight);
   }
 
-  roundedRect(context, 80, 72, 272, 56, 28);
+  fillCircle(context, width - 120, -40, 250, hexToRgba(accentColor, 0.22, DEFAULT_TICKET_ACCENT));
+  fillCircle(
+    context,
+    width - 20,
+    headerHeight + 50,
+    170,
+    hexToRgba(accentColor, 0.14, DEFAULT_TICKET_ACCENT),
+  );
+  fillCircle(context, 40, headerHeight + 70, 110, 'rgba(255, 255, 255, 0.05)');
+  context.restore();
+
+  const badgeLabel = 'TIKET PESERTA';
+  context.font = '700 24px Arial, sans-serif';
+  const badgeX = 80;
+  const badgeY = 58;
+  const badgeHeight = 52;
+  const badgeWidth = Math.ceil(context.measureText(badgeLabel).width) + 64;
+  roundedRect(context, badgeX, badgeY, badgeWidth, badgeHeight, badgeHeight / 2);
   context.fillStyle = accentColor;
   context.fill();
-  context.textAlign = 'center';
+  context.textAlign = 'left';
   context.textBaseline = 'middle';
   context.fillStyle = contrastTextColor(accentColor);
-  context.font = '700 24px Arial, sans-serif';
-  context.fillText('TIKET PESERTA', 80 + 136, 72 + 28);
+  context.fillText(badgeLabel, badgeX + 32, badgeY + badgeHeight / 2 + 1);
 
-  context.textAlign = 'left';
-  context.textBaseline = 'alphabetic';
+  context.textBaseline = 'top';
   context.fillStyle = '#ffffff';
   context.font = '700 56px Arial, sans-serif';
   const eventLines = wrapText(context, input.eventName, width - 160, 2);
-  let headerY = 206;
+  let headerY = 136;
   for (const line of eventLines) {
     context.fillText(line, 80, headerY);
-    headerY += 64;
+    headerY += 66;
   }
 
-  context.fillStyle = '#cbd5e1';
-  context.font = '400 30px Arial, sans-serif';
+  headerY += 14;
+  context.fillStyle = '#dbe3ee';
+  context.font = '400 28px Arial, sans-serif';
   const dateText = new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'full',
     timeStyle: 'short',
@@ -247,60 +297,86 @@ export function drawTicketCard(
   const metaLines = [dateText, input.location].filter((value): value is string => Boolean(value));
   for (const line of metaLines) {
     const [part] = wrapText(context, line, width - 160, 1);
-    if (part && headerY <= headerHeight - 24) {
+    if (part && headerY <= headerHeight - 62) {
       context.fillText(part, 80, headerY);
-      headerY += 40;
+      headerY += 38;
     }
   }
 
-  const cardX = 60;
-  const cardY = 480;
-  const cardWidth = width - cardX * 2;
-  const cardHeight = height - cardY - 40;
   context.save();
-  context.shadowColor = 'rgba(15, 23, 42, 0.18)';
-  context.shadowBlur = 40;
-  context.shadowOffsetY = 16;
-  roundedRect(context, cardX, cardY, cardWidth, cardHeight, 36);
+  context.shadowColor = 'rgba(15, 23, 42, 0.2)';
+  context.shadowBlur = 48;
+  context.shadowOffsetY = 18;
+  roundedRect(context, cardX, cardY, cardWidth, cardHeight, 40);
   context.fillStyle = '#ffffff';
   context.fill();
   context.restore();
-  roundedRect(context, cardX, cardY, cardWidth, cardHeight, 36);
+  roundedRect(context, cardX, cardY, cardWidth, cardHeight, 40);
   context.strokeStyle = 'rgba(15, 23, 42, 0.08)';
   context.lineWidth = 2;
   context.stroke();
 
-  context.fillStyle = '#94a3b8';
-  context.font = '700 24px Arial, sans-serif';
-  context.fillText('PESERTA', 120, cardY + 88);
+  const contentX = cardX + 60;
+  const contentWidth = cardWidth - 120;
+
+  roundedRect(context, contentX, cardY + 56, 84, 8, 4);
+  context.fillStyle = accentColor;
+  context.fill();
+
+  context.textAlign = 'left';
+  context.textBaseline = 'top';
+  context.fillStyle = '#64748b';
+  context.font = '700 22px Arial, sans-serif';
+  context.fillText('PESERTA', contentX, cardY + 88);
 
   context.fillStyle = '#0f172a';
   context.font = '700 56px Arial, sans-serif';
-  const nameLines = wrapText(context, input.participantName, cardWidth - 120, 2);
-  let nameY = cardY + 152;
+  const nameLines = wrapText(context, input.participantName, contentWidth, 2);
+  let nameY = cardY + 128;
   for (const line of nameLines) {
-    context.fillText(line, 120, nameY);
-    nameY += 64;
+    context.fillText(line, contentX, nameY);
+    nameY += 66;
   }
 
-  context.fillStyle = '#94a3b8';
+  const registrationLabelY = nameY + 40;
+  context.fillStyle = '#64748b';
   context.font = '700 22px Arial, sans-serif';
-  context.fillText('NOMOR REGISTRASI', 120, cardY + 284);
+  context.fillText('NOMOR REGISTRASI', contentX, registrationLabelY);
+
   context.fillStyle = '#334155';
   context.font = '700 34px "Courier New", monospace';
-  context.fillText(input.registrationNumber, 120, cardY + 330);
+  const [registrationLine] = wrapText(context, input.registrationNumber, contentWidth, 1);
+  if (registrationLine) {
+    context.fillText(registrationLine, contentX, registrationLabelY + 34);
+  }
+  const registrationBottom = registrationLabelY + 76;
 
-  const qrBoxSize = 440;
+  const qrBoxSize = 420;
+  const qrInset = 22;
+  const instructionHeight = 60;
+  const instructionWidth = 780;
+  const instructionGap = 30;
+  const qrGroupHeight = qrBoxSize + instructionGap + instructionHeight;
+  const footnoteBaseline = cardBottom - 44;
+  const footnoteTop = footnoteBaseline - 28;
+  const minQrTop = registrationBottom + 46;
+  const maxQrTop = footnoteTop - 34 - qrGroupHeight;
+  let qrBoxY = Math.floor(minQrTop + Math.max(0, maxQrTop - minQrTop) / 2);
+  if (qrBoxY < minQrTop) {
+    qrBoxY = minQrTop;
+  }
   const qrBoxX = (width - qrBoxSize) / 2;
-  const qrBoxY = cardY + 386;
-  roundedRect(context, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 28);
+
+  roundedRect(context, qrBoxX - 12, qrBoxY - 12, qrBoxSize + 24, qrBoxSize + 24, 40);
+  context.fillStyle = hexToRgba(accentColor, 0.08, DEFAULT_TICKET_ACCENT);
+  context.fill();
+  roundedRect(context, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 30);
   context.fillStyle = '#ffffff';
   context.fill();
   context.strokeStyle = hexToRgba(accentColor, 0.45, DEFAULT_TICKET_ACCENT);
   context.lineWidth = 3;
   context.stroke();
 
-  const qrInset = 24;
   const previousSmoothing = context.imageSmoothingEnabled;
   context.imageSmoothingEnabled = false;
   context.drawImage(
@@ -312,20 +388,34 @@ export function drawTicketCard(
   );
   context.imageSmoothingEnabled = previousSmoothing;
 
+  const instructionY = qrBoxY + qrBoxSize + instructionGap;
+  roundedRect(
+    context,
+    (width - instructionWidth) / 2,
+    instructionY,
+    instructionWidth,
+    instructionHeight,
+    instructionHeight / 2,
+  );
+  context.fillStyle = '#f1f5f9';
+  context.fill();
   context.textAlign = 'center';
-  context.fillStyle = '#475569';
-  context.font = '600 26px Arial, sans-serif';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#334155';
+  context.font = '600 24px Arial, sans-serif';
   context.fillText(
     'Tunjukkan QR ini kepada operator saat check-in.',
     width / 2,
-    qrBoxY + qrBoxSize + 58,
+    instructionY + instructionHeight / 2 + 1,
   );
+
   context.fillStyle = '#94a3b8';
-  context.font = '400 22px Arial, sans-serif';
+  context.font = '400 21px Arial, sans-serif';
+  context.textBaseline = 'alphabetic';
   context.fillText(
     'QR bersifat pribadi dan dapat dicabut oleh penyelenggara.',
     width / 2,
-    cardY + cardHeight - 44,
+    footnoteBaseline,
   );
 }
 
