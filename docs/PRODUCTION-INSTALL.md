@@ -417,6 +417,27 @@ Restore database hanya jika migration terbaru tidak kompatibel dengan versi lama
 
 ## 15. Troubleshooting
 
+### `Failed to fetch dynamically imported module: .../assets/HomePage-xxxx.js`
+
+Gejala ini muncul saat browser memuat `index.html` lama yang masih menunjuk ke
+chunk JavaScript dari build sebelumnya, sedangkan build terbaru sudah mengganti
+nama file ber-hash di `apps/web/dist/assets`.
+
+Biasanya terjadi jika `pnpm build` sudah dijalankan tetapi proses web PM2 belum
+di-reload, atau browser masih memakai `index.html` lama dari cache. Perbaiki:
+
+```bash
+cd /var/www/event.tes123.id
+pm2 reload event-platform-web --update-env
+curl -fsS -D - -o /dev/null http://127.0.0.1:3001/ | grep -i cache-control
+```
+
+Server web sekarang membaca ulang `apps/web/dist/index.html` saat file berubah,
+mengirim HTML dengan `Cache-Control: no-store`, mengembalikan `404` untuk aset
+yang hilang, dan aplikasi akan reload otomatis sekali saat chunk gagal dimuat.
+Tetap jalankan `pm2 reload infra/pm2/ecosystem.config.cjs --update-env` setelah
+`pnpm build` agar proses API dan web memakai build terbaru.
+
 ### `SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string`
 
 Penyebab paling umum: menjalankan `pnpm db:migrate` di production tanpa file

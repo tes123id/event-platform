@@ -1,5 +1,5 @@
 import { createReadStream, existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,22 @@ const mimeTypes = {
   '.woff2': 'font/woff2',
 };
 
-const baseHtml = await readFile(indexHtmlPath, 'utf8');
+let baseHtmlCache = { mtimeMs: -1, html: '' };
+
+async function getBaseHtml() {
+  const fileStat = await stat(indexHtmlPath);
+
+  if (fileStat.mtimeMs !== baseHtmlCache.mtimeMs) {
+    baseHtmlCache = {
+      mtimeMs: fileStat.mtimeMs,
+      html: await readFile(indexHtmlPath, 'utf8'),
+    };
+  }
+
+  return baseHtmlCache.html;
+}
+
+await getBaseHtml();
 
 function escapeHtml(value) {
   return String(value).replace(
@@ -138,6 +153,7 @@ async function renderHtml(requestUrl) {
   const url = new URL(requestUrl, appOrigin);
   const pathname = decodeURIComponent(url.pathname);
   const canonicalUrl = `${appOrigin}${url.pathname}`;
+  const baseHtml = await getBaseHtml();
   const branding = await getBranding();
   const platformName = branding.platformName;
   const baseMeta = {
@@ -397,6 +413,14 @@ const server = createServer(async (req, res) => {
     if (served) {
       return;
     }
+
+    res.writeHead(404, {
+      ...securityHeaders(),
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end('Not found');
+    return;
   }
 
   try {
@@ -404,12 +428,21 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {
       ...securityHeaders(),
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+      'Cache-Control': 'no-store',
     });
     res.end(html);
   } catch {
-    res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(baseHtml);
+    res.writeHead(500, {
+      ...securityHeaders(),
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(
+      await getBaseHtml().catch(
+        () =>
+          '<!doctype html><html lang="id"><head><meta charset="UTF-8" /></head><body></body></html>',
+      ),
+    );
   }
 });
 
