@@ -310,6 +310,14 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
+Konfigurasi contoh sudah menyajikan `/assets/` dan `/branding/` langsung dari
+`apps/web/dist` agar aset statis tidak melewati proses Node, sementara `/` tetap
+di-proxy ke `event-platform-web` untuk SSR/metadata SEO. Direktif `root` pada
+kedua location tersebut mengikuti path deployment production
+(`/data/apps/event-platform`); jika repo berada di path lain seperti
+`/var/www/event.tes123.id`, sesuaikan nilai `root`-nya. Pastikan user Nginx
+dapat membaca direktori tersebut.
+
 Pastikan domain `event.tes123.id` sudah diarahkan ke IP publik server melalui DNS.
 
 ## 10. Firewall
