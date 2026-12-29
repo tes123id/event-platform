@@ -2730,6 +2730,127 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthEnvelope'
+  /api/v1/events/{eventId}/batch-downloads:
+    post:
+      tags: [Events]
+      summary: Membuat job unduhan massal tiket, QR, atau kartu undangan
+      description: Job diproses di background server dan hasilnya disimpan sementara sebagai file ZIP.
+      operationId: createBatchDownloadJob
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchDownloadJobRequest'
+      responses:
+        '202':
+          description: Job unduhan dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchDownloadJobEnvelope'
+        '409':
+          description: Template kartu undangan belum diunggah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Tipe unduhan tidak valid atau tidak ada peserta eligible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/events/{eventId}/batch-downloads/{jobId}:
+    get:
+      tags: [Events]
+      summary: Status job unduhan massal
+      operationId: getBatchDownloadJob
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - in: path
+          name: jobId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Status job unduhan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchDownloadJobEnvelope'
+        '404':
+          description: Job tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/events/{eventId}/batch-downloads/{jobId}/cancel:
+    post:
+      tags: [Events]
+      summary: Membatalkan job unduhan massal
+      operationId: cancelBatchDownloadJob
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - in: path
+          name: jobId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Job dibatalkan atau status akhir job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchDownloadJobEnvelope'
+  /api/v1/events/{eventId}/batch-downloads/{jobId}/download:
+    get:
+      tags: [Events]
+      summary: Mengunduh hasil job unduhan massal
+      description: File ZIP dialirkan langsung dari penyimpanan sementara server.
+      operationId: downloadBatchDownloadJob
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - in: path
+          name: jobId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: File ZIP hasil unduhan massal
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Job atau file sudah kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: File belum selesai dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 components:
   securitySchemes:
     cookieAuth:
@@ -4799,6 +4920,61 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ImportRow'
+    BatchDownloadJobRequest:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [ticket, qr, invitation-card]
+    BatchDownloadJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [ticket, qr, invitation-card]
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, cancelled]
+        totalCount:
+          type: integer
+        processedCount:
+          type: integer
+        failedCount:
+          type: integer
+        filename:
+          type: [string, 'null']
+        errorMessage:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: [string, 'null']
+          format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    BatchDownloadJobEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            job:
+              $ref: '#/components/schemas/BatchDownloadJob'
     RegistrationQr:
       type: object
       properties:

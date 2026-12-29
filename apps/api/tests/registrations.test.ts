@@ -510,33 +510,4 @@ describe('participants, registrations, QR, and import', () => {
     expect(template.headers['content-type']).toContain('text/csv');
     expect(template.text).toContain('"name","email","phone","institution"');
   });
-
-  it('lists active participant QR codes for batch downloads', async () => {
-    const response = await ownerAgent.get(`/api/v1/events/${eventId}/participants/qr-batch`);
-
-    expect(response.status).toBe(200);
-    const items = response.body.data.items as Array<{
-      registrationId: string;
-      participantName: string;
-      registrationNumber: string;
-      ticketUrl: string;
-      qrImageDataUrl: string;
-    }>;
-
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.some((item) => item.registrationId === confirmedRegistrationId)).toBe(false);
-    expect(items.some((item) => item.participantName === 'Bulk Pending C')).toBe(false);
-    expect(items).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ participantName: 'Tanpa Kontak' }),
-        expect.objectContaining({ participantName: 'Peserta Pending' }),
-      ]),
-    );
-
-    for (const item of items) {
-      expect(item.registrationNumber).toBeTruthy();
-      expect(item.qrImageDataUrl).toContain('data:image/png;base64,');
-      expect(item.ticketUrl).toContain('/q/');
-    }
-  });
 });

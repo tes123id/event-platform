@@ -3,7 +3,6 @@ import type {
   BulkRegistrationResult,
   EventCustomField,
   ManualParticipantRequest,
-  ParticipantQrBatchItem,
   RegistrationAnswer,
   RegistrationDetail,
   RegistrationRow,
@@ -988,41 +987,4 @@ export async function listParticipantsForEvent(eventId: string, query: Registrat
 export async function registrationQrImage(eventId: string, registrationId: string) {
   await findRegistration(eventId, registrationId);
   return getRegistrationQr(registrationId);
-}
-
-export async function listParticipantQrBatch(eventId: string): Promise<ParticipantQrBatchItem[]> {
-  const rows = await db
-    .select({
-      registrationId: registrations.id,
-      participantName: participants.name,
-      registrationNumber: registrations.registrationNumber,
-    })
-    .from(registrations)
-    .innerJoin(participants, eq(registrations.participantId, participants.id))
-    .where(
-      and(
-        eq(registrations.eventId, eventId),
-        eq(registrations.status, 'confirmed'),
-        sql<boolean>`exists (
-          select 1 from participant_qr_tokens
-          where participant_qr_tokens.registration_id = ${registrations.id}
-            and participant_qr_tokens.revoked_at is null
-        )`,
-      ),
-    )
-    .orderBy(asc(participants.name));
-
-  return Promise.all(
-    rows.map(async (row) => {
-      const qr = await getRegistrationQr(row.registrationId);
-
-      return {
-        registrationId: row.registrationId,
-        participantName: row.participantName,
-        registrationNumber: row.registrationNumber,
-        ticketUrl: qr.ticketUrl,
-        qrImageDataUrl: qr.qrImageDataUrl,
-      };
-    }),
-  );
 }

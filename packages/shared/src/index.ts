@@ -3,6 +3,8 @@ export * from './admin';
 export * from './announcements';
 export * from './auth';
 export * from './branding';
+export * from './batch-downloads';
+export * from './card-renderer';
 export * from './card-style';
 export * from './certificates';
 export * from './constants';

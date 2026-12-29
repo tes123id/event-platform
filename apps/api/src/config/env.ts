@@ -50,6 +50,7 @@ const envSchema = z.object({
   SUPER_ADMIN_NAME: z.string().min(1).default('Super Admin'),
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   UPLOAD_DIR: z.string().min(1).default('uploads'),
+  BATCH_DOWNLOAD_DIR: z.string().min(1).default('tmp/batch-downloads'),
   TURNSTILE_SECRET_KEY: z.string().optional(),
   NOTIF_API_URL: z.preprocess(
     (value) => (value === '' ? undefined : value),

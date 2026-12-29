@@ -33,6 +33,7 @@ services:
         condition: service_healthy
     volumes:
       - uploads:/app/apps/api/uploads
+      - batch_downloads:/app/apps/api/tmp/batch-downloads
 
   web:
     build:
@@ -50,3 +51,4 @@ services:
 volumes:
   postgres_data:
   uploads:
+  batch_downloads:

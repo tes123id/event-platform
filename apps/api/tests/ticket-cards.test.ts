@@ -141,21 +141,6 @@ describe('ticket card personalization', () => {
     expect(response.body.error.code).toBe('REGISTRATION_NOT_CONFIRMED');
   });
 
-  it('returns batch ticket data only for confirmed active QR participants', async () => {
-    const response = await ownerAgent.get(`/api/v1/events/${eventId}/ticket-card/batch`);
-
-    expect(response.status).toBe(200);
-    expect(response.body.data.items).toHaveLength(1);
-    expect(response.body.data.items[0]).toMatchObject({
-      participantName: 'Peserta Tiket',
-      registrationNumber: expect.any(String),
-      eventName: `Ticket Event ${suffix}`,
-      backgroundImageUrl: null,
-      headerImageUrl: null,
-      accentColor: '#4f46e5',
-    });
-  });
-
   it('uploads background and header images', async () => {
     const background = await ownerAgent
       .post(`/api/v1/events/${eventId}/ticket-card/background`)
@@ -217,19 +202,11 @@ describe('ticket card personalization', () => {
     expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('applies personalization to single, batch, and public ticket data', async () => {
+  it('applies personalization to single and public ticket data', async () => {
     const single = await ownerAgent.get(`/api/v1/events/${eventId}/ticket-card/${registrationId}`);
 
     expect(single.status).toBe(200);
     expect(single.body.data.card).toMatchObject({
-      backgroundImageUrl: uploadedImageUrls[0],
-      headerImageUrl: uploadedImageUrls[1],
-      accentColor: '#0f766e',
-    });
-
-    const batch = await ownerAgent.get(`/api/v1/events/${eventId}/ticket-card/batch`);
-    expect(batch.status).toBe(200);
-    expect(batch.body.data.items[0]).toMatchObject({
       backgroundImageUrl: uploadedImageUrls[0],
       headerImageUrl: uploadedImageUrls[1],
       accentColor: '#0f766e',

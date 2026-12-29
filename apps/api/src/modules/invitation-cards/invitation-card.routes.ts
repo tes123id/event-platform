@@ -10,7 +10,6 @@ import {
   deleteInvitationCardTemplate,
   getInvitationCardData,
   getInvitationCardSettings,
-  listInvitationCardBatch,
   listInvitationCardRecipients,
   updateInvitationCardSettings,
   uploadInvitationCardTemplate,
@@ -109,16 +108,6 @@ invitationCardRouter.delete(
     const settings = await deleteInvitationCardTemplate(req.user!, req.eventAccess!, req);
 
     res.json({ success: true, data: { settings } });
-  }),
-);
-
-invitationCardRouter.get(
-  '/batch',
-  requireEventAccess(PERMISSION_KEYS.INVITATION_CARD_MANAGE),
-  asyncHandler(async (req, res) => {
-    const items = await listInvitationCardBatch(req.eventAccess!);
-
-    res.json({ success: true, data: { items } });
   }),
 );
 

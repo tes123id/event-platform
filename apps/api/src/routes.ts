@@ -5,6 +5,7 @@ import { publicBrandingRouter } from './modules/branding/public-branding.routes'
 import { announcementRouter } from './modules/announcements/announcement.routes';
 import { attendanceRouter } from './modules/attendance/attendance.routes';
 import { authRouter } from './modules/auth/auth.routes';
+import { batchDownloadRouter } from './modules/batch-downloads/batch-download.routes';
 import { certificateRouter } from './modules/certificates/certificate.routes';
 import { publicCertificateRouter } from './modules/certificates/public-certificate.routes';
 import { eventRouter } from './modules/events/event.routes';
@@ -49,6 +50,7 @@ apiRouter.use('/organizations', organizationRouter);
 apiRouter.use('/organizations/:orgId/events', organizationEventRouter);
 apiRouter.use('/invitations', invitationRouter);
 apiRouter.use('/events/:eventId/announcements', announcementRouter);
+apiRouter.use('/events/:eventId/batch-downloads', batchDownloadRouter);
 apiRouter.use('/events/:eventId/certificates', certificateRouter);
 apiRouter.use('/events/:eventId/invitation-cards', invitationCardRouter);
 apiRouter.use('/events/:eventId/ticket-card', ticketCardRouter);

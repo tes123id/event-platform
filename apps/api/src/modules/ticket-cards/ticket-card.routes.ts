@@ -9,7 +9,6 @@ import { requireEventAccess, requireEventWritable } from '../../middlewares/even
 import {
   deleteTicketCardImage,
   getTicketCardData,
-  listTicketCardBatch,
   updateTicketCardSettings,
   uploadTicketCardImage,
   type TicketCardImageKind,
@@ -105,16 +104,6 @@ ticketCardRouter.delete(
     const settings = await deleteTicketCardImage(req.user!, req.eventAccess!, 'header', req);
 
     res.json({ success: true, data: { settings } });
-  }),
-);
-
-ticketCardRouter.get(
-  '/batch',
-  requireEventAccess(PERMISSION_KEYS.REGISTRATION_MANAGE),
-  asyncHandler(async (req, res) => {
-    const items = await listTicketCardBatch(req.eventAccess!);
-
-    res.json({ success: true, data: { items } });
   }),
 );
 

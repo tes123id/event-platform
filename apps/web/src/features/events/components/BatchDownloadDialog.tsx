@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { EventDetail, InvitationCardSettings } from '@event-platform/shared';
+import type { BatchDownloadJob, EventDetail, InvitationCardSettings } from '@event-platform/shared';
 import { PERMISSION_KEYS } from '@event-platform/shared';
 import { Download, IdCard, LoaderCircle, QrCode, Ticket, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -8,14 +8,22 @@ import { Button } from '../../../components/ui/Button';
 import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { cn } from '../../../lib/cn';
-import { buildBatchExport, type BatchAssetType, type BatchProgress } from '../batch-export';
-import { downloadBlob } from '../zip';
+import {
+  batchDownloadFileUrl,
+  cancelBatchDownloadJob,
+  createBatchDownloadJob,
+  fetchBatchDownloadJob,
+  type BatchAssetType,
+  type BatchProgress,
+} from '../batch-export';
 
 interface BatchDownloadDialogProps {
   event: EventDetail;
   initialType?: BatchAssetType;
   onClose: () => void;
 }
+
+const POLL_INTERVAL_MS = 800;
 
 function pickInitialType(
   initialType: BatchAssetType,
@@ -34,6 +42,41 @@ function pickInitialType(
   return canTicketQr ? 'ticket' : 'invitation-card';
 }
 
+function abortError(): DOMException {
+  return new DOMException('Dibatalkan', 'AbortError');
+}
+
+function waitForPoll(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(abortError());
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', handleAbort);
+      resolve();
+    }, POLL_INTERVAL_MS);
+
+    function handleAbort() {
+      window.clearTimeout(timer);
+      reject(abortError());
+    }
+
+    signal.addEventListener('abort', handleAbort, { once: true });
+  });
+}
+
+function triggerBrowserDownload(url: string, filename: string | null): void {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename ?? '';
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
 export function BatchDownloadDialog({
   event,
   initialType = 'ticket',
@@ -41,6 +84,7 @@ export function BatchDownloadDialog({
 }: BatchDownloadDialogProps) {
   const toast = useToast();
   const abortRef = useRef<AbortController | null>(null);
+  const jobIdRef = useRef<string | null>(null);
   const canDownloadTicketQr = event.permissions.includes(PERMISSION_KEYS.REGISTRATION_MANAGE);
   const canDownloadCard = event.permissions.includes(PERMISSION_KEYS.INVITATION_CARD_MANAGE);
   const [type, setType] = useState<BatchAssetType>(() =>
@@ -116,6 +160,18 @@ export function BatchDownloadDialog({
       ? Math.min(100, Math.round((progress.done / progress.total) * 100))
       : 0;
 
+  let progressLabel = 'Memproses...';
+
+  if (progress) {
+    if (progress.status === 'pending' || progress.total === 0) {
+      progressLabel = 'Menyiapkan data peserta...';
+    } else if (progress.status === 'completed' || progress.done >= progress.total) {
+      progressLabel = 'Menyiapkan file unduhan...';
+    } else if (progress.current) {
+      progressLabel = `Memproses ${progress.current}...`;
+    }
+  }
+
   useEffect(() => {
     function handleKeyDown(keyboardEvent: KeyboardEvent) {
       if (keyboardEvent.key === 'Escape' && !busy) {
@@ -130,32 +186,87 @@ export function BatchDownloadDialog({
   useEffect(
     () => () => {
       abortRef.current?.abort();
+      const jobId = jobIdRef.current;
+
+      if (jobId) {
+        jobIdRef.current = null;
+        void cancelBatchDownloadJob(event.id, jobId).catch(() => undefined);
+      }
     },
-    [],
+    [event.id],
   );
+
+  async function handleCancel() {
+    const jobId = jobIdRef.current;
+    jobIdRef.current = null;
+    abortRef.current?.abort();
+
+    if (jobId) {
+      try {
+        await cancelBatchDownloadJob(event.id, jobId);
+      } catch {
+        // Job might already be completed or gone; refreshing the dialog is enough.
+      }
+    }
+
+    setProgress(null);
+    setError(null);
+    setBusy(false);
+  }
 
   async function handleDownload() {
     setBusy(true);
     setError(null);
-    setProgress({ done: 0, total: 0 });
+    setProgress({ done: 0, total: 0, status: 'pending' });
     const controller = new AbortController();
     abortRef.current = controller;
+    jobIdRef.current = null;
 
     try {
-      const result = await buildBatchExport(event, type, {
-        signal: controller.signal,
-        onProgress: setProgress,
+      let job: BatchDownloadJob = await createBatchDownloadJob(event.id, type, controller.signal);
+      jobIdRef.current = job.id;
+      setProgress({
+        done: job.processedCount,
+        total: job.totalCount,
+        status: job.status,
       });
-      downloadBlob(result.blob, result.filename);
 
-      if (result.skipped.length > 0) {
+      while (job.status === 'pending' || job.status === 'processing') {
+        await waitForPoll(controller.signal);
+        job = await fetchBatchDownloadJob(event.id, job.id, controller.signal);
+        setProgress({
+          done: job.processedCount,
+          total: job.totalCount,
+          status: job.status,
+        });
+      }
+
+      if (job.status === 'failed') {
+        throw new Error(job.errorMessage ?? 'Unduhan gagal dibuat.');
+      }
+
+      if (job.status === 'cancelled') {
+        setProgress(null);
+        return;
+      }
+
+      const completedJob = job;
+      jobIdRef.current = null;
+      triggerBrowserDownload(
+        batchDownloadFileUrl(event.id, completedJob.id),
+        completedJob.filename,
+      );
+
+      const succeeded = completedJob.processedCount - completedJob.failedCount;
+
+      if (completedJob.failedCount > 0) {
         toast.info(
-          `${result.succeeded} dari ${result.total} file berhasil dibuat. ${result.skipped.length} peserta dilewati dan dicatat di gagal.txt dalam ZIP.`,
+          `${succeeded} dari ${completedJob.totalCount} file berhasil dibuat. ${completedJob.failedCount} peserta dilewati dan dicatat di gagal.txt dalam ZIP.`,
           'Unduhan selesai sebagian',
         );
       } else {
         toast.success(
-          `${result.succeeded} file berhasil diunduh dalam ${result.filename}.`,
+          `${succeeded} file berhasil diunduh dalam ${completedJob.filename ?? 'ZIP'}.`,
           'Unduhan batch selesai',
         );
       }
@@ -203,8 +314,8 @@ export function BatchDownloadDialog({
                 Unduh massal
               </h2>
               <p className="mt-1 text-sm leading-6 text-slate-500">
-                Pilih format yang ingin diunduh. Semua peserta confirmed dengan QR aktif akan
-                dimasukkan ke dalam satu file ZIP.
+                Pilih format yang ingin diunduh. Semua peserta confirmed dengan QR aktif diproses di
+                server dan dikemas ke dalam satu file ZIP.
               </p>
             </div>
           </div>
@@ -284,15 +395,7 @@ export function BatchDownloadDialog({
         {progress ? (
           <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/50 p-3">
             <div className="flex items-center justify-between gap-2 text-xs font-medium text-brand-800">
-              <span className="min-w-0 truncate">
-                {progress.total === 0
-                  ? 'Menyiapkan data peserta...'
-                  : progress.done >= progress.total
-                    ? 'Menyusun file ZIP...'
-                    : progress.current
-                      ? `Memproses ${progress.current}...`
-                      : 'Memproses...'}
-              </span>
+              <span className="min-w-0 truncate">{progressLabel}</span>
               {progress.total > 0 ? (
                 <span className="shrink-0">
                   {progress.done} / {progress.total}
@@ -319,7 +422,7 @@ export function BatchDownloadDialog({
             <Button
               variant="secondary"
               className="w-full sm:w-auto"
-              onClick={() => abortRef.current?.abort()}
+              onClick={() => void handleCancel()}
             >
               Batalkan
             </Button>

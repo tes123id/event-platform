@@ -15,7 +15,6 @@ import { auditLogs, eventSettings, events, participants, registrations } from '.
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
 import { logger } from '../../lib/logger';
 import { ensureEventWritable, eventAuditValues, type EventAccess } from '../events/event.service';
-import { listParticipantQrBatch } from '../registrations/registration.service';
 import { getRegistrationQr } from '../registrations/qr.service';
 import { getTicketCardSettings } from './ticket-card-settings';
 
@@ -249,21 +248,6 @@ function cardData(
     headerImageUrl: settings.headerImageUrl,
     accentColor: settings.accentColor,
   };
-}
-
-export async function listTicketCardBatch(access: EventAccess): Promise<TicketCardData[]> {
-  const [settings, items] = await Promise.all([
-    getTicketCardSettings(access.event.id),
-    listParticipantQrBatch(access.event.id),
-  ]);
-
-  return items.map((item) =>
-    cardData(access, settings, {
-      participantName: item.participantName,
-      registrationNumber: item.registrationNumber,
-      qrImageDataUrl: item.qrImageDataUrl,
-    }),
-  );
 }
 
 export async function getTicketCardData(

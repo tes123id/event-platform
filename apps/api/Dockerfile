@@ -26,6 +26,7 @@ WORKDIR /app
 COPY --from=build /app /app
 
 WORKDIR /app/apps/api
+RUN mkdir -p tmp/batch-downloads && chown -R node:node tmp
 USER node
 
 EXPOSE 3000

@@ -60,7 +60,7 @@ Sidebar berubah mengikuti konteks:
 - Unggah gambar latar dengan rasio portrait 1080 × 1600 dan/atau gambar header dengan rasio lebar, misalnya 1080 × 480. Format PNG, JPG, atau WebP maksimal 5 MB per gambar.
 - Atur warna aksen tiket, lalu klik **Simpan warna**.
 - Preview tiket menampilkan personalisasi secara langsung. Jika gambar latar atau header tidak diunggah, tiket memakai desain default.
-- Klik **Unduh semua tiket** untuk mengunduh tiket peserta confirmed dengan QR aktif dalam satu ZIP. Personalisasi yang sama juga dipakai pada unduhan tiket satuan dan halaman tiket publik peserta.
+- Klik **Unduh semua tiket** untuk membuat ZIP tiket peserta confirmed dengan QR aktif. Proses berjalan di server; progres tampil di dialog dan file diunduh otomatis setelah selesai. Personalisasi yang sama juga dipakai pada unduhan tiket satuan dan halaman tiket publik peserta.
 
 ### Kartu undangan peserta
 
@@ -72,7 +72,7 @@ Sidebar berubah mengikuti konteks:
 - Pada daftar **Kartu peserta**, klik **Buat kartu** untuk peserta confirmed yang QR-nya aktif.
 - Preview kartu menampilkan QR, nama peserta, nama event, tanggal event, lokasi, dan nomor registrasi secara otomatis.
 - Klik **Unduh PNG** untuk menyimpan kartu.
-- Klik **Unduh semua** untuk mengunduh kartu peserta confirmed dengan QR aktif dalam satu ZIP.
+- Klik **Unduh semua** untuk membuat ZIP kartu peserta confirmed dengan QR aktif. Proses berjalan di server; progres tampil di dialog dan file diunduh otomatis setelah selesai.
 - Peserta dengan QR belum terbit harus menerbitkan ulang QR terlebih dahulu dari halaman peserta.
 
 ### Pengumuman peserta
