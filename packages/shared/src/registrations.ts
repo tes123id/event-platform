@@ -193,6 +193,13 @@ export const registrationQrSchema = z.object({
 
 export type RegistrationQr = z.infer<typeof registrationQrSchema>;
 
+export const participantQrBatchItemSchema = registrationQrSchema.extend({
+  participantName: z.string(),
+  registrationNumber: z.string(),
+});
+
+export type ParticipantQrBatchItem = z.infer<typeof participantQrBatchItemSchema>;
+
 export const publicRegistrationStateSchema = z.object({
   open: z.boolean(),
   state: z.string(),

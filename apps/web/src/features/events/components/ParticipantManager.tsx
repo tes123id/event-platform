@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   LoaderCircle,
   QrCode,
   Search,
@@ -30,6 +31,7 @@ import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
 import { registrationStatusVariant } from '../event-utils';
+import { BatchDownloadDialog } from './BatchDownloadDialog';
 import { ImportPanel } from './ImportPanel';
 import { ParticipantForm } from './ParticipantForm';
 import { RegistrationDetailDialog } from './RegistrationDetailDialog';
@@ -73,6 +75,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
   const [searchInput, setSearchInput] = useState(searchParam);
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [batchOpen, setBatchOpen] = useState(false);
   const [selectedRegistrationId, setSelectedRegistrationId] = useState<string | null>(null);
   const [reasonAction, setReasonAction] = useState<{
     registration: RegistrationRow;
@@ -85,6 +88,9 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
 
   const canApprove = event.permissions.includes(PERMISSION_KEYS.REGISTRATION_APPROVE);
   const canReissue = event.permissions.includes(PERMISSION_KEYS.QR_REISSUE);
+  const canBatchDownload =
+    event.permissions.includes(PERMISSION_KEYS.REGISTRATION_MANAGE) ||
+    event.permissions.includes(PERMISSION_KEYS.INVITATION_CARD_MANAGE);
   const writable = ['draft', 'published', 'ongoing'].includes(event.status);
 
   const registrationsQuery = useQuery({
@@ -293,11 +299,17 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
           <div>
             <h2 className="text-base font-semibold text-slate-900">Peserta dan registrasi</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Tambah peserta manual, import CSV/XLSX, kelola status, serta unduh tiket dan QR
-              peserta.
+              Tambah peserta manual, import CSV/XLSX, kelola status, serta unduh tiket, QR, dan
+              kartu undangan peserta secara massal.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {canBatchDownload ? (
+              <Button variant="secondary" onClick={() => setBatchOpen(true)}>
+                <Download className="size-4" aria-hidden="true" />
+                Unduh massal
+              </Button>
+            ) : null}
             {writable ? (
               <>
                 <Button
@@ -643,6 +655,8 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
           onClose={() => setSelectedRegistrationId(null)}
         />
       ) : null}
+
+      {batchOpen ? <BatchDownloadDialog event={event} onClose={() => setBatchOpen(false)} /> : null}
 
       <ConfirmDialog
         open={bulkAction !== null}

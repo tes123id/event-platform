@@ -28,6 +28,7 @@ import {
   cancelRegistration,
   createManualRegistration,
   getRegistrationDetail,
+  listParticipantQrBatch,
   listParticipantsForEvent,
   rejectRegistration,
   reissueRegistrationQr,
@@ -78,6 +79,19 @@ eventRegistrationRouter.get(
       success: true,
       data: { items: result.items },
       meta: result.meta,
+    });
+  }),
+);
+
+eventRegistrationRouter.get(
+  '/participants/qr-batch',
+  requireEventAccess(PERMISSION_KEYS.REGISTRATION_MANAGE),
+  asyncHandler(async (req, res) => {
+    res.json({
+      success: true,
+      data: {
+        items: await listParticipantQrBatch(req.eventAccess!.event.id),
+      },
     });
   }),
 );

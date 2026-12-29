@@ -123,6 +123,13 @@ describe('invitation card templates and participant cards', () => {
     });
   });
 
+  it('rejects batch card data when no template is uploaded', async () => {
+    const response = await ownerAgent.get(`/api/v1/events/${eventId}/invitation-cards/batch`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('INVITATION_CARD_NOT_CONFIGURED');
+  });
+
   it('uploads a landscape template', async () => {
     const response = await ownerAgent
       .post(`/api/v1/events/${eventId}/invitation-cards/template`)
@@ -165,6 +172,21 @@ describe('invitation card templates and participant cards', () => {
     });
     expect(response.body.data.card.eventStartsAt).toBeTruthy();
     expect(response.body.data.card.qrImageDataUrl).toContain('data:image/png;base64,');
+  });
+
+  it('returns batch card data for confirmed participants with active QR', async () => {
+    const response = await ownerAgent.get(`/api/v1/events/${eventId}/invitation-cards/batch`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.items).toHaveLength(1);
+    expect(response.body.data.items[0]).toMatchObject({
+      participantName: 'Peserta Kartu Undangan',
+      registrationNumber: expect.any(String),
+      eventName: `Invitation Event ${suffix}`,
+      orientation: 'landscape',
+      templateUrl: uploadedTemplateUrl,
+    });
+    expect(response.body.data.items[0].qrImageDataUrl).toContain('data:image/png;base64,');
   });
 
   it('updates orientation and deletes the template', async () => {

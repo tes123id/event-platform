@@ -292,6 +292,41 @@ export async function listInvitationCardRecipients(
   return rows.map((row) => ({ ...row, qrActive: Boolean(row.qrActive) }));
 }
 
+export async function listInvitationCardBatch(access: EventAccess): Promise<InvitationCardData[]> {
+  const settings = await getInvitationCardSettings(access.event.id);
+  const templateUrl = settings.templateUrl;
+
+  if (!templateUrl) {
+    throw new ConflictError(
+      'INVITATION_CARD_NOT_CONFIGURED',
+      'Template kartu undangan belum diunggah.',
+    );
+  }
+
+  const recipients = await listInvitationCardRecipients(access);
+  const eligible = recipients.filter((recipient) => recipient.qrActive);
+  const location = eventLocation(access.event);
+  const eventStartsAt = access.event.startsAt.toISOString();
+
+  return Promise.all(
+    eligible.map(async (recipient) => {
+      const qr = await getRegistrationQr(recipient.registrationId);
+
+      return {
+        participantName: recipient.participantName,
+        registrationNumber: recipient.registrationNumber,
+        eventName: access.event.name,
+        eventStartsAt,
+        timezone: access.event.timezone,
+        location,
+        qrImageDataUrl: qr.qrImageDataUrl,
+        templateUrl,
+        orientation: settings.orientation,
+      };
+    }),
+  );
+}
+
 export async function getInvitationCardData(
   access: EventAccess,
   registrationId: string,
