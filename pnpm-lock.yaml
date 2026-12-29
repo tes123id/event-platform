@@ -206,8 +206,8 @@ importers:
         specifier: 13.2.2
         version: 13.2.2
       '@tes123.id/notification-sdk':
-        specifier: git+ssh://git@gitlab.com/tes123.id/sso-apps/notification.git#sdk-v0.4.0
-        version: git+https://gitlab.com/tes123.id/sso-apps/notification.git#4d701d74a07bb958701933a41e6acf0e67b0c545
+        specifier: file:vendor/tes123.id-notification-sdk-0.4.0.tgz
+        version: file:apps/api/vendor/tes123.id-notification-sdk-0.4.0.tgz
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
@@ -1582,8 +1582,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@tes123.id/notification-sdk@git+https://gitlab.com/tes123.id/sso-apps/notification.git#4d701d74a07bb958701933a41e6acf0e67b0c545':
-    resolution: {commit: 4d701d74a07bb958701933a41e6acf0e67b0c545, repo: https://gitlab.com/tes123.id/sso-apps/notification.git, type: git}
+  '@tes123.id/notification-sdk@file:apps/api/vendor/tes123.id-notification-sdk-0.4.0.tgz':
+    resolution: {integrity: sha512-YfB6sVmN8zqox/ThYvq5o6p8lvo/bGsbJMtWygSdxcwikMSEsKbgqTHysSuNTy2TleV+lY4DXL1Ud2vpuTpArQ==, tarball: file:apps/api/vendor/tes123.id-notification-sdk-0.4.0.tgz}
     version: 0.4.0
     engines: {node: '>=18.17'}
 
@@ -4903,7 +4903,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@tes123.id/notification-sdk@git+https://gitlab.com/tes123.id/sso-apps/notification.git#4d701d74a07bb958701933a41e6acf0e67b0c545': {}
+  '@tes123.id/notification-sdk@file:apps/api/vendor/tes123.id-notification-sdk-0.4.0.tgz': {}
 
   '@types/babel__core@7.20.5':
     dependencies:
