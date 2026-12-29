@@ -1,6 +1,7 @@
 import {
   bulkApproveRegistrationsRequestSchema,
   bulkRejectRegistrationsRequestSchema,
+  commitParticipantImportRequestSchema,
   manualParticipantRequestSchema,
   MAX_IMPORT_BYTES,
   PERMISSION_KEYS,
@@ -182,10 +183,12 @@ eventRegistrationRouter.post(
   requireEventAccess(PERMISSION_KEYS.PARTICIPANT_MANAGE),
   requireEventWritable,
   asyncHandler(async (req, res) => {
+    const input = commitParticipantImportRequestSchema.parse(req.body ?? {});
     const detail = await commitParticipantImport(
       req.user!,
       req.eventAccess!,
       getRouteParam(req, 'importId'),
+      input,
       req,
     );
 

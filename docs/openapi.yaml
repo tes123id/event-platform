@@ -1988,6 +1988,17 @@ paths:
       parameters:
         - $ref: '#/components/parameters/EventId'
         - $ref: '#/components/parameters/ImportId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sendNotification:
+                  type: boolean
+                  default: true
+                  description: Kirim notifikasi tiket via email/WhatsApp ke peserta yang memiliki kontak.
       responses:
         '200':
           description: Import di-commit

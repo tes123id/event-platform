@@ -7,6 +7,7 @@ import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { useToast } from '../../../components/ui/ToastProvider';
 import { apiUpload, apiFetch, ApiError } from '../../../lib/api';
+import { cn } from '../../../lib/cn';
 
 interface ImportPanelProps {
   eventId: string;
@@ -27,6 +28,7 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
   const [file, setFile] = useState<File | null>(null);
   const [detail, setDetail] = useState<ImportDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sendNotification, setSendNotification] = useState(true);
 
   const uploadMutation = useMutation({
     mutationFn: async () => {
@@ -65,12 +67,19 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
       }
       const response = await apiFetch<{ import: ImportDetail }>(
         `/events/${eventId}/participants/import/${detail.id}/commit`,
-        { method: 'POST' },
+        {
+          method: 'POST',
+          body: JSON.stringify({ sendNotification }),
+        },
       );
       return response.data.import;
     },
     onSuccess: (data) => {
-      toast.success('Import peserta berhasil diselesaikan.');
+      toast.success(
+        sendNotification
+          ? 'Import peserta berhasil diselesaikan dan notifikasi dikirim ke peserta yang memiliki kontak.'
+          : 'Import peserta berhasil diselesaikan tanpa mengirim notifikasi.',
+      );
       setDetail(data);
       setError(null);
       onCommitted();
@@ -81,6 +90,7 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
   });
 
   const busy = uploadMutation.isPending || commitMutation.isPending;
+  const committed = detail?.status === 'committed';
 
   return (
     <Card className="border-brand-100 bg-brand-50/30 p-6">
@@ -88,8 +98,8 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
         <div>
           <h2 className="text-base font-semibold text-slate-900">Import peserta</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Unggah CSV/XLSX, tinjau error per baris, lalu commit. Import ulang tidak membuat
-            registrasi ganda.
+            Unggah CSV/XLSX, tinjau error per baris, lalu commit. Email dan nomor telepon opsional.
+            Import ulang tidak membuat registrasi ganda.
           </p>
         </div>
         <button
@@ -158,6 +168,34 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
         </div>
       </div>
 
+      <label
+        className={cn(
+          'mt-4 flex items-start gap-3 rounded-xl border p-3 transition-colors',
+          sendNotification && !committed
+            ? 'border-brand-200 bg-white'
+            : 'border-slate-200 bg-white/70',
+          (busy || committed) && 'cursor-not-allowed opacity-70',
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={sendNotification}
+          onChange={(event) => setSendNotification(event.target.checked)}
+          disabled={busy || committed}
+          className="mt-0.5 size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
+        />
+        <span className="min-w-0">
+          <span className="block text-sm font-medium text-slate-800">
+            Kirim notifikasi via email/WhatsApp
+          </span>
+          <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+            {committed
+              ? 'Import sudah di-commit. Pengaturan notifikasi hanya berlaku sebelum commit.'
+              : 'Berlaku umum untuk seluruh batch import. Peserta dengan email atau nomor telepon akan dikirimi tiket setelah commit; peserta tanpa kontak dilewati.'}
+          </span>
+        </span>
+      </label>
+
       {error ? (
         <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           {error}
@@ -190,7 +228,7 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
                 <p className="text-sm font-semibold text-slate-900">Preview baris import</p>
                 <p className="text-xs text-slate-500">Status: {detail.status}</p>
               </div>
-              {detail.status === 'committed' ? (
+              {committed ? (
                 <Badge variant="success">
                   <CheckCircle2 className="size-3" aria-hidden="true" />
                   Committed
@@ -215,7 +253,7 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
                   <tr>
                     <th className="px-3 py-2 font-medium">Baris</th>
                     <th className="px-3 py-2 font-medium">Nama</th>
-                    <th className="px-3 py-2 font-medium">Email</th>
+                    <th className="px-3 py-2 font-medium">Kontak</th>
                     <th className="px-3 py-2 font-medium">Status</th>
                     <th className="px-3 py-2 font-medium">Catatan</th>
                   </tr>
@@ -225,14 +263,17 @@ export function ImportPanel({ eventId, onCommitted, onClose }: ImportPanelProps)
                     const normalized = row.normalizedData as {
                       name?: string;
                       email?: string | null;
+                      phone?: string | null;
                     };
+                    const contact =
+                      [normalized.email, normalized.phone].filter(Boolean).join(' · ') || '—';
                     return (
                       <tr key={row.id}>
                         <td className="px-3 py-2 text-slate-500">{row.rowNumber}</td>
                         <td className="px-3 py-2 font-medium text-slate-800">
                           {normalized.name || '—'}
                         </td>
-                        <td className="px-3 py-2 text-slate-500">{normalized.email || '—'}</td>
+                        <td className="px-3 py-2 text-slate-500">{contact}</td>
                         <td className="px-3 py-2">
                           <Badge variant={rowStatusVariant[row.status] ?? 'neutral'}>
                             {row.status}

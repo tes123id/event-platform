@@ -113,7 +113,7 @@ async function findRegistration(
   return row;
 }
 
-async function notifyRegistrationStatus(
+export async function notifyRegistrationStatus(
   access: EventAccess,
   detail: RegistrationDetail,
 ): Promise<void> {

@@ -396,6 +396,92 @@ describe('participants, registrations, QR, and import', () => {
     );
   });
 
+  it('accepts import rows without email or phone and can skip notifications for the batch', async () => {
+    const csv = [
+      'name,email,phone,institution',
+      'Import Tanpa Kontak,,,Institusi Kontak Kosong',
+      `Import Notif Mati,import-muted-${suffix}@example.com,081200000101,Institusi Muted`,
+    ].join('\n');
+
+    const preview = await ownerAgent
+      .post(`/api/v1/events/${eventId}/participants/import`)
+      .attach('file', Buffer.from(csv), 'peserta-tanpa-kontak.csv');
+
+    expect(preview.status).toBe(201);
+    expect(preview.body.data.import).toMatchObject({
+      totalRows: 2,
+      validRows: 2,
+      invalidRows: 0,
+      duplicateRows: 0,
+    });
+
+    const rows = preview.body.data.import.rows as Array<{
+      errors: string[];
+      normalizedData: Record<string, unknown>;
+    }>;
+    expect(rows.every((row) => row.errors.length === 0)).toBe(true);
+    expect(rows[0]?.normalizedData).toMatchObject({ email: null, phone: null });
+
+    const importId = preview.body.data.import.id as string;
+    const commit = await ownerAgent
+      .post(`/api/v1/events/${eventId}/participants/import/${importId}/commit`)
+      .send({ sendNotification: false });
+
+    expect(commit.status).toBe(200);
+    expect(commit.body.data.import.createdRows).toBe(2);
+    expect(notificationMocks.emails).toHaveLength(0);
+    expect(notificationMocks.whatsappTargets).toHaveLength(0);
+
+    const list = await ownerAgent.get(
+      `/api/v1/events/${eventId}/participants?limit=100&search=Import%20Tanpa%20Kontak`,
+    );
+    expect(list.status).toBe(200);
+    expect(list.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          participantName: 'Import Tanpa Kontak',
+          participantEmail: null,
+          participantPhone: null,
+          source: 'import',
+          status: 'confirmed',
+        }),
+      ]),
+    );
+  });
+
+  it('sends ticket notifications for imported participants by default', async () => {
+    const email = `import-notif-${suffix}@example.com`;
+    const phone = '081200000102';
+    const csv = [
+      'name,email,phone,institution',
+      `Import Notif Aktif,${email},${phone},Institusi Notif`,
+      'Import Notif Tanpa Kontak,,,Institusi Notif',
+    ].join('\n');
+
+    const preview = await ownerAgent
+      .post(`/api/v1/events/${eventId}/participants/import`)
+      .attach('file', Buffer.from(csv), 'peserta-notif.csv');
+    expect(preview.status).toBe(201);
+    expect(preview.body.data.import.validRows).toBe(2);
+
+    const importId = preview.body.data.import.id as string;
+    const commit = await ownerAgent.post(
+      `/api/v1/events/${eventId}/participants/import/${importId}/commit`,
+    );
+
+    expect(commit.status).toBe(200);
+    expect(commit.body.data.import.createdRows).toBe(2);
+    expect(notificationMocks.emails).toEqual([email]);
+    expect(notificationMocks.whatsappTargets).toEqual([phone]);
+
+    const secondCommit = await ownerAgent.post(
+      `/api/v1/events/${eventId}/participants/import/${importId}/commit`,
+    );
+    expect(secondCommit.status).toBe(200);
+    expect(notificationMocks.emails).toEqual([email]);
+    expect(notificationMocks.whatsappTargets).toEqual([phone]);
+  });
+
   it('accepts an XLSX import file', async () => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Peserta');

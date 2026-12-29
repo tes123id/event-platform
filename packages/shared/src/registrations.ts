@@ -154,6 +154,12 @@ export const importDetailSchema = importSummarySchema.extend({
 
 export type ImportDetail = z.infer<typeof importDetailSchema>;
 
+export const commitParticipantImportRequestSchema = z.object({
+  sendNotification: z.boolean().default(true),
+});
+
+export type CommitParticipantImportRequest = z.infer<typeof commitParticipantImportRequestSchema>;
+
 export const publicTicketSchema = z.object({
   token: z.string(),
   ticketUrl: z.string(),

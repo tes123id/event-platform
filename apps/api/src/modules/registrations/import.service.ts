@@ -1,4 +1,10 @@
-import type { AuthUser, ImportDetail, ImportRow, ImportStatus } from '@event-platform/shared';
+import type {
+  AuthUser,
+  CommitParticipantImportRequest,
+  ImportDetail,
+  ImportRow,
+  ImportStatus,
+} from '@event-platform/shared';
 import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS } from '@event-platform/shared';
 import ExcelJS from 'exceljs';
 import { parse as parseCsv } from 'csv-parse/sync';
@@ -18,7 +24,9 @@ import {
   registrations,
 } from '../../db/schema';
 import { AppError, ConflictError, NotFoundError } from '../../lib/app-error';
+import { logger } from '../../lib/logger';
 import { generateQrPayload } from './qr.service';
+import { getRegistrationDetail, notifyRegistrationStatus } from './registration.service';
 import { ensureEventWritable, eventAuditValues, type EventAccess } from '../events/event.service';
 
 interface ParsedFile {
@@ -294,9 +302,6 @@ export async function createParticipantImport(
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errors.push('Format email tidak valid.');
     }
-    if (!email && !phone) {
-      errors.push('Minimal email atau nomor telepon harus diisi.');
-    }
 
     const custom: Record<string, string> = {};
 
@@ -431,10 +436,41 @@ export async function createParticipantImport(
   return getImportDetail(access.event.id, created.id);
 }
 
+async function notifyImportedParticipants(
+  access: EventAccess,
+  registrationIds: string[],
+): Promise<void> {
+  const concurrency = 5;
+  let cursor = 0;
+
+  async function worker() {
+    for (;;) {
+      const registrationId = registrationIds[cursor];
+      cursor += 1;
+
+      if (!registrationId) {
+        return;
+      }
+
+      try {
+        const detail = await getRegistrationDetail(access.event.id, registrationId);
+        await notifyRegistrationStatus(access, detail);
+      } catch (error) {
+        logger.error({ err: error, registrationId }, 'participant_import_notify_failed');
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, registrationIds.length) }, () => worker()),
+  );
+}
+
 export async function commitParticipantImport(
   actor: AuthUser,
   access: EventAccess,
   importId: string,
+  input: CommitParticipantImportRequest = { sendNotification: true },
   request?: Request,
 ): Promise<ImportDetail> {
   ensureEventWritable(access);
@@ -461,6 +497,7 @@ export async function commitParticipantImport(
     .from(eventCustomFields)
     .where(eq(eventCustomFields.eventId, access.event.id));
   const fieldByKey = new Map(fields.map((field) => [field.fieldKey, field]));
+  const createdRegistrationIds: string[] = [];
 
   await db.transaction(async (tx) => {
     const lockedEventRows = await tx
@@ -611,6 +648,7 @@ export async function commitParticipantImport(
         .update(participantImportRows)
         .set({ status: 'imported' })
         .where(eq(participantImportRows.id, row.id));
+      createdRegistrationIds.push(registration.id);
       createdRows += 1;
     }
 
@@ -631,11 +669,19 @@ export async function commitParticipantImport(
         entityType: 'participant_import',
         entityId: importRecord.id,
         action: 'participant.import.commit',
-        afterData: { createdRows, skippedRows },
+        afterData: {
+          createdRows,
+          skippedRows,
+          sendNotification: input.sendNotification,
+        },
         request,
       }),
     );
   });
+
+  if (input.sendNotification && createdRegistrationIds.length > 0) {
+    await notifyImportedParticipants(access, createdRegistrationIds);
+  }
 
   return getImportDetail(access.event.id, importRecord.id);
 }
