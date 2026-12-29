@@ -9,6 +9,7 @@ import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { Textarea } from '../../../components/ui/Textarea';
 import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { cn } from '../../../lib/cn';
 
 interface ParticipantFormProps {
   eventId: string;
@@ -32,8 +33,18 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
   const [phone, setPhone] = useState('');
   const [institution, setInstitution] = useState('');
   const [status, setStatus] = useState<'confirmed' | 'pending'>('confirmed');
+  const [sendTicket, setSendTicket] = useState(true);
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [error, setError] = useState<string | null>(null);
+  const hasContact = Boolean(email.trim() || phone.trim());
+  const sendTicketVia = [email.trim() ? 'email' : null, phone.trim() ? 'WhatsApp' : null]
+    .filter(Boolean)
+    .join(' dan ');
+  const sendTicketHint = !hasContact
+    ? 'Isi email atau nomor telepon terlebih dahulu untuk mengaktifkan pengiriman.'
+    : status === 'pending'
+      ? `Notifikasi status dikirim via ${sendTicketVia} setelah peserta ditambahkan. Nonaktifkan jika peserta tidak perlu menerima notifikasi.`
+      : `Tiket dikirim via ${sendTicketVia} setelah peserta ditambahkan. Nonaktifkan jika peserta tidak perlu menerima tiket.`;
 
   const fieldsQuery = useQuery({
     queryKey: ['event', eventId, 'custom-fields'],
@@ -51,9 +62,6 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
     mutationFn: async () => {
       if (!name.trim()) {
         throw new Error('Nama peserta wajib diisi.');
-      }
-      if (!email.trim() && !phone.trim()) {
-        throw new Error('Minimal email atau nomor telepon harus diisi.');
       }
 
       for (const field of fields) {
@@ -79,6 +87,7 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
             phone: phone.trim() || undefined,
             institution: institution.trim() || undefined,
             status,
+            sendTicket: hasContact && sendTicket,
             answers: answerPayload,
           }),
         },
@@ -118,8 +127,8 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
         <div>
           <h2 className="text-base font-semibold text-slate-900">Tambah peserta</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Peserta manual akan mendapat nomor registrasi. QR hanya diterbitkan untuk status
-            confirmed.
+            Peserta manual akan mendapat nomor registrasi. Email dan nomor telepon opsional, QR
+            hanya diterbitkan untuk status confirmed.
           </p>
         </div>
         <button
@@ -155,14 +164,17 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="peserta@email.com"
-            hint="Minimal email atau nomor telepon."
+            hint="Opsional. Dipakai untuk mengirim tiket via email."
             disabled={createMutation.isPending}
           />
           <Input
             label="Nomor telepon"
+            type="tel"
+            inputMode="tel"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             placeholder="08123456789"
+            hint="Opsional. Dipakai untuk mengirim tiket via WhatsApp."
             disabled={createMutation.isPending}
           />
           <div>
@@ -181,6 +193,30 @@ export function ParticipantForm({ eventId, onSuccess, onCancel }: ParticipantFor
             />
           </div>
         </div>
+
+        <label
+          className={cn(
+            'flex items-start gap-3 rounded-xl border p-3 transition-colors',
+            hasContact && sendTicket ? 'border-brand-200 bg-white' : 'border-slate-200 bg-white/70',
+            (!hasContact || createMutation.isPending) && 'cursor-not-allowed opacity-70',
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={hasContact && sendTicket}
+            onChange={(event) => setSendTicket(event.target.checked)}
+            disabled={!hasContact || createMutation.isPending}
+            className="mt-0.5 size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-slate-800">
+              {status === 'pending'
+                ? 'Kirim notifikasi status ke peserta'
+                : 'Kirim tiket ke peserta'}
+            </span>
+            <span className="mt-0.5 block text-xs leading-5 text-slate-500">{sendTicketHint}</span>
+          </span>
+        </label>
 
         {fieldsQuery.isError ? (
           <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">

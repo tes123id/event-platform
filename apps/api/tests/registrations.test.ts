@@ -1,11 +1,40 @@
 import { eq } from 'drizzle-orm';
 import ExcelJS from 'exceljs';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../src/app';
 import { db, pool } from '../src/db/client';
 import { auditLogs, organizations, users } from '../src/db/schema';
 import { hashPassword } from '../src/lib/crypto';
+
+const notificationMocks = vi.hoisted(() => ({
+  emails: [] as string[],
+  whatsappTargets: [] as string[],
+}));
+
+vi.mock('../src/lib/mailer', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/lib/mailer')>();
+
+  return {
+    ...actual,
+    sendRegistrationStatusEmail: vi.fn(async (input: { to: string }): Promise<boolean> => {
+      notificationMocks.emails.push(input.to);
+      return true;
+    }),
+  };
+});
+
+vi.mock('../src/lib/whatsapp', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/lib/whatsapp')>();
+
+  return {
+    ...actual,
+    sendWhatsAppMessage: vi.fn(async (input: { to: string }): Promise<boolean> => {
+      notificationMocks.whatsappTargets.push(input.to);
+      return true;
+    }),
+  };
+});
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
@@ -18,6 +47,11 @@ let userId: string | undefined;
 let confirmedRegistrationId: string | undefined;
 let confirmedToken: string | undefined;
 let pendingRegistrationId: string | undefined;
+
+beforeEach(() => {
+  notificationMocks.emails.length = 0;
+  notificationMocks.whatsappTargets.length = 0;
+});
 
 async function login() {
   const response = await ownerAgent
@@ -105,6 +139,63 @@ describe('participants, registrations, QR, and import', () => {
     expect(response.body.data.registration.registrationNumber).toContain('REG');
 
     confirmedRegistrationId = response.body.data.registration.id;
+  });
+
+  it('creates a manual registration without email or phone and still issues a QR', async () => {
+    const response = await ownerAgent.post(`/api/v1/events/${eventId}/participants`).send({
+      name: 'Tanpa Kontak',
+      email: '',
+      phone: '   ',
+      status: 'confirmed',
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.registration).toMatchObject({
+      participantName: 'Tanpa Kontak',
+      participantEmail: null,
+      participantPhone: null,
+      status: 'confirmed',
+      qrActive: true,
+    });
+    expect(notificationMocks.emails).toHaveLength(0);
+    expect(notificationMocks.whatsappTargets).toHaveLength(0);
+
+    const qr = await ownerAgent.get(
+      `/api/v1/events/${eventId}/registrations/${response.body.data.registration.id}/qr`,
+    );
+    expect(qr.status).toBe(200);
+    expect(qr.body.data.qr.qrImageDataUrl).toContain('data:image/png;base64,');
+    expect(qr.body.data.qr.ticketUrl).toContain('/q/');
+  });
+
+  it('sends ticket notifications by default and skips them when sendTicket is false', async () => {
+    const silentEmail = `silent-${suffix}@example.com`;
+    const silentPhone = '081200009991';
+    const silent = await ownerAgent.post(`/api/v1/events/${eventId}/participants`).send({
+      name: 'Tanpa Kirim Tiket',
+      email: silentEmail,
+      phone: silentPhone,
+      status: 'confirmed',
+      sendTicket: false,
+    });
+
+    expect(silent.status).toBe(201);
+    expect(silent.body.data.registration.qrActive).toBe(true);
+    expect(notificationMocks.emails).not.toContain(silentEmail);
+    expect(notificationMocks.whatsappTargets).not.toContain(silentPhone);
+
+    const sentEmail = `sent-${suffix}@example.com`;
+    const sentPhone = '081200009992';
+    const sent = await ownerAgent.post(`/api/v1/events/${eventId}/participants`).send({
+      name: 'Kirim Tiket Default',
+      email: sentEmail,
+      phone: sentPhone,
+      status: 'confirmed',
+    });
+
+    expect(sent.status).toBe(201);
+    expect(notificationMocks.emails).toContain(sentEmail);
+    expect(notificationMocks.whatsappTargets).toContain(sentPhone);
   });
 
   it('rejects duplicate email registration on the same event', async () => {

@@ -1,19 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import type { RegistrationDetail, RegistrationQr } from '@event-platform/shared';
-import { ExternalLink, LoaderCircle, QrCode, X } from 'lucide-react';
+import type { EventDetail, RegistrationDetail, RegistrationQr } from '@event-platform/shared';
+import { Download, ExternalLink, LoaderCircle, QrCode, Ticket, X } from 'lucide-react';
 import { Badge } from '../../../components/ui/Badge';
-import { buttonClasses } from '../../../components/ui/Button';
+import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { registrationStatusVariant } from '../event-utils';
+import { renderParticipantTicketCard } from '../ticket-card';
 
 interface RegistrationDetailDialogProps {
+  event: EventDetail;
   eventId: string;
   registrationId: string;
   onClose: () => void;
 }
 
 export function RegistrationDetailDialog({
+  event,
   eventId,
   registrationId,
   onClose,
@@ -41,6 +44,28 @@ export function RegistrationDetailDialog({
   });
 
   const registration = detailQuery.data;
+
+  const ticketCardQuery = useQuery({
+    queryKey: ['registration', eventId, registrationId, 'ticket-card', qrQuery.data?.ticketUrl],
+    queryFn: async () => {
+      if (!registration || !qrQuery.data) {
+        throw new Error('QR tiket belum tersedia.');
+      }
+
+      return renderParticipantTicketCard({
+        eventName: event.name,
+        eventStartsAt: event.startsAt,
+        eventTimezone: event.timezone,
+        eventLocation: event.locationName,
+        participantName: registration.participantName,
+        registrationNumber: registration.registrationNumber,
+        qrImageDataUrl: qrQuery.data.qrImageDataUrl,
+      });
+    },
+    enabled: Boolean(registration && qrQuery.data),
+    retry: false,
+    staleTime: Infinity,
+  });
 
   return (
     <div
@@ -185,21 +210,79 @@ export function RegistrationDetailDialog({
                     QR belum dapat dimuat. Gunakan tombol reissue.
                   </p>
                 ) : (
-                  <div className="mt-3 flex flex-col items-center gap-3 sm:flex-row">
+                  <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
                     <img
                       src={qrQuery.data.qrImageDataUrl}
                       alt="QR tiket peserta"
-                      className="size-40 rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200"
+                      className="size-40 shrink-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200"
                     />
-                    <a
-                      href={qrQuery.data.ticketUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={buttonClasses({ variant: 'secondary', size: 'sm' })}
-                    >
-                      <ExternalLink className="size-4" aria-hidden="true" />
-                      Buka tiket
-                    </a>
+                    <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                        <a
+                          href={qrQuery.data.qrImageDataUrl}
+                          download={`qr-${registration.registrationNumber}.png`}
+                          className={buttonClasses({
+                            variant: 'secondary',
+                            size: 'sm',
+                            className: 'w-full sm:w-auto',
+                          })}
+                        >
+                          <Download className="size-4" aria-hidden="true" />
+                          Unduh QR
+                        </a>
+                        {ticketCardQuery.data ? (
+                          <a
+                            href={ticketCardQuery.data}
+                            download={`tiket-${registration.registrationNumber}.png`}
+                            className={buttonClasses({
+                              variant: 'primary',
+                              size: 'sm',
+                              className: 'w-full sm:w-auto',
+                            })}
+                          >
+                            <Ticket className="size-4" aria-hidden="true" />
+                            Unduh Tiket
+                          </a>
+                        ) : ticketCardQuery.isError ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="w-full sm:w-auto"
+                            onClick={() => void ticketCardQuery.refetch()}
+                          >
+                            <Download className="size-4" aria-hidden="true" />
+                            Coba lagi
+                          </Button>
+                        ) : (
+                          <Button variant="primary" size="sm" className="w-full sm:w-auto" disabled>
+                            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                            Menyiapkan tiket...
+                          </Button>
+                        )}
+                        <a
+                          href={qrQuery.data.ticketUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={buttonClasses({
+                            variant: 'secondary',
+                            size: 'sm',
+                            className: 'w-full sm:w-auto',
+                          })}
+                        >
+                          <ExternalLink className="size-4" aria-hidden="true" />
+                          Buka tiket
+                        </a>
+                      </div>
+                      <p className="mt-2 text-xs leading-5 text-slate-500">
+                        Unduh QR atau tiket digital (PNG) untuk dibagikan ke peserta.
+                      </p>
+                      {ticketCardQuery.isError ? (
+                        <p className="mt-1 text-xs text-rose-700">
+                          Gambar tiket gagal disiapkan. QR tetap dapat diunduh atau dibuka lewat
+                          tautan tiket.
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                 )}
               </div>

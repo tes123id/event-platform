@@ -58,12 +58,22 @@ export const registrationDetailSchema = registrationRowSchema.extend({
 
 export type RegistrationDetail = z.infer<typeof registrationDetailSchema>;
 
+const optionalTrimmedString = (schema: z.ZodString) =>
+  z.preprocess((value) => {
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }
+    return value;
+  }, schema.optional());
+
 export const manualParticipantRequestSchema = z.object({
   name: z.string().trim().min(2).max(150),
-  email: z.string().trim().toLowerCase().email().optional(),
-  phone: z.string().trim().max(40).optional(),
-  institution: z.string().trim().max(150).optional(),
+  email: optionalTrimmedString(z.string().toLowerCase().email()),
+  phone: optionalTrimmedString(z.string().max(40)),
+  institution: optionalTrimmedString(z.string().max(150)),
   status: z.enum(['pending', 'confirmed']).default('confirmed'),
+  sendTicket: z.boolean().default(true),
   answers: z
     .array(
       z.object({

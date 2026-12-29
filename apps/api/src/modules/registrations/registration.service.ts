@@ -539,14 +539,6 @@ export async function createManualRegistration(
     );
   }
 
-  if (!input.email && !input.phone) {
-    throw new AppError(
-      422,
-      'CONTACT_REQUIRED',
-      'Minimal email atau nomor telepon harus diisi untuk peserta.',
-    );
-  }
-
   const normalizedEmail = input.email?.toLowerCase();
   const normalizedPhone = normalizePhone(input.phone);
   await assertNoDuplicateRegistration(access.event.id, normalizedEmail, normalizedPhone);
@@ -624,6 +616,7 @@ export async function createManualRegistration(
           registrationNumber,
           status: registration.status,
           source: 'manual',
+          sendTicket: input.sendTicket,
         },
         request,
       }),
@@ -633,7 +626,9 @@ export async function createManualRegistration(
   });
 
   const detail = await getRegistrationDetail(access.event.id, created.id);
-  await notifyRegistrationStatus(access, detail);
+  if (input.sendTicket) {
+    await notifyRegistrationStatus(access, detail);
+  }
   return detail;
 }
 

@@ -12,10 +12,11 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
-import { buttonClasses } from '../../../components/ui/Button';
+import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { formatEventDate, formatEventDateTime } from '../../events/event-utils';
+import { renderParticipantTicketCard } from '../../events/ticket-card';
 
 export function TicketPage() {
   const { token } = useParams<{ token: string }>();
@@ -28,6 +29,30 @@ export function TicketPage() {
     },
     enabled: Boolean(token),
     retry: false,
+  });
+
+  const ticketCardQuery = useQuery({
+    queryKey: ['public-ticket', token, 'ticket-card', ticketQuery.data?.ticketUrl],
+    queryFn: async () => {
+      const ticket = ticketQuery.data;
+
+      if (!ticket) {
+        throw new Error('Tiket belum tersedia.');
+      }
+
+      return renderParticipantTicketCard({
+        eventName: ticket.event.name,
+        eventStartsAt: ticket.event.startsAt,
+        eventTimezone: ticket.event.timezone,
+        eventLocation: ticket.event.locationName,
+        participantName: ticket.participant.name,
+        registrationNumber: ticket.registrationNumber,
+        qrImageDataUrl: ticket.qrImageDataUrl,
+      });
+    },
+    enabled: Boolean(ticketQuery.data),
+    retry: false,
+    staleTime: Infinity,
   });
 
   if (ticketQuery.isPending) {
@@ -108,14 +133,31 @@ export function TicketPage() {
               alt="QR tiket peserta"
               className="size-52 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200"
             />
-            <a
-              href={ticket.qrImageDataUrl}
-              download={`${ticket.registrationNumber}.png`}
-              className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'mt-3' })}
-            >
-              <Download className="size-4" aria-hidden="true" />
-              Unduh QR
-            </a>
+            <div className="mt-3 flex w-full flex-col gap-2">
+              {ticketCardQuery.data ? (
+                <a
+                  href={ticketCardQuery.data}
+                  download={`tiket-${ticket.registrationNumber}.png`}
+                  className={buttonClasses({ variant: 'primary', size: 'sm', className: 'w-full' })}
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                  Unduh Tiket
+                </a>
+              ) : ticketCardQuery.isError ? null : (
+                <Button variant="primary" size="sm" className="w-full" disabled>
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  Menyiapkan tiket...
+                </Button>
+              )}
+              <a
+                href={ticket.qrImageDataUrl}
+                download={`${ticket.registrationNumber}.png`}
+                className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'w-full' })}
+              >
+                <Download className="size-4" aria-hidden="true" />
+                Unduh QR
+              </a>
+            </div>
           </div>
 
           <div className="space-y-4">

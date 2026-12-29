@@ -293,7 +293,8 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
           <div>
             <h2 className="text-base font-semibold text-slate-900">Peserta dan registrasi</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Tambah peserta manual, import CSV/XLSX, kelola status, dan terbitkan QR tiket.
+              Tambah peserta manual, import CSV/XLSX, kelola status, serta unduh tiket dan QR
+              peserta.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -636,6 +637,7 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
 
       {selectedRegistrationId ? (
         <RegistrationDetailDialog
+          event={event}
           eventId={event.id}
           registrationId={selectedRegistrationId}
           onClose={() => setSelectedRegistrationId(null)}
