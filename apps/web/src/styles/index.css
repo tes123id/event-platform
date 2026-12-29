@@ -94,24 +94,32 @@
   --color-emerald-200: #065f46;
   --color-emerald-600: #34d399;
   --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
 
   --color-rose-50: #4c0519;
   --color-rose-100: #881337;
   --color-rose-200: #9f1239;
   --color-rose-600: #fb7185;
   --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+  --color-rose-900: #ffe4e6;
 
   --color-amber-50: #451a03;
   --color-amber-100: #78350f;
   --color-amber-200: #92400e;
   --color-amber-600: #fbbf24;
   --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
 
   --color-sky-50: #082f49;
   --color-sky-100: #0c4a6e;
   --color-sky-200: #075985;
   --color-sky-600: #38bdf8;
   --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #e0f2fe;
 }
 
 .dark body {
