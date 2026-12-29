@@ -32,7 +32,13 @@ export function TicketPage() {
   });
 
   const ticketCardQuery = useQuery({
-    queryKey: ['public-ticket', token, 'ticket-card', ticketQuery.data?.ticketUrl],
+    queryKey: [
+      'public-ticket',
+      token,
+      'ticket-card',
+      ticketQuery.data?.ticketUrl,
+      ticketQuery.data?.ticketCard,
+    ],
     queryFn: async () => {
       const ticket = ticketQuery.data;
 
@@ -43,11 +49,14 @@ export function TicketPage() {
       return renderParticipantTicketCard({
         eventName: ticket.event.name,
         eventStartsAt: ticket.event.startsAt,
-        eventTimezone: ticket.event.timezone,
-        eventLocation: ticket.event.locationName,
+        timezone: ticket.event.timezone,
+        location: ticket.event.locationName,
         participantName: ticket.participant.name,
         registrationNumber: ticket.registrationNumber,
         qrImageDataUrl: ticket.qrImageDataUrl,
+        backgroundImageUrl: ticket.ticketCard.backgroundImageUrl,
+        headerImageUrl: ticket.ticketCard.headerImageUrl,
+        accentColor: ticket.ticketCard.accentColor,
       });
     },
     enabled: Boolean(ticketQuery.data),

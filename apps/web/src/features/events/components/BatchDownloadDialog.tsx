@@ -86,7 +86,7 @@ export function BatchDownloadDialog({
       value: 'ticket',
       title: 'Tiket peserta',
       description:
-        'Kartu tiket PNG berisi QR, nama peserta, nomor registrasi, dan info event. Cocok untuk check-in.',
+        'Kartu tiket PNG berisi QR, nama peserta, nomor registrasi, dan info event dengan personalisasi gambar serta warna yang Anda atur. Cocok untuk check-in.',
       icon: Ticket,
       disabled: !canDownloadTicketQr,
       note: canDownloadTicketQr ? undefined : 'Anda tidak memiliki izin mengelola tiket dan QR.',
@@ -103,7 +103,7 @@ export function BatchDownloadDialog({
       value: 'invitation-card',
       title: 'Kartu undangan',
       description:
-        'Kartu PNG dari template undangan yang diunggah, dengan data peserta dan QR di area bawah.',
+        'Kartu PNG dari template undangan yang diunggah, dengan data peserta, QR, dan kustomisasi tampilan pilihan Anda.',
       icon: IdCard,
       disabled: Boolean(cardNote),
       note: cardNote,

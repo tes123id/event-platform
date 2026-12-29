@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ticketCardSettingsSchema } from './ticket-cards';
 import {
   IMPORT_ROW_STATUSES,
   IMPORT_STATUSES,
@@ -178,6 +179,7 @@ export const publicTicketSchema = z.object({
   }),
   registrationNumber: z.string(),
   status: registrationStatusSchema,
+  ticketCard: ticketCardSettingsSchema,
   sessions: z.array(
     z.object({
       id: z.string(),

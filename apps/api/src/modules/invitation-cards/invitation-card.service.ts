@@ -30,7 +30,19 @@ const TEMPLATE_MIME_EXTENSIONS: Record<string, string> = {
 export const DEFAULT_INVITATION_CARD_SETTINGS: InvitationCardSettings = {
   orientation: 'portrait',
   templateUrl: null,
+  accentColor: '#4f46e5',
+  panelColor: '#ffffff',
+  textColor: '#0f172a',
+  heading: 'KARTU UNDANGAN',
+  panelPosition: 'bottom',
+  qrPosition: 'right',
 };
+
+function parseHexColor(value: unknown, fallback: string): string {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+    ? value.toLowerCase()
+    : fallback;
+}
 
 function hasValidImageSignature(buffer: Buffer, mimeType: string): boolean {
   if (mimeType === 'image/png') {
@@ -66,6 +78,21 @@ function parseInvitationCardSettings(raw: unknown): InvitationCardSettings {
       typeof value?.templateUrl === 'string' && value.templateUrl.trim().length > 0
         ? value.templateUrl
         : null,
+    accentColor: parseHexColor(value?.accentColor, DEFAULT_INVITATION_CARD_SETTINGS.accentColor),
+    panelColor: parseHexColor(value?.panelColor, DEFAULT_INVITATION_CARD_SETTINGS.panelColor),
+    textColor: parseHexColor(value?.textColor, DEFAULT_INVITATION_CARD_SETTINGS.textColor),
+    heading:
+      typeof value?.heading === 'string' && value.heading.trim().length > 0
+        ? value.heading.trim().slice(0, 60)
+        : DEFAULT_INVITATION_CARD_SETTINGS.heading,
+    panelPosition:
+      value?.panelPosition === 'top' || value?.panelPosition === 'bottom'
+        ? value.panelPosition
+        : DEFAULT_INVITATION_CARD_SETTINGS.panelPosition,
+    qrPosition:
+      value?.qrPosition === 'left' || value?.qrPosition === 'right'
+        ? value.qrPosition
+        : DEFAULT_INVITATION_CARD_SETTINGS.qrPosition,
   };
 }
 
@@ -140,7 +167,16 @@ export async function updateInvitationCardSettings(
 ): Promise<InvitationCardSettings> {
   ensureEventWritable(access);
   const before = await getInvitationCardSettings(access.event.id);
-  const next = { ...before, orientation: input.orientation };
+  const next: InvitationCardSettings = {
+    ...before,
+    ...(input.orientation !== undefined ? { orientation: input.orientation } : {}),
+    ...(input.accentColor !== undefined ? { accentColor: input.accentColor } : {}),
+    ...(input.panelColor !== undefined ? { panelColor: input.panelColor } : {}),
+    ...(input.textColor !== undefined ? { textColor: input.textColor } : {}),
+    ...(input.heading !== undefined ? { heading: input.heading } : {}),
+    ...(input.panelPosition !== undefined ? { panelPosition: input.panelPosition } : {}),
+    ...(input.qrPosition !== undefined ? { qrPosition: input.qrPosition } : {}),
+  };
 
   return persistSettings(
     actor,
@@ -307,6 +343,14 @@ export async function listInvitationCardBatch(access: EventAccess): Promise<Invi
   const eligible = recipients.filter((recipient) => recipient.qrActive);
   const location = eventLocation(access.event);
   const eventStartsAt = access.event.startsAt.toISOString();
+  const style = {
+    accentColor: settings.accentColor,
+    panelColor: settings.panelColor,
+    textColor: settings.textColor,
+    heading: settings.heading,
+    panelPosition: settings.panelPosition,
+    qrPosition: settings.qrPosition,
+  };
 
   return Promise.all(
     eligible.map(async (recipient) => {
@@ -322,6 +366,7 @@ export async function listInvitationCardBatch(access: EventAccess): Promise<Invi
         qrImageDataUrl: qr.qrImageDataUrl,
         templateUrl,
         orientation: settings.orientation,
+        ...style,
       };
     }),
   );
@@ -374,5 +419,11 @@ export async function getInvitationCardData(
     qrImageDataUrl: qr.qrImageDataUrl,
     templateUrl: settings.templateUrl,
     orientation: settings.orientation,
+    accentColor: settings.accentColor,
+    panelColor: settings.panelColor,
+    textColor: settings.textColor,
+    heading: settings.heading,
+    panelPosition: settings.panelPosition,
+    qrPosition: settings.qrPosition,
   };
 }

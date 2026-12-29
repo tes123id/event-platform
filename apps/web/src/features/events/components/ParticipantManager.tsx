@@ -649,7 +649,6 @@ export function ParticipantManager({ event }: ParticipantManagerProps) {
 
       {selectedRegistrationId ? (
         <RegistrationDetailDialog
-          event={event}
           eventId={event.id}
           registrationId={selectedRegistrationId}
           onClose={() => setSelectedRegistrationId(null)}

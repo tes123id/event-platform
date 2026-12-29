@@ -12,6 +12,7 @@ import {
 } from '../../db/schema';
 import { AppError, NotFoundError } from '../../lib/app-error';
 import { decryptToken, encryptToken, generateOpaqueToken, hmacSha256Hex } from '../../lib/crypto';
+import { getTicketCardSettings } from '../ticket-cards/ticket-card-settings';
 
 export interface QrPayload {
   token: string;
@@ -133,11 +134,16 @@ export async function getPublicTicket(token: string): Promise<PublicTicket> {
     .orderBy(eventSessions.sortOrder, eventSessions.startsAt);
 
   const ticketUrl = `${env.APP_URL}/q/${token}`;
+  const [qrDataUrl, ticketCard] = await Promise.all([
+    qrImageDataUrl(ticketUrl),
+    getTicketCardSettings(row.event.id),
+  ]);
 
   return {
     token,
     ticketUrl,
-    qrImageDataUrl: await qrImageDataUrl(ticketUrl),
+    qrImageDataUrl: qrDataUrl,
+    ticketCard,
     event: {
       id: row.event.id,
       name: row.event.name,

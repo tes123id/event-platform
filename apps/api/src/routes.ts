@@ -12,6 +12,7 @@ import { organizationEventRouter } from './modules/events/organization-event.rou
 import { publicEventRouter } from './modules/events/public-event.routes';
 import { invitationCardRouter } from './modules/invitation-cards/invitation-card.routes';
 import { invitationRouter } from './modules/organizations/invitation.routes';
+import { ticketCardRouter } from './modules/ticket-cards/ticket-card.routes';
 import { organizationRouter } from './modules/organizations/organization.routes';
 import { publicMobileAppRouter } from './modules/mobile-app/public-mobile-app.routes';
 import { notificationRouter } from './modules/notifications/notification.routes';
@@ -50,6 +51,7 @@ apiRouter.use('/invitations', invitationRouter);
 apiRouter.use('/events/:eventId/announcements', announcementRouter);
 apiRouter.use('/events/:eventId/certificates', certificateRouter);
 apiRouter.use('/events/:eventId/invitation-cards', invitationCardRouter);
+apiRouter.use('/events/:eventId/ticket-card', ticketCardRouter);
 apiRouter.use('/events/:eventId/reports', eventReportRouter);
 apiRouter.use('/events', eventRouter);
 apiRouter.use('/events/:eventId', eventRegistrationRouter);

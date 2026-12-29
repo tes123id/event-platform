@@ -1,5 +1,21 @@
 import type { InvitationCardData } from '@event-platform/shared';
 
+const DEFAULT_ACCENT = '#4f46e5';
+const DEFAULT_PANEL = '#ffffff';
+const DEFAULT_TEXT = '#0f172a';
+
+function isHexColor(value: string): boolean {
+  return /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
+function hexToRgba(hex: string, alpha: number, fallback = DEFAULT_TEXT): string {
+  const normalized = isHexColor(hex) ? hex.slice(1) : fallback.slice(1);
+  const red = Number.parseInt(normalized.slice(0, 2), 16);
+  const green = Number.parseInt(normalized.slice(2, 4), 16);
+  const blue = Number.parseInt(normalized.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
 function loadImage(source: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -92,36 +108,43 @@ export async function renderInvitationCard(data: InvitationCardData): Promise<st
     throw new Error('Dimensi template terlalu besar. Gunakan gambar maksimal 8000 piksel.');
   }
 
+  const accentColor = isHexColor(data.accentColor) ? data.accentColor : DEFAULT_ACCENT;
+  const panelColor = isHexColor(data.panelColor) ? data.panelColor : DEFAULT_PANEL;
+  const textColor = isHexColor(data.textColor) ? data.textColor : DEFAULT_TEXT;
+  const heading = data.heading?.trim() || 'KARTU UNDANGAN';
+  const panelAtTop = data.panelPosition === 'top';
+  const qrAtLeft = data.qrPosition === 'left';
+
   const width = canvas.width;
   const height = canvas.height;
   const margin = Math.round(width * 0.035);
   const panelHeight = Math.round(height * (data.orientation === 'portrait' ? 0.32 : 0.4));
   const panelX = margin;
-  const panelY = height - panelHeight - margin;
+  const panelY = panelAtTop ? margin : height - panelHeight - margin;
   const panelWidth = width - margin * 2;
   const inner = Math.round(panelHeight * 0.09);
   const qrBoxSize = Math.round(Math.min(panelHeight - inner * 2, width * 0.17));
-  const qrBoxX = panelX + panelWidth - inner - qrBoxSize;
+  const qrBoxX = qrAtLeft ? panelX + inner : panelX + panelWidth - inner - qrBoxSize;
   const qrBoxY = panelY + (panelHeight - qrBoxSize) / 2;
-  const textX = panelX + inner;
-  const textWidth = qrBoxX - inner - textX;
+  const textX = qrAtLeft ? qrBoxX + qrBoxSize + inner : panelX + inner;
+  const textWidth = qrAtLeft ? panelX + panelWidth - inner - textX : qrBoxX - inner - textX;
   const baseSize = Math.max(12, Math.round(width / 42));
 
   context.drawImage(template, 0, 0, width, height);
 
   roundedRect(context, panelX, panelY, panelWidth, panelHeight, Math.round(baseSize * 0.8));
-  context.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  context.fillStyle = hexToRgba(panelColor, 0.94, DEFAULT_PANEL);
   context.fill();
-  context.strokeStyle = 'rgba(15, 23, 42, 0.10)';
+  context.strokeStyle = hexToRgba(textColor, 0.1);
   context.lineWidth = Math.max(1, Math.round(width * 0.0015));
   context.stroke();
 
-  context.fillStyle = '#4f46e5';
+  context.fillStyle = accentColor;
   context.font = `700 ${Math.round(baseSize * 0.62)}px Arial, sans-serif`;
-  context.fillText('KARTU UNDANGAN', textX, panelY + inner + baseSize * 0.55);
+  context.fillText(heading, textX, panelY + inner + baseSize * 0.55);
 
   let textY = panelY + inner + baseSize * 2.05;
-  context.fillStyle = '#0f172a';
+  context.fillStyle = textColor;
   context.font = `700 ${Math.round(baseSize * 1.2)}px Arial, sans-serif`;
 
   const nameLines = wrapText(context, data.participantName, textWidth, 2);
@@ -130,7 +153,7 @@ export async function renderInvitationCard(data: InvitationCardData): Promise<st
     textY += Math.round(baseSize * 1.28);
   }
 
-  context.fillStyle = '#334155';
+  context.fillStyle = hexToRgba(textColor, 0.82);
   context.font = `600 ${Math.round(baseSize * 0.78)}px Arial, sans-serif`;
   const eventLines = wrapText(context, data.eventName, textWidth, 2);
   for (const line of eventLines) {
@@ -147,7 +170,7 @@ export async function renderInvitationCard(data: InvitationCardData): Promise<st
     Boolean,
   );
 
-  context.fillStyle = '#475569';
+  context.fillStyle = hexToRgba(textColor, 0.68);
   context.font = `400 ${Math.round(baseSize * 0.68)}px Arial, sans-serif`;
 
   for (const line of metaLines) {
@@ -164,7 +187,7 @@ export async function renderInvitationCard(data: InvitationCardData): Promise<st
   context.fillStyle = '#ffffff';
   roundedRect(context, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, Math.round(baseSize * 0.6));
   context.fill();
-  context.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+  context.strokeStyle = hexToRgba(textColor, 0.14);
   context.stroke();
 
   const qrInset = Math.round(qrBoxSize * 0.09);

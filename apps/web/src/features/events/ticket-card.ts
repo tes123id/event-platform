@@ -1,23 +1,77 @@
-export interface ParticipantTicketCardInput {
-  eventName: string;
-  eventStartsAt: string;
-  eventTimezone: string;
-  eventLocation: string | null;
-  participantName: string;
-  registrationNumber: string;
-  qrImageDataUrl: string;
-}
+import type { TicketCardData } from '@event-platform/shared';
+
+export type ParticipantTicketCardInput = TicketCardData;
 
 const CARD_WIDTH = 1080;
 const CARD_HEIGHT = 1600;
+const DEFAULT_ACCENT = '#4f46e5';
 
-function loadImage(source: string): Promise<HTMLImageElement> {
+function isHexColor(value: string): boolean {
+  return /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const normalized = isHexColor(hex) ? hex.slice(1) : DEFAULT_ACCENT.slice(1);
+  const red = Number.parseInt(normalized.slice(0, 2), 16);
+  const green = Number.parseInt(normalized.slice(2, 4), 16);
+  const blue = Number.parseInt(normalized.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+function contrastTextColor(hex: string): string {
+  const normalized = isHexColor(hex) ? hex.slice(1) : DEFAULT_ACCENT.slice(1);
+  const red = Number.parseInt(normalized.slice(0, 2), 16) / 255;
+  const green = Number.parseInt(normalized.slice(2, 4), 16) / 255;
+  const blue = Number.parseInt(normalized.slice(4, 6), 16) / 255;
+  const luminance = red * 0.299 + green * 0.587 + blue * 0.114;
+  return luminance > 0.65 ? '#0f172a' : '#ffffff';
+}
+
+function loadImage(
+  source: string,
+  errorMessage = 'Gagal memuat gambar.',
+): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Gagal memuat gambar QR.'));
+    image.onerror = () => reject(new Error(errorMessage));
     image.src = source;
   });
+}
+
+function loadOptionalImage(source: string | null): Promise<HTMLImageElement | null> {
+  if (!source) {
+    return Promise.resolve(null);
+  }
+
+  return loadImage(source).catch(() => null);
+}
+
+function drawCover(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): void {
+  const imageWidth = image.naturalWidth || image.width;
+  const imageHeight = image.naturalHeight || image.height;
+
+  if (imageWidth === 0 || imageHeight === 0) {
+    return;
+  }
+
+  const scale = Math.max(width / imageWidth, height / imageHeight);
+  const drawWidth = imageWidth * scale;
+  const drawHeight = imageHeight * scale;
+  context.drawImage(
+    image,
+    x + (width - drawWidth) / 2,
+    y + (height - drawHeight) / 2,
+    drawWidth,
+    drawHeight,
+  );
 }
 
 function roundedRect(
@@ -88,7 +142,11 @@ function wrapText(
 export async function renderParticipantTicketCard(
   input: ParticipantTicketCardInput,
 ): Promise<string> {
-  const qr = await loadImage(input.qrImageDataUrl);
+  const [qr, backgroundImage, headerImage] = await Promise.all([
+    loadImage(input.qrImageDataUrl, 'Gagal memuat gambar QR.'),
+    loadOptionalImage(input.backgroundImageUrl),
+    loadOptionalImage(input.headerImageUrl),
+  ]);
   const canvas = document.createElement('canvas');
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
@@ -98,19 +156,40 @@ export async function renderParticipantTicketCard(
     throw new Error('Gagal menyiapkan kanvas tiket.');
   }
 
+  const accentColor = isHexColor(input.accentColor) ? input.accentColor : DEFAULT_ACCENT;
+
   context.fillStyle = '#f1f5f9';
   context.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
+  if (backgroundImage) {
+    drawCover(context, backgroundImage, 0, 0, CARD_WIDTH, CARD_HEIGHT);
+    context.fillStyle = 'rgba(241, 245, 249, 0.22)';
+    context.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  }
+
   const headerHeight = 480;
-  context.fillStyle = '#0f172a';
-  context.fillRect(0, 0, CARD_WIDTH, headerHeight);
+  if (headerImage) {
+    drawCover(context, headerImage, 0, 0, CARD_WIDTH, headerHeight);
+    const overlay = context.createLinearGradient(0, 0, 0, headerHeight);
+    overlay.addColorStop(0, 'rgba(15, 23, 42, 0.68)');
+    overlay.addColorStop(0.55, 'rgba(15, 23, 42, 0.46)');
+    overlay.addColorStop(1, 'rgba(15, 23, 42, 0.62)');
+    context.fillStyle = overlay;
+    context.fillRect(0, 0, CARD_WIDTH, headerHeight);
+  } else if (backgroundImage) {
+    context.fillStyle = 'rgba(15, 23, 42, 0.68)';
+    context.fillRect(0, 0, CARD_WIDTH, headerHeight);
+  } else {
+    context.fillStyle = '#0f172a';
+    context.fillRect(0, 0, CARD_WIDTH, headerHeight);
+  }
 
   roundedRect(context, 80, 72, 272, 56, 28);
-  context.fillStyle = '#4f46e5';
+  context.fillStyle = accentColor;
   context.fill();
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillStyle = '#ffffff';
+  context.fillStyle = contrastTextColor(accentColor);
   context.font = '700 24px Arial, sans-serif';
   context.fillText('TIKET PESERTA', 80 + 136, 72 + 28);
 
@@ -130,11 +209,9 @@ export async function renderParticipantTicketCard(
   const dateText = new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'full',
     timeStyle: 'short',
-    timeZone: input.eventTimezone,
+    timeZone: input.timezone,
   }).format(new Date(input.eventStartsAt));
-  const metaLines = [dateText, input.eventLocation].filter((value): value is string =>
-    Boolean(value),
-  );
+  const metaLines = [dateText, input.location].filter((value): value is string => Boolean(value));
   for (const line of metaLines) {
     const [part] = wrapText(context, line, CARD_WIDTH - 160, 1);
     if (part && headerY <= headerHeight - 24) {
@@ -186,8 +263,8 @@ export async function renderParticipantTicketCard(
   roundedRect(context, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 28);
   context.fillStyle = '#ffffff';
   context.fill();
-  context.strokeStyle = 'rgba(15, 23, 42, 0.12)';
-  context.lineWidth = 2;
+  context.strokeStyle = hexToRgba(accentColor, 0.45);
+  context.lineWidth = 3;
   context.stroke();
 
   const qrInset = 24;

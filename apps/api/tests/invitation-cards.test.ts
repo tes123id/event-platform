@@ -108,6 +108,12 @@ describe('invitation card templates and participant cards', () => {
     expect(response.body.data.settings).toEqual({
       orientation: 'portrait',
       templateUrl: null,
+      accentColor: '#4f46e5',
+      panelColor: '#ffffff',
+      textColor: '#0f172a',
+      heading: 'KARTU UNDANGAN',
+      panelPosition: 'bottom',
+      qrPosition: 'right',
     });
   });
 
@@ -157,6 +163,37 @@ describe('invitation card templates and participant cards', () => {
     expect(response.body.error.code).toBe('INVALID_FILE_TYPE');
   });
 
+  it('updates card customization and rejects invalid colors', async () => {
+    const updated = await ownerAgent
+      .patch(`/api/v1/events/${eventId}/invitation-cards/settings`)
+      .send({
+        accentColor: '#BE123C',
+        panelColor: '#0F172A',
+        textColor: '#F8FAFC',
+        heading: 'Undangan Spesial',
+        panelPosition: 'top',
+        qrPosition: 'left',
+      });
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.data.settings).toMatchObject({
+      orientation: 'landscape',
+      accentColor: '#be123c',
+      panelColor: '#0f172a',
+      textColor: '#f8fafc',
+      heading: 'Undangan Spesial',
+      panelPosition: 'top',
+      qrPosition: 'left',
+    });
+
+    const invalid = await ownerAgent
+      .patch(`/api/v1/events/${eventId}/invitation-cards/settings`)
+      .send({ accentColor: 'merah' });
+
+    expect(invalid.status).toBe(422);
+    expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
   it('returns auto-filled card data with participant and QR', async () => {
     const response = await ownerAgent.get(
       `/api/v1/events/${eventId}/invitation-cards/${registrationId}`,
@@ -169,6 +206,12 @@ describe('invitation card templates and participant cards', () => {
       location: 'Jakarta Convention Center, Jakarta',
       orientation: 'landscape',
       templateUrl: uploadedTemplateUrl,
+      accentColor: '#be123c',
+      panelColor: '#0f172a',
+      textColor: '#f8fafc',
+      heading: 'Undangan Spesial',
+      panelPosition: 'top',
+      qrPosition: 'left',
     });
     expect(response.body.data.card.eventStartsAt).toBeTruthy();
     expect(response.body.data.card.qrImageDataUrl).toContain('data:image/png;base64,');
@@ -185,6 +228,12 @@ describe('invitation card templates and participant cards', () => {
       eventName: `Invitation Event ${suffix}`,
       orientation: 'landscape',
       templateUrl: uploadedTemplateUrl,
+      accentColor: '#be123c',
+      panelColor: '#0f172a',
+      textColor: '#f8fafc',
+      heading: 'Undangan Spesial',
+      panelPosition: 'top',
+      qrPosition: 'left',
     });
     expect(response.body.data.items[0].qrImageDataUrl).toContain('data:image/png;base64,');
   });

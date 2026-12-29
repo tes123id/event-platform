@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { EventDetail, RegistrationDetail, RegistrationQr } from '@event-platform/shared';
+import type { RegistrationDetail, RegistrationQr, TicketCardData } from '@event-platform/shared';
 import { Download, ExternalLink, LoaderCircle, QrCode, Ticket, X } from 'lucide-react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClasses } from '../../../components/ui/Button';
@@ -9,14 +9,12 @@ import { registrationStatusVariant } from '../event-utils';
 import { renderParticipantTicketCard } from '../ticket-card';
 
 interface RegistrationDetailDialogProps {
-  event: EventDetail;
   eventId: string;
   registrationId: string;
   onClose: () => void;
 }
 
 export function RegistrationDetailDialog({
-  event,
   eventId,
   registrationId,
   onClose,
@@ -46,25 +44,15 @@ export function RegistrationDetailDialog({
   const registration = detailQuery.data;
 
   const ticketCardQuery = useQuery({
-    queryKey: ['registration', eventId, registrationId, 'ticket-card', qrQuery.data?.ticketUrl],
+    queryKey: ['registration', eventId, registrationId, 'ticket-card'],
     queryFn: async () => {
-      if (!registration || !qrQuery.data) {
-        throw new Error('QR tiket belum tersedia.');
-      }
-
-      return renderParticipantTicketCard({
-        eventName: event.name,
-        eventStartsAt: event.startsAt,
-        eventTimezone: event.timezone,
-        eventLocation: event.locationName,
-        participantName: registration.participantName,
-        registrationNumber: registration.registrationNumber,
-        qrImageDataUrl: qrQuery.data.qrImageDataUrl,
-      });
+      const response = await apiFetch<{ card: TicketCardData }>(
+        `/events/${eventId}/ticket-card/${registrationId}`,
+      );
+      return renderParticipantTicketCard(response.data.card);
     },
-    enabled: Boolean(registration && qrQuery.data),
+    enabled: Boolean(registration?.qrActive),
     retry: false,
-    staleTime: Infinity,
   });
 
   return (

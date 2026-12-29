@@ -15,6 +15,7 @@ import {
   Pencil,
   ScanLine,
   Settings2,
+  Ticket,
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -34,6 +35,7 @@ import { CustomFieldManager } from '../components/CustomFieldManager';
 import { ParticipantManager } from '../components/ParticipantManager';
 import { SessionManager } from '../components/SessionManager';
 import { StaffManager } from '../components/StaffManager';
+import { TicketCardManager } from '../components/TicketCardManager';
 import {
   eventLocationText,
   eventStatusLabel,
@@ -50,6 +52,7 @@ type EventTab =
   | 'staff'
   | 'fields'
   | 'certificates'
+  | 'ticket_cards'
   | 'invitation_cards'
   | 'announcements';
 
@@ -61,6 +64,7 @@ const tabLabels: Record<EventTab, string> = {
   staff: 'Staff',
   fields: 'Custom field',
   certificates: 'Sertifikat',
+  ticket_cards: 'Tiket Peserta',
   invitation_cards: 'Kartu Undangan',
   announcements: 'Pengumuman',
 };
@@ -78,6 +82,7 @@ export function EventDetailPage() {
     paramTab === 'staff' ||
     paramTab === 'fields' ||
     paramTab === 'certificates' ||
+    paramTab === 'ticket_cards' ||
     paramTab === 'invitation_cards' ||
     paramTab === 'announcements' ||
     paramTab === 'overview'
@@ -161,6 +166,7 @@ export function EventDetailPage() {
   const canManageStaff = event.permissions.includes(PERMISSION_KEYS.STAFF_MANAGE);
   const canManageFields = event.permissions.includes(PERMISSION_KEYS.CUSTOM_FIELD_MANAGE);
   const canManageCertificates = event.permissions.includes(PERMISSION_KEYS.CERTIFICATE_MANAGE);
+  const canManageTicketCards = event.permissions.includes(PERMISSION_KEYS.REGISTRATION_MANAGE);
   const canManageInvitationCards = event.permissions.includes(
     PERMISSION_KEYS.INVITATION_CARD_MANAGE,
   );
@@ -182,6 +188,9 @@ export function EventDetailPage() {
       : []),
     ...(canManageCertificates
       ? [{ id: 'certificates' as const, label: 'Sertifikat', icon: Award }]
+      : []),
+    ...(canManageTicketCards
+      ? [{ id: 'ticket_cards' as const, label: 'Tiket', icon: Ticket }]
       : []),
     ...(canManageInvitationCards
       ? [{ id: 'invitation_cards' as const, label: 'Kartu Undangan', icon: IdCard }]
@@ -368,6 +377,10 @@ export function EventDetailPage() {
 
       {activeTab === 'certificates' && canManageCertificates ? (
         <CertificateManager event={event} />
+      ) : null}
+
+      {activeTab === 'ticket_cards' && canManageTicketCards ? (
+        <TicketCardManager event={event} />
       ) : null}
 
       {activeTab === 'invitation_cards' && canManageInvitationCards ? (

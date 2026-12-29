@@ -16,6 +16,7 @@ import {
   ScanLine,
   Settings,
   Smartphone,
+  Ticket,
   Users,
 } from 'lucide-react';
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
@@ -137,6 +138,15 @@ export function DashboardLayout() {
         icon: ListChecks,
         end: true,
         activeTab: 'fields',
+      });
+    }
+    if (permissions.has(PERMISSION_KEYS.REGISTRATION_MANAGE)) {
+      settingsChildren.push({
+        label: 'Tiket peserta',
+        to: eventTabLink('ticket_cards'),
+        icon: Ticket,
+        end: true,
+        activeTab: 'ticket_cards',
       });
     }
     if (permissions.has(PERMISSION_KEYS.INVITATION_CARD_MANAGE)) {

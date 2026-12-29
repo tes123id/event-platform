@@ -54,15 +54,25 @@ Sidebar berubah mengikuti konteks:
 - Role yang masih dipakai anggota aktif atau undangan pending tidak dapat dihapus. Ubah role anggota atau cabut undangan terlebih dahulu.
 - Menghapus role tidak menghapus anggota; riwayat anggota dan undangan dilepas ke role Event Staff.
 
+### Tiket peserta
+
+- Buka **Pengaturan → Tiket Peserta** pada event.
+- Unggah gambar latar dengan rasio portrait 1080 × 1600 dan/atau gambar header dengan rasio lebar, misalnya 1080 × 480. Format PNG, JPG, atau WebP maksimal 5 MB per gambar.
+- Atur warna aksen tiket, lalu klik **Simpan warna**.
+- Preview tiket menampilkan personalisasi secara langsung. Jika gambar latar atau header tidak diunggah, tiket memakai desain default.
+- Klik **Unduh semua tiket** untuk mengunduh tiket peserta confirmed dengan QR aktif dalam satu ZIP. Personalisasi yang sama juga dipakai pada unduhan tiket satuan dan halaman tiket publik peserta.
+
 ### Kartu undangan peserta
 
 - Buka **Pengaturan → Kartu Undangan** pada event.
 - Pilih orientasi **Portrait** atau **Landscape**.
-- Unggah template PNG, JPG, atau WebP maksimal 5 MB. Area bawah kartu akan dipakai untuk panel data peserta, jadi sisakan ruang yang cukup pada desain.
+- Unggah template PNG, JPG, atau WebP maksimal 5 MB. Panel data peserta dapat ditempatkan di atas atau bawah kartu, jadi sisakan ruang yang cukup pada desain.
 - Orientasi tersimpan otomatis saat dipilih.
+- Pada bagian **Kustomisasi tampilan kartu**, atur judul kartu, warna aksen, warna panel, warna teks, posisi panel data (atas/bawah), dan posisi QR (kiri/kanan), lalu klik **Simpan kustomisasi**. Perubahan berlaku untuk preview, unduhan satuan, dan unduhan massal.
 - Pada daftar **Kartu peserta**, klik **Buat kartu** untuk peserta confirmed yang QR-nya aktif.
 - Preview kartu menampilkan QR, nama peserta, nama event, tanggal event, lokasi, dan nomor registrasi secara otomatis.
 - Klik **Unduh PNG** untuk menyimpan kartu.
+- Klik **Unduh semua** untuk mengunduh kartu peserta confirmed dengan QR aktif dalam satu ZIP.
 - Peserta dengan QR belum terbit harus menerbitkan ulang QR terlebih dahulu dari halaman peserta.
 
 ### Pengumuman peserta

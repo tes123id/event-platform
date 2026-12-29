@@ -26,6 +26,7 @@ import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, apiUpload, ApiError } from '../../../lib/api';
 import { renderInvitationCard } from '../invitation-card';
 import { BatchDownloadDialog } from './BatchDownloadDialog';
+import { InvitationCardCustomizer } from './InvitationCardCustomizer';
 
 interface InvitationCardManagerProps {
   event: EventDetail;
@@ -220,7 +221,7 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
               <h2 className="text-base font-semibold text-slate-900">Template kartu undangan</h2>
               <p className="mt-1 text-sm text-slate-500">
                 Unggah desain kartu portrait atau landscape. QR, nama peserta, nama event, tanggal,
-                dan lokasi akan ditempatkan otomatis pada area bawah kartu.
+                dan lokasi akan ditempatkan otomatis pada panel yang posisinya dapat Anda atur.
               </p>
             </div>
           </div>
@@ -311,8 +312,8 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
               </div>
 
               <p className="mt-3 text-xs leading-5 text-slate-500">
-                Format PNG, JPG, atau WebP. Maksimal 5 MB. Gunakan area bawah kartu yang cukup lega
-                untuk panel data peserta.
+                Format PNG, JPG, atau WebP. Maksimal 5 MB. Sisakan ruang yang cukup pada kartu untuk
+                panel data peserta sesuai posisi panel yang dipilih.
               </p>
             </div>
 
@@ -340,6 +341,8 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
           </div>
         )}
       </Card>
+
+      {settings ? <InvitationCardCustomizer event={event} settings={settings} /> : null}
 
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">

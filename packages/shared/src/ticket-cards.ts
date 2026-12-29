@@ -1,0 +1,31 @@
+import { z } from 'zod';
+import { cardHexColorSchema } from './card-style';
+
+export const ticketCardSettingsSchema = z.object({
+  backgroundImageUrl: z.string().nullable(),
+  headerImageUrl: z.string().nullable(),
+  accentColor: cardHexColorSchema,
+});
+
+export type TicketCardSettings = z.infer<typeof ticketCardSettingsSchema>;
+
+export const updateTicketCardSettingsSchema = z.object({
+  accentColor: cardHexColorSchema,
+});
+
+export type UpdateTicketCardSettingsRequest = z.infer<typeof updateTicketCardSettingsSchema>;
+
+export const ticketCardDataSchema = z.object({
+  participantName: z.string(),
+  registrationNumber: z.string(),
+  eventName: z.string(),
+  eventStartsAt: z.string(),
+  timezone: z.string(),
+  location: z.string().nullable(),
+  qrImageDataUrl: z.string(),
+  backgroundImageUrl: z.string().nullable(),
+  headerImageUrl: z.string().nullable(),
+  accentColor: cardHexColorSchema,
+});
+
+export type TicketCardData = z.infer<typeof ticketCardDataSchema>;

@@ -4820,6 +4820,16 @@ components:
           format: uri
         qrImageDataUrl:
           type: string
+        ticketCard:
+          type: object
+          properties:
+            backgroundImageUrl:
+              type: [string, 'null']
+            headerImageUrl:
+              type: [string, 'null']
+            accentColor:
+              type: string
+              pattern: '^#[0-9a-fA-F]{6}$'
         event:
           type: object
           properties:

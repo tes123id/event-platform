@@ -2,6 +2,7 @@ import type {
   EventDetail,
   InvitationCardData,
   ParticipantQrBatchItem,
+  TicketCardData,
 } from '@event-platform/shared';
 import { apiFetch } from '../../lib/api';
 import { renderInvitationCard } from './invitation-card';
@@ -198,6 +199,18 @@ async function fetchInvitationCardBatch(
   return response.data.items;
 }
 
+async function fetchTicketCardBatch(
+  eventId: string,
+  signal?: AbortSignal,
+): Promise<TicketCardData[]> {
+  const response = await apiFetch<{ items: TicketCardData[] }>(
+    `/events/${eventId}/ticket-card/batch`,
+    { signal },
+  );
+
+  return response.data.items;
+}
+
 export async function buildBatchExport(
   event: EventDetail,
   type: BatchAssetType,
@@ -220,9 +233,9 @@ export async function buildBatchExport(
     );
   }
 
-  const items = await fetchParticipantQrBatch(event.id, options.signal);
-
   if (type === 'qr') {
+    const items = await fetchParticipantQrBatch(event.id, options.signal);
+
     return renderBatch(
       event,
       'qr',
@@ -237,22 +250,15 @@ export async function buildBatchExport(
     );
   }
 
+  const items = await fetchTicketCardBatch(event.id, options.signal);
+
   return renderBatch(
     event,
     'tiket',
     items,
     options,
     'Belum ada peserta confirmed dengan QR aktif untuk dibuatkan tiket.',
-    (item) =>
-      renderParticipantTicketCard({
-        eventName: event.name,
-        eventStartsAt: event.startsAt,
-        eventTimezone: event.timezone,
-        eventLocation: event.locationName ?? event.address,
-        participantName: item.participantName,
-        registrationNumber: item.registrationNumber,
-        qrImageDataUrl: item.qrImageDataUrl,
-      }),
+    (item) => renderParticipantTicketCard(item),
     (item) => ({
       registrationNumber: item.registrationNumber,
       participantName: item.participantName,
