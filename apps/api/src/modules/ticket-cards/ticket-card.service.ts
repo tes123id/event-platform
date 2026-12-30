@@ -102,7 +102,11 @@ export async function updateTicketCardSettings(
 ): Promise<TicketCardSettings> {
   ensureEventWritable(access);
   const before = await getTicketCardSettings(access.event.id);
-  const next: TicketCardSettings = { ...before, accentColor: input.accentColor };
+  const next: TicketCardSettings = {
+    ...before,
+    ...(input.accentColor !== undefined ? { accentColor: input.accentColor } : {}),
+    ...(input.showHeaderText !== undefined ? { showHeaderText: input.showHeaderText } : {}),
+  };
 
   return persistSettings(actor, access, next, 'event.ticket_card.settings.update', before, request);
 }
@@ -247,6 +251,7 @@ function cardData(
     backgroundImageUrl: settings.backgroundImageUrl,
     headerImageUrl: settings.headerImageUrl,
     accentColor: settings.accentColor,
+    showHeaderText: settings.showHeaderText,
   };
 }
 

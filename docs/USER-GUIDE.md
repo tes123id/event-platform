@@ -106,7 +106,7 @@ Sidebar berubah mengikuti konteks:
 
 - Undangan anggota dan email transaksional dikirim melalui session email Notif System.
 - Super Admin memilih session email di **System settings → Channel notifikasi**.
-- Tautan undangan tetap ditampilkan sekali di aplikasi untuk dibagikan manual.
+- Tautan undangan ditampilkan di aplikasi untuk dibagikan manual. Selama undangan masih pending, owner dapat menyalin ulang tautan dari tab **Undangan** di detail organisasi.
 - Peserta menerima email dan/atau WhatsApp saat registrasi publik dibuat, saat registrasi disetujui/ditolak/dibatalkan, dan saat tiket diterbitkan ulang.
 - Jika integrasi Notif System belum aktif, email tidak dikirim; tautan undangan dan tiket tetap tersedia di aplikasi.
 

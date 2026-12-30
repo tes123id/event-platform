@@ -130,6 +130,7 @@ export const organizationInvitations = pgTable(
       .notNull()
       .references(() => roles.key, { onDelete: 'restrict' }),
     tokenHash: text('token_hash').notNull(),
+    tokenEncrypted: text('token_encrypted'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     acceptedAt: timestamp('accepted_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),

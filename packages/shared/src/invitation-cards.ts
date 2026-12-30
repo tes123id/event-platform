@@ -10,6 +10,14 @@ export const INVITATION_CARD_ORIENTATIONS = ['portrait', 'landscape'] as const;
 export const invitationCardOrientationSchema = z.enum(INVITATION_CARD_ORIENTATIONS);
 export type InvitationCardOrientation = z.infer<typeof invitationCardOrientationSchema>;
 
+export const INVITATION_CARD_TEMPLATE_SIZES: Record<
+  InvitationCardOrientation,
+  { width: number; height: number }
+> = {
+  portrait: { width: 1080, height: 1350 },
+  landscape: { width: 1350, height: 1080 },
+};
+
 export const invitationCardSettingsSchema = z.object({
   orientation: invitationCardOrientationSchema,
   templateUrl: z.string().nullable(),

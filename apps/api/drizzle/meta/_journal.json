@@ -127,6 +127,13 @@
       "when": 1798507234140,
       "tag": "0017_batch_download_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798611685199,
+      "tag": "0018_organization_invitation_token",
+      "breakpoints": true
     }
   ]
 }

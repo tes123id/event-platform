@@ -33,7 +33,13 @@ import {
   users,
 } from '../../db/schema';
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../lib/app-error';
-import { generateOpaqueToken, sha256Hex, verifyPassword } from '../../lib/crypto';
+import {
+  decryptToken,
+  encryptToken,
+  generateOpaqueToken,
+  sha256Hex,
+  verifyPassword,
+} from '../../lib/crypto';
 import { sendOrganizationInvitationEmail } from '../../lib/mailer';
 import { createNotification } from '../notifications/notification.service';
 
@@ -832,6 +838,7 @@ export async function inviteOrganizationMember(
         email: input.email,
         roleKey: input.roleKey,
         tokenHash: sha256Hex(token),
+        tokenEncrypted: encryptToken(token),
         expiresAt,
         invitedBy: actor.id,
       })
@@ -914,6 +921,87 @@ export async function listOrganizationInvitations(
     .orderBy(desc(organizationInvitations.createdAt));
 
   return rows.map(toOrganizationInvitation);
+}
+
+export async function getOrganizationInvitationLink(
+  access: OrganizationAccess,
+  invitationId: string,
+): Promise<{ inviteUrl: string }> {
+  const rows = await db
+    .select({
+      id: organizationInvitations.id,
+      tokenEncrypted: organizationInvitations.tokenEncrypted,
+      expiresAt: organizationInvitations.expiresAt,
+      acceptedAt: organizationInvitations.acceptedAt,
+      revokedAt: organizationInvitations.revokedAt,
+    })
+    .from(organizationInvitations)
+    .where(
+      and(
+        eq(organizationInvitations.id, invitationId),
+        eq(organizationInvitations.organizationId, access.organization.id),
+      ),
+    )
+    .limit(1);
+  const invitation = rows[0];
+
+  if (!invitation) {
+    throw new NotFoundError('Undangan tidak ditemukan.');
+  }
+  if (invitation.acceptedAt) {
+    throw new ConflictError('INVITATION_ACCEPTED', 'Undangan sudah diterima.');
+  }
+  if (invitation.revokedAt) {
+    throw new ConflictError('INVITATION_REVOKED', 'Undangan sudah dicabut.');
+  }
+  if (invitation.expiresAt.getTime() <= Date.now()) {
+    throw new ConflictError('INVITATION_EXPIRED', 'Undangan sudah kedaluwarsa.');
+  }
+
+  let token: string;
+
+  if (invitation.tokenEncrypted) {
+    token = decryptToken(invitation.tokenEncrypted);
+  } else {
+    // Undangan lama belum menyimpan token terenkripsi; terbitkan ulang tautan sekali.
+    const nextToken = generateOpaqueToken();
+    const updated = await db
+      .update(organizationInvitations)
+      .set({
+        tokenHash: sha256Hex(nextToken),
+        tokenEncrypted: encryptToken(nextToken),
+      })
+      .where(
+        and(
+          eq(organizationInvitations.id, invitation.id),
+          isNull(organizationInvitations.tokenEncrypted),
+        ),
+      )
+      .returning({ id: organizationInvitations.id });
+
+    if (updated.length > 0) {
+      token = nextToken;
+    } else {
+      const refreshed = await db
+        .select({ tokenEncrypted: organizationInvitations.tokenEncrypted })
+        .from(organizationInvitations)
+        .where(eq(organizationInvitations.id, invitation.id))
+        .limit(1);
+      const currentToken = refreshed[0]?.tokenEncrypted;
+
+      if (!currentToken) {
+        throw new AppError(
+          500,
+          'INVITATION_LINK_UNAVAILABLE',
+          'Tautan undangan tidak dapat diambil.',
+        );
+      }
+
+      token = decryptToken(currentToken);
+    }
+  }
+
+  return { inviteUrl: `${env.APP_URL}/invitations/${token}` };
 }
 
 export async function revokeOrganizationInvitation(

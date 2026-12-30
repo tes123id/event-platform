@@ -57,6 +57,7 @@ export function TicketPage() {
         backgroundImageUrl: ticket.ticketCard.backgroundImageUrl,
         headerImageUrl: ticket.ticketCard.headerImageUrl,
         accentColor: ticket.ticketCard.accentColor,
+        showHeaderText: ticket.ticketCard.showHeaderText,
       });
     },
     enabled: Boolean(ticketQuery.data),

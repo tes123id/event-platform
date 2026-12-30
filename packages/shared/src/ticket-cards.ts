@@ -5,13 +5,19 @@ export const ticketCardSettingsSchema = z.object({
   backgroundImageUrl: z.string().nullable(),
   headerImageUrl: z.string().nullable(),
   accentColor: cardHexColorSchema,
+  showHeaderText: z.boolean(),
 });
 
 export type TicketCardSettings = z.infer<typeof ticketCardSettingsSchema>;
 
-export const updateTicketCardSettingsSchema = z.object({
-  accentColor: cardHexColorSchema,
-});
+export const updateTicketCardSettingsSchema = z
+  .object({
+    accentColor: cardHexColorSchema.optional(),
+    showHeaderText: z.boolean().optional(),
+  })
+  .refine((value) => value.accentColor !== undefined || value.showHeaderText !== undefined, {
+    message: 'Minimal satu pengaturan tiket harus diisi.',
+  });
 
 export type UpdateTicketCardSettingsRequest = z.infer<typeof updateTicketCardSettingsSchema>;
 
@@ -26,6 +32,7 @@ export const ticketCardDataSchema = z.object({
   backgroundImageUrl: z.string().nullable(),
   headerImageUrl: z.string().nullable(),
   accentColor: cardHexColorSchema,
+  showHeaderText: z.boolean(),
 });
 
 export type TicketCardData = z.infer<typeof ticketCardDataSchema>;

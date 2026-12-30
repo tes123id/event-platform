@@ -112,6 +112,7 @@ describe('ticket card personalization', () => {
       backgroundImageUrl: null,
       headerImageUrl: null,
       accentColor: '#4f46e5',
+      showHeaderText: true,
     });
   });
 
@@ -128,6 +129,7 @@ describe('ticket card personalization', () => {
       backgroundImageUrl: null,
       headerImageUrl: null,
       accentColor: '#4f46e5',
+      showHeaderText: true,
     });
     expect(response.body.data.card.qrImageDataUrl).toContain('data:image/png;base64,');
   });
@@ -202,6 +204,32 @@ describe('ticket card personalization', () => {
     expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('toggles header info text without resetting other settings', async () => {
+    const hidden = await ownerAgent
+      .patch(`/api/v1/events/${eventId}/ticket-card/settings`)
+      .send({ showHeaderText: false });
+
+    expect(hidden.status).toBe(200);
+    expect(hidden.body.data.settings).toEqual({
+      backgroundImageUrl: uploadedImageUrls[0],
+      headerImageUrl: uploadedImageUrls[1],
+      accentColor: '#0f766e',
+      showHeaderText: false,
+    });
+
+    const invalid = await ownerAgent
+      .patch(`/api/v1/events/${eventId}/ticket-card/settings`)
+      .send({ showHeaderText: 'sembunyi' });
+
+    expect(invalid.status).toBe(422);
+    expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
+
+    const empty = await ownerAgent.patch(`/api/v1/events/${eventId}/ticket-card/settings`).send({});
+
+    expect(empty.status).toBe(422);
+    expect(empty.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
   it('applies personalization to single and public ticket data', async () => {
     const single = await ownerAgent.get(`/api/v1/events/${eventId}/ticket-card/${registrationId}`);
 
@@ -210,6 +238,7 @@ describe('ticket card personalization', () => {
       backgroundImageUrl: uploadedImageUrls[0],
       headerImageUrl: uploadedImageUrls[1],
       accentColor: '#0f766e',
+      showHeaderText: false,
     });
 
     const qr = await ownerAgent.get(`/api/v1/events/${eventId}/registrations/${registrationId}/qr`);
@@ -223,6 +252,7 @@ describe('ticket card personalization', () => {
       backgroundImageUrl: uploadedImageUrls[0],
       headerImageUrl: uploadedImageUrls[1],
       accentColor: '#0f766e',
+      showHeaderText: false,
     });
   });
 
@@ -237,5 +267,6 @@ describe('ticket card personalization', () => {
     expect(headerDeleted.status).toBe(200);
     expect(headerDeleted.body.data.settings.headerImageUrl).toBeNull();
     expect(headerDeleted.body.data.settings.accentColor).toBe('#0f766e');
+    expect(headerDeleted.body.data.settings.showHeaderText).toBe(false);
   });
 });

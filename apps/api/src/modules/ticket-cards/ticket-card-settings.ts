@@ -7,6 +7,7 @@ export const DEFAULT_TICKET_CARD_SETTINGS: TicketCardSettings = {
   backgroundImageUrl: null,
   headerImageUrl: null,
   accentColor: '#4f46e5',
+  showHeaderText: true,
 };
 
 type StoredSettings = {
@@ -32,6 +33,10 @@ export function parseTicketCardSettings(raw: unknown): TicketCardSettings {
         ? value.headerImageUrl
         : null,
     accentColor: parseHexColor(value?.accentColor, DEFAULT_TICKET_CARD_SETTINGS.accentColor),
+    showHeaderText:
+      typeof value?.showHeaderText === 'boolean'
+        ? value.showHeaderText
+        : DEFAULT_TICKET_CARD_SETTINGS.showHeaderText,
   };
 }
 

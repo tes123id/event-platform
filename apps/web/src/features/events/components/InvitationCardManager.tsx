@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type {
-  EventDetail,
-  InvitationCardData,
-  InvitationCardOrientation,
-  InvitationCardRecipient,
-  InvitationCardSettings,
+import {
+  INVITATION_CARD_TEMPLATE_SIZES,
+  type EventDetail,
+  type InvitationCardData,
+  type InvitationCardOrientation,
+  type InvitationCardRecipient,
+  type InvitationCardSettings,
 } from '@event-platform/shared';
 import {
   Download,
@@ -26,6 +27,7 @@ import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, apiUpload, ApiError } from '../../../lib/api';
 import { renderInvitationCard } from '../invitation-card';
 import { BatchDownloadDialog } from './BatchDownloadDialog';
+import { ImageCropDialog, type ImageCropSpec } from './ImageCropDialog';
 import { InvitationCardCustomizer } from './InvitationCardCustomizer';
 
 interface InvitationCardManagerProps {
@@ -49,6 +51,7 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
   const [orientationDraft, setOrientationDraft] = useState<InvitationCardOrientation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [pendingTemplate, setPendingTemplate] = useState<File | null>(null);
   const [preview, setPreview] = useState<{ dataUrl: string; registrationNumber: string } | null>(
     null,
   );
@@ -91,6 +94,7 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
     },
     onSuccess: (settings) => {
       setOrientationDraft(settings.orientation);
+      setPendingTemplate(null);
       toast.success('Template kartu undangan berhasil diunggah.');
       setError(null);
       void queryClient.invalidateQueries({
@@ -176,8 +180,26 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
     }
 
     setError(null);
-    uploadMutation.mutate(file);
+    setPendingTemplate(file);
   }
+
+  function closeCropDialog() {
+    if (uploadMutation.isPending) {
+      return;
+    }
+
+    setPendingTemplate(null);
+    setError(null);
+  }
+
+  const templateSize = INVITATION_CARD_TEMPLATE_SIZES[orientation];
+  const templateCropSpec: ImageCropSpec = {
+    width: templateSize.width,
+    height: templateSize.height,
+    title: 'Sesuaikan template kartu undangan',
+    maxPreviewWidth: orientation === 'portrait' ? '16rem' : '28rem',
+    filePrefix: `kartu-undangan-${orientation}`,
+  };
 
   async function generateCard(recipient: InvitationCardRecipient) {
     setGeneratingId(recipient.registrationId);
@@ -272,7 +294,8 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
                       {value === 'portrait' ? 'Portrait' : 'Landscape'}
                     </span>
                     <span className="mt-1 block text-xs opacity-75">
-                      {value === 'portrait' ? 'Contoh 1080 × 1350' : 'Contoh 1350 × 1080'}
+                      Rasio {INVITATION_CARD_TEMPLATE_SIZES[value].width} ×{' '}
+                      {INVITATION_CARD_TEMPLATE_SIZES[value].height}
                     </span>
                   </button>
                 ))}
@@ -312,8 +335,9 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
               </div>
 
               <p className="mt-3 text-xs leading-5 text-slate-500">
-                Format PNG, JPG, atau WebP. Maksimal 5 MB. Sisakan ruang yang cukup pada kartu untuk
-                panel data peserta sesuai posisi panel yang dipilih.
+                Format PNG, JPG, atau WebP. Maksimal 5 MB. Setelah memilih gambar, Anda dapat
+                menyesuaikan posisi dan zoom sebelum menyimpan. Sisakan ruang yang cukup pada kartu
+                untuk panel data peserta sesuai posisi panel yang dipilih.
               </p>
             </div>
 
@@ -451,6 +475,21 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
           event={event}
           initialType="invitation-card"
           onClose={() => setBatchOpen(false)}
+        />
+      ) : null}
+
+      {pendingTemplate ? (
+        <ImageCropDialog
+          key={`${orientation}-${pendingTemplate.name}-${pendingTemplate.size}-${pendingTemplate.lastModified}`}
+          spec={templateCropSpec}
+          file={pendingTemplate}
+          busy={uploadMutation.isPending}
+          error={error}
+          onCancel={closeCropDialog}
+          onConfirm={(croppedFile) => {
+            setError(null);
+            uploadMutation.mutate(croppedFile);
+          }}
         />
       ) : null}
 

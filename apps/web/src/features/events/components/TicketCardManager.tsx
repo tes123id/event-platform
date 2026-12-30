@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { EventDetail, TicketCardSettings } from '@event-platform/shared';
+import {
+  TICKET_CARD_HEADER_HEIGHT,
+  TICKET_CARD_HEIGHT,
+  TICKET_CARD_WIDTH,
+  type EventDetail,
+  type TicketCardSettings,
+} from '@event-platform/shared';
 import {
   Download,
   ImagePlus,
@@ -22,6 +28,7 @@ import { renderParticipantTicketCard } from '../ticket-card';
 import { SAMPLE_QR_DATA_URL } from '../sample-qr';
 import { BatchDownloadDialog } from './BatchDownloadDialog';
 import { ColorPickerField } from './ColorPickerField';
+import { ImageCropDialog, type ImageCropSpec } from './ImageCropDialog';
 
 interface TicketCardManagerProps {
   event: EventDetail;
@@ -30,6 +37,22 @@ interface TicketCardManagerProps {
 type TicketCardImageKind = 'background' | 'header';
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const TICKET_IMAGE_CROP_SPECS: Record<TicketCardImageKind, ImageCropSpec> = {
+  background: {
+    width: TICKET_CARD_WIDTH,
+    height: TICKET_CARD_HEIGHT,
+    title: 'Sesuaikan gambar latar',
+    maxPreviewWidth: '17rem',
+    filePrefix: 'tiket-background',
+  },
+  header: {
+    width: TICKET_CARD_WIDTH,
+    height: TICKET_CARD_HEADER_HEIGHT,
+    title: 'Sesuaikan gambar header',
+    maxPreviewWidth: '32rem',
+    filePrefix: 'tiket-header',
+  },
+};
 const ACCENT_PRESETS = ['#4f46e5', '#0f766e', '#be123c', '#b45309', '#1d4ed8', '#0f172a'];
 
 function ticketLocation(event: EventDetail): string | null {
@@ -133,6 +156,10 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
   const [accentDraft, setAccentDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TicketCardImageKind | null>(null);
+  const [pendingImage, setPendingImage] = useState<{
+    kind: TicketCardImageKind;
+    file: File;
+  } | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
 
   const settingsQueryKey = ['event', event.id, 'ticket-card', 'settings'] as const;
@@ -172,6 +199,7 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
     },
     onSuccess: (updated, variables) => {
       applySettings(updated);
+      setPendingImage(null);
       setError(null);
       toast.success(
         variables.kind === 'background'
@@ -235,6 +263,35 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
     },
   });
 
+  const headerTextMutation = useMutation({
+    mutationFn: async (showHeaderText: boolean) => {
+      const response = await apiFetch<{ settings: TicketCardSettings }>(
+        `/events/${event.id}/ticket-card/settings`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ showHeaderText }),
+        },
+      );
+      return response.data.settings;
+    },
+    onSuccess: (updated) => {
+      applySettings(updated);
+      setError(null);
+      toast.success(
+        updated.showHeaderText
+          ? 'Teks informasi di header ditampilkan.'
+          : 'Teks informasi di header disembunyikan.',
+      );
+    },
+    onError: (mutationError) => {
+      setError(
+        mutationError instanceof ApiError
+          ? mutationError.message
+          : 'Gagal menyimpan opsi teks header tiket.',
+      );
+    },
+  });
+
   const previewQuery = useQuery({
     queryKey: ['event', event.id, 'ticket-card', 'preview', settings],
     queryFn: async () => {
@@ -253,6 +310,7 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
         backgroundImageUrl: settings.backgroundImageUrl,
         headerImageUrl: settings.headerImageUrl,
         accentColor: settings.accentColor,
+        showHeaderText: settings.showHeaderText,
       });
     },
     enabled: Boolean(settings),
@@ -278,7 +336,16 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
     }
 
     setError(null);
-    uploadMutation.mutate({ kind, file });
+    setPendingImage({ kind, file });
+  }
+
+  function closeCropDialog() {
+    if (uploadMutation.isPending) {
+      return;
+    }
+
+    setPendingImage(null);
+    setError(null);
   }
 
   const imageMutationBusy = uploadMutation.isPending || deleteMutation.isPending;
@@ -357,7 +424,7 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
 
               <TicketImageField
                 title="Gambar header"
-                description="Dipakai sebagai banner di bagian atas tiket. Cocok dengan rasio lebar, misalnya 1080 × 480."
+                description="Dipakai sebagai banner di bagian atas tiket. Cocok dengan rasio lebar 1080 × 420."
                 url={settings.headerImageUrl}
                 inputRef={headerInputRef}
                 uploading={uploadMutation.isPending && uploadMutation.variables?.kind === 'header'}
@@ -366,6 +433,42 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
                 onFileChange={(changeEvent) => handleFileChange('header', changeEvent)}
                 onDelete={() => setDeleteTarget('header')}
               />
+
+              {settings.headerImageUrl ? (
+                <div className="min-w-0 rounded-xl border border-slate-200 p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900">Teks informasi header</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                        Tampilkan nama event, tanggal, dan lokasi di atas gambar header. Nonaktifkan
+                        untuk memakai gambar header sepenuhnya tanpa teks maupun lapisan gelap.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.showHeaderText}
+                      aria-label="Tampilkan teks informasi di header"
+                      disabled={headerTextMutation.isPending}
+                      onClick={() => headerTextMutation.mutate(!settings.showHeaderText)}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50 ${
+                        settings.showHeaderText ? 'bg-brand-600' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block size-5 rounded-full bg-white shadow transition-transform ${
+                          settings.showHeaderText ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    {settings.showHeaderText
+                      ? 'Teks informasi sedang ditampilkan di header.'
+                      : 'Header sepenuhnya menggunakan gambar tanpa teks informasi.'}
+                  </p>
+                </div>
+              ) : null}
 
               <div className="min-w-0 rounded-xl border border-slate-200 p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -419,7 +522,8 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
               </div>
 
               <p className="text-xs leading-5 text-slate-500">
-                Format PNG, JPG, atau WebP. Maksimal 5 MB per gambar. Jika gambar tidak diunggah,
+                Format PNG, JPG, atau WebP. Maksimal 5 MB per gambar. Setelah memilih gambar, Anda
+                dapat menyesuaikan posisi dan zoom sebelum menyimpan. Jika gambar tidak diunggah,
                 tiket memakai desain default.
               </p>
             </div>
@@ -468,6 +572,21 @@ export function TicketCardManager({ event }: TicketCardManagerProps) {
           event={event}
           initialType="ticket"
           onClose={() => setBatchOpen(false)}
+        />
+      ) : null}
+
+      {pendingImage ? (
+        <ImageCropDialog
+          key={`${pendingImage.kind}-${pendingImage.file.name}-${pendingImage.file.size}-${pendingImage.file.lastModified}`}
+          spec={TICKET_IMAGE_CROP_SPECS[pendingImage.kind]}
+          file={pendingImage.file}
+          busy={uploadMutation.isPending}
+          error={error}
+          onCancel={closeCropDialog}
+          onConfirm={(croppedFile) => {
+            setError(null);
+            uploadMutation.mutate({ kind: pendingImage.kind, file: croppedFile });
+          }}
         />
       ) : null}
 

@@ -476,6 +476,7 @@ async function processBatchDownloadJob(jobId: string, signal: AbortSignal): Prom
               backgroundImageUrl: ticketSettings.backgroundImageUrl,
               headerImageUrl: ticketSettings.headerImageUrl,
               accentColor: ticketSettings.accentColor,
+              showHeaderText: ticketSettings.showHeaderText,
             };
             fileBuffer = await renderTicketCardPng(data, qrBuffer, ticketImages);
           } else {

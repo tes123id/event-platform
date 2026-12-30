@@ -24,6 +24,7 @@ import {
   createOrganization,
   getOrganizationCreationAccess,
   getOrganizationDetail,
+  getOrganizationInvitationLink,
   inviteOrganizationMember,
   listOrganizationInvitations,
   listOrganizationMembers,
@@ -343,6 +344,20 @@ organizationRouter.post(
     res.status(201).json({
       success: true,
       data: result,
+    });
+  }),
+);
+
+organizationRouter.get(
+  '/:orgId/invitations/:invitationId/link',
+  requireOrganizationAccess(PERMISSION_KEYS.MEMBER_MANAGE),
+  asyncHandler(async (req, res) => {
+    res.json({
+      success: true,
+      data: await getOrganizationInvitationLink(
+        req.organizationAccess!,
+        getRouteParam(req, 'invitationId'),
+      ),
     });
   }),
 );

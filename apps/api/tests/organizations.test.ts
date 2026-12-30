@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { db, pool } from '../src/db/client';
-import { auditLogs, organizations, users } from '../src/db/schema';
+import { auditLogs, organizationInvitations, organizations, users } from '../src/db/schema';
 import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -19,6 +19,7 @@ const outsiderAgent = request.agent(app);
 let organizationId: string | undefined;
 let managerMemberId: string | undefined;
 let outsiderMemberId: string | undefined;
+let acceptedInvitationId: string | undefined;
 let userIds: string[] = [];
 
 async function login(agent: ReturnType<typeof request.agent>, email: string): Promise<void> {
@@ -158,6 +159,7 @@ describe('organizations, members, invitations, and tenant isolation', () => {
       'org_manager',
     );
 
+    acceptedInvitationId = invitationId;
     expect(invitationId).toBeTruthy();
 
     const detail = await managerAgent.get(`/api/v1/organizations/${organizationId}`);
@@ -285,6 +287,79 @@ describe('organizations, members, invitations, and tenant isolation', () => {
     const newOwnerView = await outsiderAgent.get(`/api/v1/organizations/${organizationId}`);
     expect(newOwnerView.status).toBe(200);
     expect(newOwnerView.body.data.organization.membership.roleKey).toBe('org_owner');
+  });
+
+  it('lets the owner copy pending invitation links and blocks inactive invitations', async () => {
+    const acceptedLink = await outsiderAgent.get(
+      `/api/v1/organizations/${organizationId}/invitations/${acceptedInvitationId}/link`,
+    );
+    expect(acceptedLink.status).toBe(409);
+    expect(acceptedLink.body.error.code).toBe('INVITATION_ACCEPTED');
+
+    const forbidden = await ownerAgent.get(
+      `/api/v1/organizations/${organizationId}/invitations/${acceptedInvitationId}/link`,
+    );
+    expect(forbidden.status).toBe(403);
+
+    const pendingEmail = `org-invite-link-${suffix}@example.com`;
+    const created = await outsiderAgent
+      .post(`/api/v1/organizations/${organizationId}/invitations`)
+      .send({ email: pendingEmail, roleKey: 'event_staff' });
+    expect(created.status).toBe(201);
+
+    const invitationId = created.body.data.invitation.id as string;
+    const inviteUrl = created.body.data.inviteUrl as string;
+
+    const copied = await outsiderAgent.get(
+      `/api/v1/organizations/${organizationId}/invitations/${invitationId}/link`,
+    );
+    expect(copied.status).toBe(200);
+    expect(copied.body.data.inviteUrl).toBe(inviteUrl);
+
+    await db
+      .update(organizationInvitations)
+      .set({ tokenEncrypted: null })
+      .where(eq(organizationInvitations.id, invitationId));
+
+    const reissued = await outsiderAgent.get(
+      `/api/v1/organizations/${organizationId}/invitations/${invitationId}/link`,
+    );
+    expect(reissued.status).toBe(200);
+    expect(reissued.body.data.inviteUrl).not.toBe(inviteUrl);
+
+    const reissuedAgain = await outsiderAgent.get(
+      `/api/v1/organizations/${organizationId}/invitations/${invitationId}/link`,
+    );
+    expect(reissuedAgain.status).toBe(200);
+    expect(reissuedAgain.body.data.inviteUrl).toBe(reissued.body.data.inviteUrl);
+
+    const expiredEmail = `org-invite-expired-${suffix}@example.com`;
+    const expiring = await outsiderAgent
+      .post(`/api/v1/organizations/${organizationId}/invitations`)
+      .send({ email: expiredEmail, roleKey: 'event_staff' });
+    expect(expiring.status).toBe(201);
+
+    await db
+      .update(organizationInvitations)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(organizationInvitations.id, expiring.body.data.invitation.id));
+
+    const expiredLink = await outsiderAgent.get(
+      `/api/v1/organizations/${organizationId}/invitations/${expiring.body.data.invitation.id}/link`,
+    );
+    expect(expiredLink.status).toBe(409);
+    expect(expiredLink.body.error.code).toBe('INVITATION_EXPIRED');
+
+    const revoke = await outsiderAgent.delete(
+      `/api/v1/organizations/${organizationId}/invitations/${invitationId}`,
+    );
+    expect(revoke.status).toBe(200);
+
+    const revokedLink = await outsiderAgent.get(
+      `/api/v1/organizations/${organizationId}/invitations/${invitationId}/link`,
+    );
+    expect(revokedLink.status).toBe(409);
+    expect(revokedLink.body.error.code).toBe('INVITATION_REVOKED');
   });
 
   it('blocks writes when the organization is suspended', async () => {

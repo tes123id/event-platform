@@ -3,6 +3,7 @@ import type { TicketCardData } from './ticket-cards';
 
 export const TICKET_CARD_WIDTH = 1080;
 export const TICKET_CARD_HEIGHT = 1600;
+export const TICKET_CARD_HEADER_HEIGHT = 420;
 
 const DEFAULT_TICKET_ACCENT = '#4f46e5';
 const DEFAULT_INVITATION_ACCENT = '#4f46e5';
@@ -208,7 +209,8 @@ export function drawTicketCard(
   const accentColor = isHexColor(input.accentColor) ? input.accentColor : DEFAULT_TICKET_ACCENT;
   const backgroundImage = images.background;
   const headerImage = images.header;
-  const headerHeight = 420;
+  const headerHeight = TICKET_CARD_HEADER_HEIGHT;
+  const headerTextVisible = !headerImage || input.showHeaderText !== false;
   const cardX = 60;
   const cardY = headerHeight + 56;
   const cardWidth = width - cardX * 2;
@@ -230,12 +232,15 @@ export function drawTicketCard(
 
   if (headerImage) {
     drawCover(context, headerImage, 0, 0, width, headerHeight);
-    const overlay = context.createLinearGradient(0, 0, 0, headerHeight);
-    overlay.addColorStop(0, 'rgba(15, 23, 42, 0.76)');
-    overlay.addColorStop(0.55, 'rgba(15, 23, 42, 0.54)');
-    overlay.addColorStop(1, 'rgba(15, 23, 42, 0.72)');
-    context.fillStyle = overlay;
-    context.fillRect(0, 0, width, headerHeight);
+
+    if (headerTextVisible) {
+      const overlay = context.createLinearGradient(0, 0, 0, headerHeight);
+      overlay.addColorStop(0, 'rgba(15, 23, 42, 0.76)');
+      overlay.addColorStop(0.55, 'rgba(15, 23, 42, 0.54)');
+      overlay.addColorStop(1, 'rgba(15, 23, 42, 0.72)');
+      context.fillStyle = overlay;
+      context.fillRect(0, 0, width, headerHeight);
+    }
   } else if (backgroundImage) {
     const overlay = context.createLinearGradient(0, 0, 0, headerHeight);
     overlay.addColorStop(0, 'rgba(15, 23, 42, 0.78)');
@@ -251,55 +256,59 @@ export function drawTicketCard(
     context.fillRect(0, 0, width, headerHeight);
   }
 
-  fillCircle(context, width - 120, -40, 250, hexToRgba(accentColor, 0.22, DEFAULT_TICKET_ACCENT));
-  fillCircle(
-    context,
-    width - 20,
-    headerHeight + 50,
-    170,
-    hexToRgba(accentColor, 0.14, DEFAULT_TICKET_ACCENT),
-  );
-  fillCircle(context, 40, headerHeight + 70, 110, 'rgba(255, 255, 255, 0.05)');
+  if (headerTextVisible) {
+    fillCircle(context, width - 120, -40, 250, hexToRgba(accentColor, 0.22, DEFAULT_TICKET_ACCENT));
+    fillCircle(
+      context,
+      width - 20,
+      headerHeight + 50,
+      170,
+      hexToRgba(accentColor, 0.14, DEFAULT_TICKET_ACCENT),
+    );
+    fillCircle(context, 40, headerHeight + 70, 110, 'rgba(255, 255, 255, 0.05)');
+  }
   context.restore();
 
-  const badgeLabel = 'TIKET PESERTA';
-  context.font = '700 24px Arial, sans-serif';
-  const badgeX = 80;
-  const badgeY = 58;
-  const badgeHeight = 52;
-  const badgeWidth = Math.ceil(context.measureText(badgeLabel).width) + 64;
-  roundedRect(context, badgeX, badgeY, badgeWidth, badgeHeight, badgeHeight / 2);
-  context.fillStyle = accentColor;
-  context.fill();
-  context.textAlign = 'left';
-  context.textBaseline = 'middle';
-  context.fillStyle = contrastTextColor(accentColor);
-  context.fillText(badgeLabel, badgeX + 32, badgeY + badgeHeight / 2 + 1);
+  if (headerTextVisible) {
+    const badgeLabel = 'TIKET PESERTA';
+    context.font = '700 24px Arial, sans-serif';
+    const badgeX = 80;
+    const badgeY = 58;
+    const badgeHeight = 52;
+    const badgeWidth = Math.ceil(context.measureText(badgeLabel).width) + 64;
+    roundedRect(context, badgeX, badgeY, badgeWidth, badgeHeight, badgeHeight / 2);
+    context.fillStyle = accentColor;
+    context.fill();
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    context.fillStyle = contrastTextColor(accentColor);
+    context.fillText(badgeLabel, badgeX + 32, badgeY + badgeHeight / 2 + 1);
 
-  context.textBaseline = 'top';
-  context.fillStyle = '#ffffff';
-  context.font = '700 56px Arial, sans-serif';
-  const eventLines = wrapText(context, input.eventName, width - 160, 2);
-  let headerY = 136;
-  for (const line of eventLines) {
-    context.fillText(line, 80, headerY);
-    headerY += 66;
-  }
+    context.textBaseline = 'top';
+    context.fillStyle = '#ffffff';
+    context.font = '700 56px Arial, sans-serif';
+    const eventLines = wrapText(context, input.eventName, width - 160, 2);
+    let headerY = 136;
+    for (const line of eventLines) {
+      context.fillText(line, 80, headerY);
+      headerY += 66;
+    }
 
-  headerY += 14;
-  context.fillStyle = '#dbe3ee';
-  context.font = '400 28px Arial, sans-serif';
-  const dateText = new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'full',
-    timeStyle: 'short',
-    timeZone: input.timezone,
-  }).format(new Date(input.eventStartsAt));
-  const metaLines = [dateText, input.location].filter((value): value is string => Boolean(value));
-  for (const line of metaLines) {
-    const [part] = wrapText(context, line, width - 160, 1);
-    if (part && headerY <= headerHeight - 62) {
-      context.fillText(part, 80, headerY);
-      headerY += 38;
+    headerY += 14;
+    context.fillStyle = '#dbe3ee';
+    context.font = '400 28px Arial, sans-serif';
+    const dateText = new Intl.DateTimeFormat('id-ID', {
+      dateStyle: 'full',
+      timeStyle: 'short',
+      timeZone: input.timezone,
+    }).format(new Date(input.eventStartsAt));
+    const metaLines = [dateText, input.location].filter((value): value is string => Boolean(value));
+    for (const line of metaLines) {
+      const [part] = wrapText(context, line, width - 160, 1);
+      if (part && headerY <= headerHeight - 62) {
+        context.fillText(part, 80, headerY);
+        headerY += 38;
+      }
     }
   }
 

@@ -766,7 +766,7 @@ paths:
     get:
       tags: [Organizations]
       summary: Daftar undangan organisasi
-      description: Hanya owner.
+      description: Hanya owner atau anggota dengan permission member.manage.
       operationId: listOrganizationInvitations
       security:
         - cookieAuth: []
@@ -782,7 +782,7 @@ paths:
     post:
       tags: [Organizations]
       summary: Membuat undangan
-      description: Hanya owner. Respons menyertakan inviteUrl sekali.
+      description: Hanya owner. Respons menyertakan inviteUrl; tautan dapat disalin ulang selama status undangan masih pending.
       operationId: inviteOrganizationMember
       security:
         - cookieAuth: []
@@ -824,6 +824,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizationInvitationEnvelope'
+  /api/v1/organizations/{orgId}/invitations/{invitationId}/link:
+    get:
+      tags: [Organizations]
+      summary: Mengambil tautan undangan pending
+      description: Hanya owner atau anggota dengan permission member.manage. Hanya untuk undangan berstatus pending.
+      operationId: getOrganizationInvitationLink
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/InvitationId'
+      responses:
+        '200':
+          description: Tautan undangan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationLinkEnvelope'
+        '404':
+          description: Undangan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Undangan sudah diterima, dicabut, atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/organizations/{orgId}/roles:
     get:
       tags: [Organizations]
@@ -3417,6 +3447,20 @@ components:
           properties:
             invitation:
               $ref: '#/components/schemas/OrganizationInvitation'
+            inviteUrl:
+              type: string
+              format: uri
+    InvitationLinkEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [inviteUrl]
+          properties:
             inviteUrl:
               type: string
               format: uri
