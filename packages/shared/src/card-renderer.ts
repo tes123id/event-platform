@@ -443,47 +443,58 @@ export function drawInvitationCard(
   const qrAtLeft = data.qrPosition === 'left';
 
   const margin = Math.round(width * 0.035);
-  const panelHeight = Math.round(height * (data.orientation === 'portrait' ? 0.32 : 0.4));
   const panelX = margin;
-  const panelY = panelAtTop ? margin : height - panelHeight - margin;
   const panelWidth = width - margin * 2;
-  const inner = Math.round(panelHeight * 0.09);
-  const qrBoxSize = Math.round(Math.min(panelHeight - inner * 2, width * 0.17));
+  const inner = Math.round(Math.min(width, height) * 0.036);
+  const qrBoxSize = Math.round(width * 0.17);
   const qrBoxX = qrAtLeft ? panelX + inner : panelX + panelWidth - inner - qrBoxSize;
-  const qrBoxY = panelY + (panelHeight - qrBoxSize) / 2;
   const textX = qrAtLeft ? qrBoxX + qrBoxSize + inner : panelX + inner;
   const textWidth = qrAtLeft ? panelX + panelWidth - inner - textX : qrBoxX - inner - textX;
   const baseSize = Math.max(12, Math.round(width / 42));
 
   context.drawImage(images.template, 0, 0, width, height);
 
-  roundedRect(context, panelX, panelY, panelWidth, panelHeight, Math.round(baseSize * 0.8));
-  context.fillStyle = hexToRgba(panelColor, 0.94, DEFAULT_INVITATION_PANEL);
-  context.fill();
-  context.strokeStyle = hexToRgba(textColor, 0.1, DEFAULT_INVITATION_TEXT);
-  context.lineWidth = Math.max(1, Math.round(width * 0.0015));
-  context.stroke();
+  const textLines: Array<{
+    text: string;
+    font: string;
+    color: string;
+    lineHeight: number;
+  }> = [];
+  const headingFont = `700 ${Math.round(baseSize * 0.62)}px Arial, sans-serif`;
+  const nameFont = `700 ${Math.round(baseSize * 1.2)}px Arial, sans-serif`;
+  const eventFont = `600 ${Math.round(baseSize * 0.78)}px Arial, sans-serif`;
+  const metaFont = `400 ${Math.round(baseSize * 0.68)}px Arial, sans-serif`;
+  const headingLineHeight = Math.round(baseSize * 1.35);
+  const nameLineHeight = Math.round(baseSize * 1.28);
+  const eventLineHeight = Math.round(baseSize * 0.95);
+  const metaLineHeight = Math.round(baseSize * 0.86);
 
-  context.fillStyle = accentColor;
-  context.font = `700 ${Math.round(baseSize * 0.62)}px Arial, sans-serif`;
-  context.fillText(heading, textX, panelY + inner + baseSize * 0.55);
+  textLines.push({
+    text: heading,
+    font: headingFont,
+    color: accentColor,
+    lineHeight: headingLineHeight,
+  });
 
-  let textY = panelY + inner + baseSize * 2.05;
-  context.fillStyle = textColor;
-  context.font = `700 ${Math.round(baseSize * 1.2)}px Arial, sans-serif`;
-
-  const nameLines = wrapText(context, data.participantName, textWidth, 2);
-  for (const line of nameLines) {
-    context.fillText(line, textX, textY);
-    textY += Math.round(baseSize * 1.28);
+  context.font = nameFont;
+  for (const line of wrapText(context, data.participantName, textWidth, 2)) {
+    textLines.push({
+      text: line,
+      font: nameFont,
+      color: textColor,
+      lineHeight: nameLineHeight,
+    });
   }
 
-  context.fillStyle = hexToRgba(textColor, 0.82, DEFAULT_INVITATION_TEXT);
-  context.font = `600 ${Math.round(baseSize * 0.78)}px Arial, sans-serif`;
-  const eventLines = wrapText(context, data.eventName, textWidth, 2);
-  for (const line of eventLines) {
-    context.fillText(line, textX, textY);
-    textY += Math.round(baseSize * 0.95);
+  context.font = eventFont;
+  const eventColor = hexToRgba(textColor, 0.82, DEFAULT_INVITATION_TEXT);
+  for (const line of wrapText(context, data.eventName, textWidth, 2)) {
+    textLines.push({
+      text: line,
+      font: eventFont,
+      color: eventColor,
+      lineHeight: eventLineHeight,
+    });
   }
 
   const dateText = new Intl.DateTimeFormat('id-ID', {
@@ -494,19 +505,42 @@ export function drawInvitationCard(
   const metaLines = [dateText, data.location, `No. registrasi: ${data.registrationNumber}`].filter(
     Boolean,
   );
+  const metaColor = hexToRgba(textColor, 0.68, DEFAULT_INVITATION_TEXT);
 
-  context.fillStyle = hexToRgba(textColor, 0.68, DEFAULT_INVITATION_TEXT);
-  context.font = `400 ${Math.round(baseSize * 0.68)}px Arial, sans-serif`;
-
+  context.font = metaFont;
   for (const line of metaLines) {
-    const wrapped = wrapText(context, line, textWidth, 2);
-    for (const part of wrapped) {
-      if (textY > panelY + panelHeight - inner * 0.4) {
-        break;
-      }
-      context.fillText(part, textX, textY);
-      textY += Math.round(baseSize * 0.86);
+    for (const part of wrapText(context, line, textWidth, 2)) {
+      textLines.push({
+        text: part,
+        font: metaFont,
+        color: metaColor,
+        lineHeight: metaLineHeight,
+      });
     }
+  }
+
+  const textBlockHeight = textLines.reduce((total, line) => total + line.lineHeight, 0);
+  const contentHeight = Math.max(textBlockHeight, qrBoxSize);
+  const panelHeight = contentHeight + inner * 2;
+  const panelY = panelAtTop ? margin : height - panelHeight - margin;
+  const qrBoxY = panelY + inner + (contentHeight - qrBoxSize) / 2;
+  let textY = panelY + inner + (contentHeight - textBlockHeight) / 2;
+
+  roundedRect(context, panelX, panelY, panelWidth, panelHeight, Math.round(baseSize * 0.8));
+  context.fillStyle = hexToRgba(panelColor, 0.94, DEFAULT_INVITATION_PANEL);
+  context.fill();
+  context.strokeStyle = hexToRgba(textColor, 0.1, DEFAULT_INVITATION_TEXT);
+  context.lineWidth = Math.max(1, Math.round(width * 0.0015));
+  context.stroke();
+
+  context.textAlign = 'left';
+  context.textBaseline = 'middle';
+
+  for (const line of textLines) {
+    context.font = line.font;
+    context.fillStyle = line.color;
+    context.fillText(line.text, textX, textY + line.lineHeight / 2);
+    textY += line.lineHeight;
   }
 
   context.fillStyle = '#ffffff';
