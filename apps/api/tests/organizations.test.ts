@@ -1,13 +1,21 @@
+import { unlink } from 'node:fs/promises';
+import path from 'node:path';
 import { count, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
+import { env } from '../src/config/env';
 import { db, pool } from '../src/db/client';
 import { auditLogs, organizationInvitations, organizations, users } from '../src/db/schema';
 import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
+const tinyPng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z8WQAAAAASUVORK5CYII=',
+  'base64',
+);
+const uploadedImageUrls: string[] = [];
 const ownerEmail = `org-owner-${suffix}@example.com`;
 const managerEmail = `org-manager-${suffix}@example.com`;
 const outsiderEmail = `org-outsider-${suffix}@example.com`;
@@ -87,6 +95,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  for (const url of uploadedImageUrls) {
+    const relative = url.replace('/uploads/', '');
+    await unlink(path.resolve(env.UPLOAD_DIR, relative)).catch(() => undefined);
+  }
+
   if (organizationId) {
     await db.delete(auditLogs).where(eq(auditLogs.organizationId, organizationId));
     await db.delete(organizations).where(eq(organizations.id, organizationId));
@@ -225,6 +238,55 @@ describe('organizations, members, invitations, and tenant isolation', () => {
       .patch(`/api/v1/organizations/${organizationId}`)
       .send({ name: 'Tidak boleh berubah' });
     expect(update.status).toBe(403);
+  });
+
+  it('uploads, lists, and removes an organization logo', async () => {
+    const managerUpload = await managerAgent
+      .post(`/api/v1/organizations/${organizationId}/logo`)
+      .attach('file', tinyPng, { filename: 'logo.png', contentType: 'image/png' });
+    expect(managerUpload.status).toBe(403);
+
+    const wrongType = await ownerAgent
+      .post(`/api/v1/organizations/${organizationId}/logo`)
+      .attach('file', Buffer.from('not an image'), {
+        filename: 'logo.txt',
+        contentType: 'text/plain',
+      });
+    expect(wrongType.status).toBe(422);
+    expect(wrongType.body.error.code).toBe('INVALID_FILE_TYPE');
+
+    const wrongSignature = await ownerAgent
+      .post(`/api/v1/organizations/${organizationId}/logo`)
+      .attach('file', Buffer.from('not really a png'), {
+        filename: 'logo.png',
+        contentType: 'image/png',
+      });
+    expect(wrongSignature.status).toBe(422);
+    expect(wrongSignature.body.error.code).toBe('INVALID_FILE_TYPE');
+
+    const uploaded = await ownerAgent
+      .post(`/api/v1/organizations/${organizationId}/logo`)
+      .attach('file', tinyPng, { filename: 'logo.png', contentType: 'image/png' });
+
+    expect(uploaded.status).toBe(200);
+    const logoUrl = uploaded.body.data.organization.logoUrl as string;
+    expect(logoUrl).toContain('/uploads/organization-logos/');
+    uploadedImageUrls.push(logoUrl);
+
+    const list = await ownerAgent.get('/api/v1/organizations');
+    expect(list.status).toBe(200);
+    expect(list.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: organizationId,
+          logoUrl,
+        }),
+      ]),
+    );
+
+    const removed = await ownerAgent.delete(`/api/v1/organizations/${organizationId}/logo`);
+    expect(removed.status).toBe(200);
+    expect(removed.body.data.organization.logoUrl).toBeNull();
   });
 
   it('updates organization profile and changes a member role', async () => {

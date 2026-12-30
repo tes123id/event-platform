@@ -1,7 +1,10 @@
+import { unlink } from 'node:fs/promises';
+import path from 'node:path';
 import { eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
+import { env } from '../src/config/env';
 import { db, pool } from '../src/db/client';
 import { auditLogs, events, organizationMembers, organizations, users } from '../src/db/schema';
 import { runEventStatusTransitions } from '../src/jobs/event-status.job';
@@ -9,6 +12,11 @@ import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
+const tinyPng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z8WQAAAAASUVORK5CYII=',
+  'base64',
+);
+const uploadedImageUrls: string[] = [];
 const ownerEmail = `ev-owner-${suffix}@example.com`;
 const staffEmail = `ev-staff-${suffix}@example.com`;
 const outsiderEmail = `ev-outsider-${suffix}@example.com`;
@@ -76,6 +84,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  for (const url of uploadedImageUrls) {
+    const relative = url.replace('/uploads/', '');
+    await unlink(path.resolve(env.UPLOAD_DIR, relative)).catch(() => undefined);
+  }
+
   if (organizationId) {
     await db.delete(auditLogs).where(eq(auditLogs.organizationId, organizationId));
     await db.delete(organizations).where(eq(organizations.id, organizationId));
@@ -201,6 +214,55 @@ describe('events, sessions, staff, public pages, and status job', () => {
     const list = await staffAgent.get(`/api/v1/organizations/${organizationId}/events`);
     expect(list.status).toBe(200);
     expect(list.body.data.items).toHaveLength(1);
+  });
+
+  it('uploads, displays on the public page, and removes an event poster', async () => {
+    const wrongType = await ownerAgent
+      .post(`/api/v1/events/${eventId}/poster`)
+      .attach('file', Buffer.from('not an image'), {
+        filename: 'poster.txt',
+        contentType: 'text/plain',
+      });
+    expect(wrongType.status).toBe(422);
+    expect(wrongType.body.error.code).toBe('INVALID_FILE_TYPE');
+
+    const wrongSignature = await ownerAgent
+      .post(`/api/v1/events/${eventId}/poster`)
+      .attach('file', Buffer.from('not really a png'), {
+        filename: 'poster.png',
+        contentType: 'image/png',
+      });
+    expect(wrongSignature.status).toBe(422);
+    expect(wrongSignature.body.error.code).toBe('INVALID_FILE_TYPE');
+
+    const staffUpload = await staffAgent
+      .post(`/api/v1/events/${eventId}/poster`)
+      .attach('file', tinyPng, { filename: 'poster.png', contentType: 'image/png' });
+    expect(staffUpload.status).toBe(403);
+
+    const uploaded = await ownerAgent
+      .post(`/api/v1/events/${eventId}/poster`)
+      .attach('file', tinyPng, { filename: 'poster.png', contentType: 'image/png' });
+
+    expect(uploaded.status).toBe(200);
+    const posterUrl = uploaded.body.data.event.posterUrl as string;
+    const slug = uploaded.body.data.event.slug as string;
+    expect(posterUrl).toContain('/uploads/event-posters/');
+    uploadedImageUrls.push(posterUrl);
+
+    const publicDetail = await request(app).get(`/api/v1/public/events/${slug}`);
+    expect(publicDetail.status).toBe(200);
+    expect(publicDetail.body.data.event.posterUrl).toBe(posterUrl);
+
+    const publicCatalog = await request(app).get('/api/v1/public/events');
+    expect(publicCatalog.status).toBe(200);
+    expect(publicCatalog.body.data.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: eventId, posterUrl })]),
+    );
+
+    const removed = await ownerAgent.delete(`/api/v1/events/${eventId}/poster`);
+    expect(removed.status).toBe(200);
+    expect(removed.body.data.event.posterUrl).toBeNull();
   });
 
   it('duplicates an event as a draft with sessions but without staff', async () => {

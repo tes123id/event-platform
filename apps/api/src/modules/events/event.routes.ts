@@ -13,6 +13,8 @@ import {
   updateStaffRequestSchema,
 } from '@event-platform/shared';
 import { Router } from 'express';
+import { AppError } from '../../lib/app-error';
+import { imageUploadMiddleware } from '../../lib/image-upload';
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireApproved } from '../../middlewares/auth';
@@ -27,6 +29,7 @@ import {
   unpublishEvent,
   updateEvent,
 } from './event.service';
+import { deleteEventPoster, uploadEventPoster } from './event-poster.service';
 import { duplicateEvent } from './duplicate.service';
 import {
   archiveEventSession,
@@ -98,6 +101,33 @@ eventRouter.patch(
       success: true,
       data: { event },
     });
+  }),
+);
+
+eventRouter.post(
+  '/:eventId/poster',
+  requireEventAccess(PERMISSION_KEYS.EVENT_UPDATE),
+  requireEventWritable,
+  imageUploadMiddleware('Poster harus berupa gambar PNG, JPG, atau WebP.').single('file'),
+  asyncHandler(async (req, res) => {
+    if (!req.file) {
+      throw new AppError(422, 'FILE_REQUIRED', 'Pilih file poster event.');
+    }
+
+    const event = await uploadEventPoster(req.user!, req.eventAccess!, req.file, req);
+
+    res.json({ success: true, data: { event } });
+  }),
+);
+
+eventRouter.delete(
+  '/:eventId/poster',
+  requireEventAccess(PERMISSION_KEYS.EVENT_UPDATE),
+  requireEventWritable,
+  asyncHandler(async (req, res) => {
+    const event = await deleteEventPoster(req.user!, req.eventAccess!, req);
+
+    res.json({ success: true, data: { event } });
   }),
 );
 

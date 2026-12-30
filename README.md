@@ -349,6 +349,8 @@ Pencarian global mengembalikan organisasi, event, peserta, dan pengguna (super a
 | POST   | `/api/v1/organizations`                                  | Tersedia (izin platform) |
 | GET    | `/api/v1/organizations/:orgId`                           | Tersedia                 |
 | PATCH  | `/api/v1/organizations/:orgId`                           | Tersedia                 |
+| POST   | `/api/v1/organizations/:orgId/logo`                      | Tersedia (owner)         |
+| DELETE | `/api/v1/organizations/:orgId/logo`                      | Tersedia (owner)         |
 | GET    | `/api/v1/organizations/:orgId/members`                   | Tersedia (owner)         |
 | PATCH  | `/api/v1/organizations/:orgId/members/:memberId`         | Tersedia (owner)         |
 | DELETE | `/api/v1/organizations/:orgId/members/:memberId`         | Tersedia (owner)         |
@@ -363,6 +365,8 @@ Pencarian global mengembalikan organisasi, event, peserta, dan pengguna (super a
 | POST   | `/api/v1/invitations/:token/accept`                      | Tersedia                 |
 
 Tenant guard memastikan non-member mendapat 404, dan permission organisasi diperiksa di backend. Role kustom dapat dibuat owner dengan subset permission organisasi; role yang masih dipakai anggota atau undangan tidak dapat dihapus.
+
+Logo organisasi bersifat opsional, menerima PNG/JPG/WebP maksimal 5 MB dengan tampilan rasio 1:1, dan disimpan di `UPLOAD_DIR/organization-logos`. Logo ditampilkan pada daftar organisasi.
 
 ### Notifikasi
 
@@ -383,6 +387,8 @@ Notifikasi bersifat per pengguna. Unread count dihitung di backend dan dipakai o
 | GET    | `/api/v1/events/:eventId`                               | Tersedia |
 | PATCH  | `/api/v1/events/:eventId`                               | Tersedia |
 | DELETE | `/api/v1/events/:eventId`                               | Tersedia |
+| POST   | `/api/v1/events/:eventId/poster`                        | Tersedia |
+| DELETE | `/api/v1/events/:eventId/poster`                        | Tersedia |
 | POST   | `/api/v1/events/:eventId/publish`                       | Tersedia |
 | POST   | `/api/v1/events/:eventId/unpublish`                     | Tersedia |
 | POST   | `/api/v1/events/:eventId/cancel`                        | Tersedia |
@@ -433,6 +439,8 @@ Sertifikat menyimpan snapshot nama peserta, event, organisasi, dan penanda tanga
 Pengumuman dapat dikirim melalui email dan/atau WhatsApp kepada peserta confirmed, pending, atau yang sudah check-in. Maksimal 200 penerima per pengiriman. Channel WhatsApp memerlukan integrasi Notif System yang aktif.
 
 Kartu undangan memakai template gambar portrait/landscape yang diunggah ke `UPLOAD_DIR/invitation-templates`. QR peserta, nama peserta, nama event, tanggal, dan lokasi ditempatkan otomatis, dengan opsi menyembunyikan teks panel agar hanya QR Code yang tampil. Posisi panel/QR dapat diatur atas, tengah, bawah, atau custom, lalu kartu dapat diunduh sebagai PNG.
+
+Poster event bersifat opsional, menerima PNG/JPG/WebP maksimal 5 MB, disimpan di `UPLOAD_DIR/event-posters`, dan ditampilkan pada halaman publik event serta katalog event publik. Sebelum disimpan, poster melewati dialog pratinjau untuk memilih rasio (3:4, 4:5, 1:1, 16:9, atau 9:16) serta mengatur posisi dan zoom hasil potongan.
 
 ### Participants, registrations, import, dan QR
 

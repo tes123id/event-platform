@@ -137,9 +137,19 @@ export function OrganizationsPage() {
           {organizations.map((organization) => (
             <Card key={organization.id} className="flex flex-col p-5">
               <div className="flex items-start justify-between gap-3">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                  <Building2 className="size-5" aria-hidden="true" />
-                </span>
+                {organization.logoUrl ? (
+                  <span className="block size-11 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <img
+                      src={organization.logoUrl}
+                      alt={`Logo ${organization.name}`}
+                      className="aspect-square size-full object-contain"
+                    />
+                  </span>
+                ) : (
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                    <Building2 className="size-5" aria-hidden="true" />
+                  </span>
+                )}
                 <Badge variant={organizationStatusVariant[organization.status]}>
                   {organizationStatusLabel[organization.status]}
                 </Badge>

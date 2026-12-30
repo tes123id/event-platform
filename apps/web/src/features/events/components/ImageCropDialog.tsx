@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { createPortal } from 'react-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
+import { cn } from '../../../lib/cn';
 
 export interface ImageCropSpec {
   width: number;
@@ -12,8 +13,17 @@ export interface ImageCropSpec {
   filePrefix: string;
 }
 
+export interface ImageCropRatioOption {
+  id: string;
+  label: string;
+  width: number;
+  height: number;
+}
+
 interface ImageCropDialogProps {
   spec: ImageCropSpec;
+  ratioOptions?: ImageCropRatioOption[];
+  confirmLabel?: string;
   file: File;
   busy: boolean;
   error: string | null;
@@ -156,13 +166,15 @@ async function createCroppedFile(
 
 export function ImageCropDialog({
   spec,
+  ratioOptions,
+  confirmLabel = 'Simpan gambar',
   file,
   busy,
   error,
   onCancel,
   onConfirm,
 }: ImageCropDialogProps) {
-  const ratioLabel = aspectRatioLabel(spec.width, spec.height);
+  const availableRatios = ratioOptions && ratioOptions.length > 0 ? ratioOptions : null;
   const frameRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const dragRef = useRef<{
@@ -175,6 +187,7 @@ export function ImageCropDialog({
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [selectedRatioId, setSelectedRatioId] = useState(() => availableRatios?.[0]?.id ?? null);
   const [zoom, setZoom] = useState(MIN_ZOOM);
   const [position, setPosition] = useState<Position>({ x: 0.5, y: 0.5 });
   const [exporting, setExporting] = useState(false);
@@ -225,8 +238,14 @@ export function ImageCropDialog({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onCancel, working]);
 
+  const activeRatio =
+    availableRatios?.find((option) => option.id === selectedRatioId) ?? availableRatios?.[0];
+  const activeSpec: ImageCropSpec = activeRatio
+    ? { ...spec, width: activeRatio.width, height: activeRatio.height }
+    : spec;
+  const ratioLabel = aspectRatioLabel(activeSpec.width, activeSpec.height);
   const metrics = dimensions
-    ? cropMetrics(dimensions.width, dimensions.height, spec.width, spec.height, zoom)
+    ? cropMetrics(dimensions.width, dimensions.height, activeSpec.width, activeSpec.height, zoom)
     : null;
   const canAdjust = Boolean(dimensions) && !working;
   const displayError = localError ?? loadError ?? error;
@@ -238,6 +257,15 @@ export function ImageCropDialog({
   function resetAdjustments() {
     setZoom(MIN_ZOOM);
     setPosition({ x: 0.5, y: 0.5 });
+  }
+
+  function selectRatio(id: string) {
+    if (!canAdjust || id === selectedRatioId) {
+      return;
+    }
+
+    setSelectedRatioId(id);
+    resetAdjustments();
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -276,8 +304,8 @@ export function ImageCropDialog({
     const currentMetrics = cropMetrics(
       dimensions.width,
       dimensions.height,
-      spec.width,
-      spec.height,
+      activeSpec.width,
+      activeSpec.height,
       zoom,
     );
     const overflowX = rect.width * (currentMetrics.widthScale - 1);
@@ -320,7 +348,7 @@ export function ImageCropDialog({
     setLocalError(null);
 
     try {
-      const cropped = await createCroppedFile(image, dimensions, spec, zoom, position);
+      const cropped = await createCroppedFile(image, dimensions, activeSpec, zoom, position);
       onConfirm(cropped);
     } catch (cropError) {
       setLocalError(cropError instanceof Error ? cropError.message : 'Gagal menyiapkan gambar.');
@@ -354,7 +382,9 @@ export function ImageCropDialog({
                 {spec.title}
               </h2>
               <p className="mt-1 text-sm leading-5 text-slate-500">
-                Seret gambar untuk mengatur posisi dan gunakan zoom untuk menyesuaikan hasil.
+                {availableRatios
+                  ? 'Pilih rasio, seret gambar untuk mengatur posisi, dan gunakan zoom untuk menyesuaikan hasil.'
+                  : 'Seret gambar untuk mengatur posisi dan gunakan zoom untuk menyesuaikan hasil.'}
               </p>
             </div>
           </div>
@@ -369,18 +399,54 @@ export function ImageCropDialog({
           </button>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Badge variant="brand">Rasio {ratioLabel}</Badge>
-          <span className="text-xs text-slate-500">
-            Ukuran hasil {spec.width} × {spec.height} piksel
-          </span>
-        </div>
-
         {displayError ? (
           <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
             {displayError}
           </p>
         ) : null}
+
+        {availableRatios ? (
+          <div className="mt-4">
+            <p className="text-sm font-medium text-slate-700">Rasio poster</p>
+            <div
+              className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5"
+              role="group"
+              aria-label="Pilih rasio poster"
+            >
+              {availableRatios.map((option) => {
+                const isSelected = option.id === activeRatio?.id;
+
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => selectRatio(option.id)}
+                    disabled={!canAdjust}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      'flex flex-col items-center rounded-lg border px-2 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                      isSelected
+                        ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
+                    )}
+                  >
+                    <span className="font-semibold">
+                      {aspectRatioLabel(option.width, option.height)}
+                    </span>
+                    <span className="mt-0.5 text-[11px] opacity-80">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Badge variant="brand">Rasio {ratioLabel}</Badge>
+          <span className="text-xs text-slate-500">
+            Ukuran hasil {activeSpec.width} × {activeSpec.height} piksel
+          </span>
+        </div>
 
         <div className="mt-4 flex justify-center rounded-xl bg-black p-3 sm:p-4">
           <div
@@ -389,7 +455,7 @@ export function ImageCropDialog({
               canAdjust ? 'cursor-grab select-none active:cursor-grabbing' : ''
             }`}
             style={{
-              aspectRatio: `${spec.width} / ${spec.height}`,
+              aspectRatio: `${activeSpec.width} / ${activeSpec.height}`,
               width: '100%',
               maxWidth: spec.maxPreviewWidth,
             }}
@@ -493,7 +559,7 @@ export function ImageCropDialog({
             ) : (
               <Save className="size-4" aria-hidden="true" />
             )}
-            {working ? 'Menyimpan...' : 'Simpan gambar'}
+            {working ? 'Menyimpan...' : confirmLabel}
           </Button>
         </div>
       </div>

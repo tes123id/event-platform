@@ -12,6 +12,8 @@ import {
 } from '@event-platform/shared';
 import { Router } from 'express';
 import { z } from 'zod';
+import { AppError } from '../../lib/app-error';
+import { imageUploadMiddleware } from '../../lib/image-upload';
 import { getRouteParam } from '../../lib/params';
 import { asyncHandler } from '../../middlewares/async-handler';
 import { requireAuth, requireApproved } from '../../middlewares/auth';
@@ -22,6 +24,7 @@ import {
 } from '../../middlewares/organization';
 import {
   createOrganization,
+  deleteOrganizationLogo,
   getOrganizationCreationAccess,
   getOrganizationDetail,
   getOrganizationInvitationLink,
@@ -34,6 +37,7 @@ import {
   transferOrganizationOwner,
   updateOrganization,
   updateOrganizationMemberRole,
+  uploadOrganizationLogo,
 } from './organization.service';
 import {
   createOrganizationRole,
@@ -135,6 +139,38 @@ organizationRouter.patch(
       success: true,
       data: { organization },
     });
+  }),
+);
+
+organizationRouter.post(
+  '/:orgId/logo',
+  requireOrganizationAccess(PERMISSION_KEYS.ORGANIZATION_MANAGE),
+  requireOrganizationWritable,
+  imageUploadMiddleware('Logo harus berupa gambar PNG, JPG, atau WebP.').single('file'),
+  asyncHandler(async (req, res) => {
+    if (!req.file) {
+      throw new AppError(422, 'FILE_REQUIRED', 'Pilih file logo organisasi.');
+    }
+
+    const organization = await uploadOrganizationLogo(
+      req.user!,
+      req.organizationAccess!,
+      req.file,
+      req,
+    );
+
+    res.json({ success: true, data: { organization } });
+  }),
+);
+
+organizationRouter.delete(
+  '/:orgId/logo',
+  requireOrganizationAccess(PERMISSION_KEYS.ORGANIZATION_MANAGE),
+  requireOrganizationWritable,
+  asyncHandler(async (req, res) => {
+    const organization = await deleteOrganizationLogo(req.user!, req.organizationAccess!, req);
+
+    res.json({ success: true, data: { organization } });
   }),
 );
 

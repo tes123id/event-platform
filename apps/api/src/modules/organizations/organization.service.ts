@@ -40,10 +40,12 @@ import {
   sha256Hex,
   verifyPassword,
 } from '../../lib/crypto';
+import { deleteUploadedImage, storeUploadedImage } from '../../lib/image-upload';
 import { sendOrganizationInvitationEmail } from '../../lib/mailer';
 import { createNotification } from '../notifications/notification.service';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ORGANIZATION_LOGO_DIRECTORY = 'organization-logos';
 
 type OrganizationRow = typeof organizations.$inferSelect;
 type MemberRow = typeof organizationMembers.$inferSelect;
@@ -100,6 +102,21 @@ interface SummaryMembership {
   permissions: readonly PermissionKey[] | PermissionKey[];
   status: MemberRow['status'];
   joinedAt: Date;
+}
+
+function summaryWithAccess(
+  organization: OrganizationRow,
+  access: OrganizationAccess,
+): OrganizationSummary {
+  return toOrganizationSummary(organization, {
+    id: access.membership.id,
+    roleKey: access.membership.roleKey,
+    roleName: access.membership.roleName,
+    roleScope: access.membership.roleScope,
+    permissions: access.membership.permissions,
+    status: access.membership.status,
+    joinedAt: access.membership.joinedAt,
+  });
 }
 
 function toOrganizationSummary(
@@ -712,15 +729,133 @@ export async function updateOrganization(
     return organization;
   });
 
-  return toOrganizationSummary(updated, {
-    id: access.membership.id,
-    roleKey: access.membership.roleKey,
-    roleName: access.membership.roleName,
-    roleScope: access.membership.roleScope,
-    permissions: access.membership.permissions,
-    status: access.membership.status,
-    joinedAt: access.membership.joinedAt,
+  if (input.logoUrl !== undefined && current.logoUrl !== input.logoUrl) {
+    await deleteUploadedImage(current.logoUrl, ORGANIZATION_LOGO_DIRECTORY);
+  }
+
+  return summaryWithAccess(updated, access);
+}
+
+export async function uploadOrganizationLogo(
+  actor: AuthUser,
+  access: OrganizationAccess,
+  file: Express.Multer.File,
+  request?: Request,
+): Promise<OrganizationSummary> {
+  ensureOrganizationActive(access.organization.status);
+
+  const currentRows = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.id, access.organization.id))
+    .limit(1);
+  const current = currentRows[0];
+
+  if (!current) {
+    throw new NotFoundError('Organisasi tidak ditemukan.');
+  }
+
+  const logoUrl = await storeUploadedImage({
+    directory: ORGANIZATION_LOGO_DIRECTORY,
+    filenamePrefix: current.id,
+    file,
+    invalidTypeMessage: 'Logo harus berupa gambar PNG, JPG, atau WebP yang valid.',
   });
+
+  let updated: OrganizationRow;
+
+  try {
+    updated = await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(organizations)
+        .set({ logoUrl, updatedAt: new Date() })
+        .where(eq(organizations.id, current.id))
+        .returning();
+      const organization = rows[0];
+
+      if (!organization) {
+        throw new NotFoundError('Organisasi tidak ditemukan.');
+      }
+
+      await tx.insert(auditLogs).values(
+        auditEntry({
+          actorId: actor.id,
+          organizationId: organization.id,
+          entityType: 'organization',
+          entityId: organization.id,
+          action: 'organization.logo.upload',
+          beforeData: { logoUrl: current.logoUrl },
+          afterData: { logoUrl: organization.logoUrl },
+          request,
+        }),
+      );
+
+      return organization;
+    });
+  } catch (error) {
+    await deleteUploadedImage(logoUrl, ORGANIZATION_LOGO_DIRECTORY);
+    throw error;
+  }
+
+  if (current.logoUrl && current.logoUrl !== logoUrl) {
+    await deleteUploadedImage(current.logoUrl, ORGANIZATION_LOGO_DIRECTORY);
+  }
+
+  return summaryWithAccess(updated, access);
+}
+
+export async function deleteOrganizationLogo(
+  actor: AuthUser,
+  access: OrganizationAccess,
+  request?: Request,
+): Promise<OrganizationSummary> {
+  ensureOrganizationActive(access.organization.status);
+
+  const currentRows = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.id, access.organization.id))
+    .limit(1);
+  const current = currentRows[0];
+
+  if (!current) {
+    throw new NotFoundError('Organisasi tidak ditemukan.');
+  }
+
+  if (!current.logoUrl) {
+    return summaryWithAccess(current, access);
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(organizations)
+      .set({ logoUrl: null, updatedAt: new Date() })
+      .where(eq(organizations.id, current.id))
+      .returning();
+    const organization = rows[0];
+
+    if (!organization) {
+      throw new NotFoundError('Organisasi tidak ditemukan.');
+    }
+
+    await tx.insert(auditLogs).values(
+      auditEntry({
+        actorId: actor.id,
+        organizationId: organization.id,
+        entityType: 'organization',
+        entityId: organization.id,
+        action: 'organization.logo.delete',
+        beforeData: { logoUrl: current.logoUrl },
+        afterData: { logoUrl: null },
+        request,
+      }),
+    );
+
+    return organization;
+  });
+
+  await deleteUploadedImage(current.logoUrl, ORGANIZATION_LOGO_DIRECTORY);
+  return summaryWithAccess(updated, access);
 }
 
 export async function listOrganizationMembers(

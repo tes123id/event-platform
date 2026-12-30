@@ -24,14 +24,15 @@ Sidebar berubah mengikuti konteks:
 1. Daftar akun penyelenggara.
 2. Tunggu persetujuan Super Admin.
 3. Minta Super Admin memberikan izin platform **Buat organisasi** jika belum aktif.
-4. Buat organisasi.
+4. Buat organisasi, lalu unggah logo organisasi (opsional) di tab **Profil**.
 5. Buat event dan sesi.
-6. Atur registrasi: open/closed, auto-confirm/manual approval, kuota, visibilitas.
-7. Tambah peserta manual, import CSV/XLSX, atau bagikan halaman registrasi publik.
-8. Publish event.
-9. Bagikan tiket QR kepada peserta.
-10. Lakukan check-in melalui aplikasi Flutter atau verifikasi manual di web.
-11. Pantau dashboard dan unduh laporan.
+6. Unggah poster event (opsional) melalui menu **Atur Event** → tab **Informasi**.
+7. Atur registrasi: open/closed, auto-confirm/manual approval, kuota, visibilitas.
+8. Tambah peserta manual, import CSV/XLSX, atau bagikan halaman registrasi publik.
+9. Publish event.
+10. Bagikan tiket QR kepada peserta.
+11. Lakukan check-in melalui aplikasi Flutter atau verifikasi manual di web.
+12. Pantau dashboard dan unduh laporan.
 
 - Gunakan checkbox pada daftar peserta untuk approve/reject beberapa registrasi pending sekaligus.
 - **Approve terpilih** menerbitkan tiket dan mengirim email; **Reject terpilih** meminta satu alasan untuk semua registrasi yang dipilih.
@@ -43,6 +44,20 @@ Sidebar berubah mengikuti konteks:
 - Event yang diarsipkan dapat dipulihkan melalui **Pengaturan → Edit event**; event akan kembali berstatus draft.
 - Sesi aktif dan sesi diarsipkan dipisahkan. Bagian **Sesi diarsipkan** berada di bawah daftar sesi aktif, default tertutup, dan dapat dibuka untuk melihat sesi lama.
 - Sesi yang sudah diarsipkan tidak dapat diedit dan tidak menampilkan tombol arsip; gunakan tombol **Keluarkan dari arsip** untuk mengaktifkannya kembali.
+
+### Profil organisasi dan logo
+
+- Buka **Organisasi**, pilih organisasi, lalu buka tab **Profil**.
+- Owner dapat mengunggah logo organisasi (opsional) dengan format PNG, JPG, atau WebP maksimal 5 MB. Sesuaikan posisi dan zoom logo; hasil akhir selalu berasio 1:1.
+- Logo yang diunggah tampil pada kartu daftar **Organisasi** dan halaman publik event. Logo dapat diganti atau dihapus kapan saja.
+- Nama, email kontak, dan deskripsi organisasi disimpan dengan tombol **Simpan Perubahan**.
+
+### Poster event
+
+- Buka menu **Atur Event** (Edit event) → tab **Informasi**, lalu klik **Unggah poster** pada bagian **Poster event**.
+- Sebelum disimpan, dialog pratinjau menampilkan poster. Pilih rasio yang diinginkan (3:4, 4:5, 1:1, 16:9, atau 9:16), seret gambar untuk mengatur posisi, dan gunakan zoom bila perlu, lalu klik **Simpan poster**.
+- Format PNG, JPG, atau WebP maksimal 5 MB. Poster bersifat opsional dan dapat diganti atau dihapus kapan saja.
+- Poster yang diunggah tampil di halaman publik event dan katalog event publik.
 
 ### Role kustom
 

@@ -10,11 +10,14 @@ import {
   Check,
   ChevronRight,
   ClipboardList,
+  ImagePlus,
   Info,
   LoaderCircle,
   Save,
+  Trash2,
+  Upload,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, buttonClasses } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
@@ -24,9 +27,10 @@ import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { StickyFormActions } from '../../../components/ui/StickyFormActions';
 import { useToast } from '../../../components/ui/ToastProvider';
 import { Textarea } from '../../../components/ui/Textarea';
-import { apiFetch, ApiError } from '../../../lib/api';
+import { apiFetch, apiUpload, ApiError } from '../../../lib/api';
 import { cn } from '../../../lib/cn';
 import { defaultDateTimeLocal, fromDateTimeLocal, toDateTimeLocal } from '../event-utils';
+import { ImageCropDialog, type ImageCropRatioOption, type ImageCropSpec } from './ImageCropDialog';
 
 interface EventFormProps {
   mode: 'create' | 'edit';
@@ -37,6 +41,22 @@ interface EventFormProps {
 }
 
 type EventFormTab = 'informasi' | 'jadwal' | 'registrasi';
+
+const MAX_POSTER_SIZE = 5 * 1024 * 1024;
+const POSTER_RATIO_OPTIONS: ImageCropRatioOption[] = [
+  { id: '3:4', label: 'Potret', width: 1200, height: 1600 },
+  { id: '4:5', label: 'Feed', width: 1200, height: 1500 },
+  { id: '1:1', label: 'Persegi', width: 1200, height: 1200 },
+  { id: '16:9', label: 'Lanskap', width: 1600, height: 900 },
+  { id: '9:16', label: 'Story', width: 900, height: 1600 },
+];
+const POSTER_CROP_SPEC: ImageCropSpec = {
+  width: 1200,
+  height: 1600,
+  title: 'Sesuaikan poster event',
+  maxPreviewWidth: '16rem',
+  filePrefix: 'poster-event',
+};
 
 const formTabs: Array<{
   id: EventFormTab;
@@ -71,7 +91,6 @@ interface EventFormValues {
   name: string;
   categoryId: string;
   description: string;
-  posterUrl: string;
   locationType: 'physical' | 'online' | 'hybrid';
   locationName: string;
   address: string;
@@ -89,7 +108,7 @@ interface EventFormValues {
 }
 
 const tabFieldKeys: Record<EventFormTab, Array<keyof EventFormValues>> = {
-  informasi: ['name', 'categoryId', 'posterUrl', 'description'],
+  informasi: ['name', 'categoryId', 'description'],
   jadwal: [
     'locationType',
     'locationName',
@@ -123,7 +142,6 @@ function buildInitialValues(
     name: initialEvent?.name ?? '',
     categoryId: initialEvent?.categoryId ?? '',
     description: initialEvent?.description ?? '',
-    posterUrl: initialEvent?.posterUrl ?? '',
     locationType: initialEvent?.locationType ?? 'physical',
     locationName: initialEvent?.locationName ?? '',
     address: initialEvent?.address ?? '',
@@ -159,12 +177,13 @@ export function EventForm({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const posterInputRef = useRef<HTMLInputElement>(null);
   const initialValues = buildInitialValues(initialEvent, initialOrganizationId, organizations);
   const [organizationId, setOrganizationId] = useState(initialValues.organizationId);
   const [name, setName] = useState(initialValues.name);
   const [categoryId, setCategoryId] = useState(initialValues.categoryId);
   const [description, setDescription] = useState(initialValues.description);
-  const [posterUrl, setPosterUrl] = useState(initialValues.posterUrl);
+  const [posterUrl, setPosterUrl] = useState(initialEvent?.posterUrl ?? '');
   const [locationType, setLocationType] = useState<'physical' | 'online' | 'hybrid'>(
     initialValues.locationType,
   );
@@ -191,6 +210,8 @@ export function EventForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [deletePosterOpen, setDeletePosterOpen] = useState(false);
+  const [pendingPosterFile, setPendingPosterFile] = useState<File | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [wizardStep, setWizardStep] = useState(1);
   const tabParam = searchParams.get('tab');
@@ -202,7 +223,6 @@ export function EventForm({
     name,
     categoryId,
     description,
-    posterUrl,
     locationType,
     locationName,
     address,
@@ -228,7 +248,6 @@ export function EventForm({
       case 'informasi':
         setName(initialValues.name);
         setCategoryId(initialValues.categoryId);
-        setPosterUrl(initialValues.posterUrl);
         setDescription(initialValues.description);
         break;
       case 'jadwal':
@@ -389,7 +408,6 @@ export function EventForm({
               name: name.trim(),
               categoryId: categoryId || null,
               description: description.trim() || null,
-              posterUrl: posterUrl.trim() || null,
               locationType,
               locationName: locationName.trim() || null,
               address: address.trim() || null,
@@ -419,7 +437,6 @@ export function EventForm({
           name: name.trim(),
           categoryId: categoryId || null,
           description: description.trim() || null,
-          posterUrl: posterUrl.trim() || null,
         };
       } else if (activeTab === 'jadwal') {
         payload = {
@@ -474,6 +491,109 @@ export function EventForm({
       toast.error(message, mode === 'create' ? 'Gagal membuat event' : 'Gagal menyimpan event');
     },
   });
+
+  function invalidateEventQueries(event: EventDetail) {
+    void queryClient.invalidateQueries({ queryKey: ['event', event.id] });
+    void queryClient.invalidateQueries({ queryKey: ['events'] });
+    void queryClient.invalidateQueries({ queryKey: ['public-events'] });
+    void queryClient.invalidateQueries({ queryKey: ['public-event', event.slug] });
+  }
+
+  const posterUploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      if (!initialEvent) {
+        throw new Error('Simpan event terlebih dahulu sebelum mengunggah poster.');
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await apiUpload<{ event: EventDetail }>(
+        `/events/${initialEvent.id}/poster`,
+        formData,
+      );
+      return response.data.event;
+    },
+    onSuccess: (event) => {
+      setPendingPosterFile(null);
+      setPosterUrl(event.posterUrl ?? '');
+      setError(null);
+      toast.success('Poster event berhasil diunggah.');
+      invalidateEventQueries(event);
+    },
+    onError: (mutationError) => {
+      const message =
+        mutationError instanceof ApiError
+          ? mutationError.message
+          : mutationError instanceof Error
+            ? mutationError.message
+            : 'Gagal mengunggah poster event.';
+      setError(message);
+      toast.error(message, 'Gagal mengunggah poster');
+    },
+  });
+
+  const posterDeleteMutation = useMutation({
+    mutationFn: async () => {
+      if (!initialEvent) {
+        throw new Error('Event belum tersedia.');
+      }
+
+      const response = await apiFetch<{ event: EventDetail }>(`/events/${initialEvent.id}/poster`, {
+        method: 'DELETE',
+      });
+      return response.data.event;
+    },
+    onSuccess: (event) => {
+      setPosterUrl(event.posterUrl ?? '');
+      setDeletePosterOpen(false);
+      setError(null);
+      toast.success('Poster event dihapus.');
+      invalidateEventQueries(event);
+    },
+    onError: (mutationError) => {
+      const message =
+        mutationError instanceof ApiError
+          ? mutationError.message
+          : mutationError instanceof Error
+            ? mutationError.message
+            : 'Gagal menghapus poster event.';
+      setError(message);
+      toast.error(message, 'Gagal menghapus poster');
+    },
+  });
+
+  const posterBusy = posterUploadMutation.isPending || posterDeleteMutation.isPending;
+
+  function handlePosterFileChange(input: ChangeEvent<HTMLInputElement>) {
+    const file = input.target.files?.[0];
+    input.target.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setError('Poster harus berupa gambar PNG, JPG, atau WebP.');
+      return;
+    }
+
+    if (file.size > MAX_POSTER_SIZE) {
+      setError('Ukuran poster maksimal 5 MB.');
+      return;
+    }
+
+    setError(null);
+    setPendingPosterFile(file);
+  }
+
+  function closePosterDialog() {
+    if (posterUploadMutation.isPending) {
+      return;
+    }
+
+    setPendingPosterFile(null);
+    setError(null);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -549,13 +669,81 @@ export function EventForm({
         />
       </div>
 
-      <Input
-        label="Poster URL"
-        value={posterUrl}
-        onChange={(event) => setPosterUrl(event.target.value)}
-        placeholder="https://..."
-        hint="Opsional"
-      />
+      <div className="sm:col-span-2">
+        <p className="text-sm font-medium text-slate-700">Poster event</p>
+        {mode === 'edit' ? (
+          <div className="mt-1.5 flex flex-col gap-4 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-start">
+            <div className="flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:w-64">
+              {posterUrl ? (
+                <img
+                  src={posterUrl}
+                  alt="Pratinjau poster event"
+                  className="size-full object-contain"
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-1.5 text-slate-400">
+                  <ImagePlus className="size-7" aria-hidden="true" />
+                  <span className="text-xs">Belum ada poster</span>
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs leading-5 text-slate-500">
+                Opsional. Poster tampil di halaman publik event dan katalog event. Pilih file untuk
+                melihat pratinjau, menentukan rasio, dan menyesuaikan posisi sebelum disimpan.
+                Format PNG, JPG, atau WebP, maksimal 5 MB.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <input
+                  ref={posterInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  aria-label="Pilih file poster event"
+                  onChange={handlePosterFileChange}
+                  disabled={posterBusy}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => posterInputRef.current?.click()}
+                  disabled={posterBusy}
+                >
+                  {posterUploadMutation.isPending ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Upload className="size-4" aria-hidden="true" />
+                  )}
+                  {posterUrl ? 'Ganti poster' : 'Unggah poster'}
+                </Button>
+                {posterUrl ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                    onClick={() => {
+                      posterDeleteMutation.reset();
+                      setDeletePosterOpen(true);
+                    }}
+                    disabled={posterBusy}
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                    Hapus
+                  </Button>
+                ) : null}
+              </div>
+              <p className="mt-2 text-xs text-slate-400">
+                Rasio yang tersedia: 3:4, 4:5, 1:1, 16:9, atau 9:16. Rasio dipilih sebelum poster
+                disimpan.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-500">
+            Poster dapat diunggah setelah event dibuat melalui menu <strong>Atur Event</strong>.
+          </p>
+        )}
+      </div>
 
       <div className="sm:col-span-2">
         <Textarea
@@ -903,7 +1091,7 @@ export function EventForm({
           Batal
         </Button>
       ) : null}
-      <Button key="submit" type="submit" disabled={mutation.isPending}>
+      <Button key="submit" type="submit" disabled={mutation.isPending || posterBusy}>
         {mutation.isPending ? (
           <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
         ) : (
@@ -987,6 +1175,45 @@ export function EventForm({
         onClose={() => setResetDialogOpen(false)}
         onConfirm={confirmReset}
       />
+
+      <ConfirmDialog
+        open={deletePosterOpen}
+        title="Hapus poster event?"
+        description="Poster akan dihapus dari halaman publik event dan katalog event. Anda dapat mengunggah poster baru kapan saja."
+        confirmLabel="Hapus poster"
+        variant="danger"
+        busy={posterDeleteMutation.isPending}
+        error={
+          posterDeleteMutation.error instanceof ApiError
+            ? posterDeleteMutation.error.message
+            : posterDeleteMutation.error instanceof Error
+              ? posterDeleteMutation.error.message
+              : null
+        }
+        onClose={() => {
+          if (!posterDeleteMutation.isPending) {
+            setDeletePosterOpen(false);
+          }
+        }}
+        onConfirm={() => posterDeleteMutation.mutate()}
+      />
+
+      {pendingPosterFile ? (
+        <ImageCropDialog
+          key={`${pendingPosterFile.name}-${pendingPosterFile.size}-${pendingPosterFile.lastModified}`}
+          spec={POSTER_CROP_SPEC}
+          ratioOptions={POSTER_RATIO_OPTIONS}
+          confirmLabel="Simpan poster"
+          file={pendingPosterFile}
+          busy={posterUploadMutation.isPending}
+          error={error}
+          onCancel={closePosterDialog}
+          onConfirm={(croppedFile) => {
+            setError(null);
+            posterUploadMutation.mutate(croppedFile);
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -34,6 +34,7 @@ import {
   type OrganizationAccess,
 } from '../organizations/organization.service';
 import { toEventSession, toEventSummary } from './event.mappers';
+import { cleanupUnusedEventPoster } from './event-poster-storage';
 
 type EventRow = typeof events.$inferSelect;
 type OrganizationRow = typeof organizations.$inferSelect;
@@ -638,6 +639,10 @@ export async function updateEvent(
     return event;
   });
 
+  if (input.posterUrl !== undefined && access.event.posterUrl !== updated.posterUrl) {
+    await cleanupUnusedEventPoster(access.event.posterUrl);
+  }
+
   return getEventDetailForUser(actor.id, updated.id);
 }
 
@@ -969,6 +974,8 @@ export async function deleteEvent(
       }),
     );
   });
+
+  await cleanupUnusedEventPoster(access.event.posterUrl);
 }
 
 export async function listPublicCategories(): Promise<EventCategory[]> {

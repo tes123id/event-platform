@@ -82,9 +82,10 @@ export function PublicEventDetailPage() {
             <img
               src={event.posterUrl}
               alt=""
-              className="absolute inset-0 h-full w-full object-cover opacity-30"
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover opacity-25"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-slate-950/40" />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/85 to-slate-950/50" />
           </>
         ) : (
           <div
@@ -102,45 +103,66 @@ export function PublicEventDetailPage() {
             Katalog event
           </Link>
 
-          <div className="mt-8 flex flex-wrap items-center gap-2">
-            {event.categoryName ? (
-              <Badge className="border-0 bg-white/10 text-brand-200 ring-white/15">
-                {event.categoryName}
-              </Badge>
-            ) : null}
-            {isCancelled ? <Badge variant="danger">Cancelled</Badge> : null}
-            {isCompleted ? <Badge variant="info">Completed</Badge> : null}
-            {!isCancelled && !isCompleted ? (
-              <Badge
-                className="border-0 bg-emerald-400/15 text-emerald-300 ring-emerald-400/20"
-                dot
-              >
-                {event.status === 'ongoing' ? 'Sedang berlangsung' : 'Akan datang'}
-              </Badge>
-            ) : null}
-          </div>
+          <div
+            className={
+              event.posterUrl
+                ? 'mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start'
+                : 'mt-8'
+            }
+          >
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                {event.categoryName ? (
+                  <Badge className="border-0 bg-white/10 text-brand-200 ring-white/15">
+                    {event.categoryName}
+                  </Badge>
+                ) : null}
+                {isCancelled ? <Badge variant="danger">Cancelled</Badge> : null}
+                {isCompleted ? <Badge variant="info">Completed</Badge> : null}
+                {!isCancelled && !isCompleted ? (
+                  <Badge
+                    className="border-0 bg-emerald-400/15 text-emerald-300 ring-emerald-400/20"
+                    dot
+                  >
+                    {event.status === 'ongoing' ? 'Sedang berlangsung' : 'Akan datang'}
+                  </Badge>
+                ) : null}
+              </div>
 
-          <h1 className="mt-4 max-w-4xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
-            {event.name}
-          </h1>
-          <p className="mt-3 text-sm text-slate-300">
-            Diselenggarakan oleh <strong className="text-white">{event.organization.name}</strong>
-          </p>
+              <h1 className="mt-4 max-w-4xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
+                {event.name}
+              </h1>
+              <p className="mt-3 text-sm text-slate-300">
+                Diselenggarakan oleh{' '}
+                <strong className="text-white">{event.organization.name}</strong>
+              </p>
 
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-300">
-            <span className="inline-flex items-center gap-2">
-              <CalendarDays className="size-4 text-brand-300" aria-hidden="true" />
-              {formatEventDate(event.startsAt, event.timezone)}
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <Clock3 className="size-4 text-brand-300" aria-hidden="true" />
-              {formatEventTime(event.startsAt, event.timezone)} –{' '}
-              {formatEventTime(event.endsAt, event.timezone)}
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <MapPin className="size-4 text-brand-300" aria-hidden="true" />
-              {eventLocationText(event)}
-            </span>
+              <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-300">
+                <span className="inline-flex items-center gap-2">
+                  <CalendarDays className="size-4 text-brand-300" aria-hidden="true" />
+                  {formatEventDate(event.startsAt, event.timezone)}
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Clock3 className="size-4 text-brand-300" aria-hidden="true" />
+                  {formatEventTime(event.startsAt, event.timezone)} –{' '}
+                  {formatEventTime(event.endsAt, event.timezone)}
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <MapPin className="size-4 text-brand-300" aria-hidden="true" />
+                  {eventLocationText(event)}
+                </span>
+              </div>
+            </div>
+
+            {event.posterUrl ? (
+              <figure className="overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-2 shadow-2xl">
+                <img
+                  src={event.posterUrl}
+                  alt={`Poster ${event.name}`}
+                  className="max-h-[26rem] w-full rounded-xl object-contain"
+                />
+              </figure>
+            ) : null}
           </div>
         </div>
       </div>
@@ -288,7 +310,19 @@ export function PublicEventDetailPage() {
 
           <Card className="p-6">
             <div className="flex items-center gap-2">
-              <Building2 className="size-4 text-brand-600" aria-hidden="true" />
+              {event.organization.logoUrl ? (
+                <span className="block size-8 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                  <img
+                    src={event.organization.logoUrl}
+                    alt={`Logo ${event.organization.name}`}
+                    className="aspect-square size-full object-contain"
+                  />
+                </span>
+              ) : (
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                  <Building2 className="size-4" aria-hidden="true" />
+                </span>
+              )}
               <h2 className="text-sm font-semibold text-slate-900">Penyelenggara</h2>
             </div>
             <p className="mt-3 text-sm font-medium text-slate-900">{event.organization.name}</p>
