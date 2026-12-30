@@ -83,13 +83,35 @@ export const mobileAppUpdateConfigSchema = z.object({
   latestVersion: z.string(),
   latestBuildNumber: z.number().int().min(1).nullable(),
   downloadUrl: z.string(),
+  downloadPageUrl: z.string(),
   required: z.boolean(),
   releaseNotes: z.string(),
 });
 
 export type MobileAppUpdateConfig = z.infer<typeof mobileAppUpdateConfigSchema>;
 
+export const publicMobileAppUpdateConfigSchema = z.object({
+  enabled: z.boolean(),
+  latestVersion: z.string(),
+  latestBuildNumber: z.number().int().min(1).nullable(),
+  downloadUrl: z.string(),
+  required: z.boolean(),
+  releaseNotes: z.string(),
+});
+
+export type PublicMobileAppUpdateConfig = z.infer<typeof publicMobileAppUpdateConfigSchema>;
+
 export const DEFAULT_MOBILE_APP_UPDATE: MobileAppUpdateConfig = {
+  enabled: false,
+  latestVersion: '',
+  latestBuildNumber: null,
+  downloadUrl: '',
+  downloadPageUrl: '',
+  required: false,
+  releaseNotes: '',
+};
+
+export const DEFAULT_PUBLIC_MOBILE_APP_UPDATE: PublicMobileAppUpdateConfig = {
   enabled: false,
   latestVersion: '',
   latestBuildNumber: null,

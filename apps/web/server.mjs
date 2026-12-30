@@ -316,6 +316,10 @@ async function proxyRequest(req, res) {
     if (contentDisposition) {
       responseHeaders['Content-Disposition'] = contentDisposition;
     }
+    const location = response.headers.get('location');
+    if (location) {
+      responseHeaders.Location = location;
+    }
     const setCookies = response.headers.getSetCookie?.() ?? [];
     if (setCookies.length > 0) {
       responseHeaders['Set-Cookie'] = setCookies;
@@ -381,6 +385,8 @@ const server = createServer(async (req, res) => {
   if (
     pathname.startsWith('/api/') ||
     pathname.startsWith('/uploads/') ||
+    pathname === '/get-app' ||
+    pathname === '/get-app/' ||
     pathname === '/health' ||
     pathname.startsWith('/health/')
   ) {

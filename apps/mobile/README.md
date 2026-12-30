@@ -52,13 +52,15 @@ Versi dan URL update diatur Super Admin dari **Admin → Update Mobile**:
 
 - Versi terbaru format `x.y.z` (wajib diisi dan ditampilkan di dialog).
 - Build number terbaru ( bilangan bulat) — pengecekan update memakai build number: update tersedia jika build server lebih besar dari build terpasang (`PackageInfo.buildNumber`).
-- URL upload/unduhan APK yang akan dibuka lewat tombol **Update Sekarang**.
+- URL file APK / toko aplikasi. Tombol **Update Sekarang** membuka link download umum `/get-app` yang mengarah ke URL tersebut.
 - Opsi **Update wajib**: dialog tidak dapat ditutup dengan tombol **Nanti**/back sampai aplikasi diperbarui.
 - Catatan rilis opsional ditampilkan di dialog update.
 
 Aplikasi memeriksa endpoint publik `GET /api/v1/public/mobile-app/version` saat startup dan saat menu
 titik tiga → **Cek Update** dipilih. Jika versi server lebih baru dari versi terpasang, dialog update
-ditampilkan (opsional atau wajib sesuai pengaturan admin).
+ditampilkan (opsional atau wajib sesuai pengaturan admin). Link download yang diterima aplikasi
+berupa `/get-app` (mis. `https://event.tes123.id/get-app`) yang akan redirect ke URL file APK /
+toko aplikasi.
 
 ## PassKey (biometric lokal)
 

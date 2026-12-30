@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { asyncHandler } from '../../middlewares/async-handler';
-import { getMobileAppUpdateConfig } from './mobile-app.service';
+import { getPublicMobileAppUpdateConfig } from './mobile-app.service';
 
 export const publicMobileAppRouter = Router();
 
@@ -9,7 +9,7 @@ publicMobileAppRouter.get(
   asyncHandler(async (_req, res) => {
     res.json({
       success: true,
-      data: await getMobileAppUpdateConfig(),
+      data: await getPublicMobileAppUpdateConfig(),
     });
   }),
 );

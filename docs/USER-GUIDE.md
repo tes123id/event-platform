@@ -218,13 +218,14 @@ Sidebar berubah mengikuti konteks:
 ## 8. Update aplikasi mobile
 
 - Super Admin membuka **Admin → Update Mobile**.
-- Isi **Versi terbaru aplikasi** (format `x.y.z`, mis. `1.0.3`), **Build number terbaru** (mis. `4`), dan **URL upload / unduhan APK**. Ketiganya harus diisi bersamaan; kosongkan semuanya untuk menonaktifkan pengecekan update.
+- Isi **Versi terbaru aplikasi** (format `x.y.z`, mis. `1.0.3`), **Build number terbaru** (mis. `4`), dan **URL file APK / toko aplikasi**. Ketiganya harus diisi bersamaan; kosongkan semuanya untuk menonaktifkan pengecekan update.
+- Link download publik yang dibagikan ke pengguna adalah `/get-app` (mis. `https://event.tes123.id/get-app`). Link tersebut mengarahkan (redirect) ke URL file APK / toko aplikasi yang diatur Super Admin.
 - Pengecekan update memakai **build number** (aplikasi update jika build server lebih besar dari build terpasang). Versi tetap diperlukan dan ditampilkan di dialog/summary.
 - Aktifkan **Update wajib** bila pengguna tidak boleh menunda update. Jika nonaktif, pengguna dapat memilih **Nanti**.
 - **Catatan rilis** opsional, akan tampil di dialog update aplikasi.
 - Pengguna dapat membuka menu **Download App** di dashboard workspace untuk melihat versi terbaru dan mengunduh aplikasi lewat tombol **Download Aplikasi**.
 - Aplikasi mobile memeriksa update otomatis saat dijalankan dan menyediakan menu titik tiga → **Cek Update**.
-- Jika versi server lebih baru, aplikasi menampilkan dialog update. Pada update wajib, tombol **Nanti** tidak ada dan tombol back tidak menutup dialog; pengguna harus menekan **Update Sekarang** untuk membuka URL unduhan.
+- Jika versi server lebih baru, aplikasi menampilkan dialog update. Pada update wajib, tombol **Nanti** tidak ada dan tombol back tidak menutup dialog; pengguna harus menekan **Update Sekarang** untuk membuka link download umum `/get-app`.
 
 ## 9. Troubleshooting
 

@@ -1,6 +1,11 @@
-import type { MobileAppUpdateConfig, MobileAppUpdateInput } from '@event-platform/shared';
+import type {
+  MobileAppUpdateConfig,
+  MobileAppUpdateInput,
+  PublicMobileAppUpdateConfig,
+} from '@event-platform/shared';
 import { inArray } from 'drizzle-orm';
 import type { Request } from 'express';
+import { env } from '../../config/env';
 import { db } from '../../db/client';
 import { auditLogs, platformSettings } from '../../db/schema';
 
@@ -11,6 +16,10 @@ const settingKeys = {
   required: 'mobile_app_update_required',
   releaseNotes: 'mobile_app_release_notes',
 } as const;
+
+export function getMobileAppDownloadPageUrl(): string {
+  return `${env.APP_URL.replace(/\/+$/, '')}/get-app`;
+}
 
 export async function getMobileAppUpdateConfig(): Promise<MobileAppUpdateConfig> {
   const rows = await db
@@ -49,11 +58,25 @@ export async function getMobileAppUpdateConfig(): Promise<MobileAppUpdateConfig>
     latestVersion,
     latestBuildNumber: enabled ? latestBuildNumber : null,
     downloadUrl,
+    downloadPageUrl: getMobileAppDownloadPageUrl(),
     required: enabled && byKey.get(settingKeys.required) === true,
     releaseNotes:
       typeof byKey.get(settingKeys.releaseNotes) === 'string'
         ? (byKey.get(settingKeys.releaseNotes) as string)
         : '',
+  };
+}
+
+export async function getPublicMobileAppUpdateConfig(): Promise<PublicMobileAppUpdateConfig> {
+  const config = await getMobileAppUpdateConfig();
+
+  return {
+    enabled: config.enabled,
+    latestVersion: config.latestVersion,
+    latestBuildNumber: config.latestBuildNumber,
+    downloadUrl: config.enabled ? config.downloadPageUrl : '',
+    required: config.required,
+    releaseNotes: config.releaseNotes,
   };
 }
 
@@ -72,6 +95,7 @@ export async function updateMobileAppUpdateConfig(
     latestVersion: input.latestVersion,
     latestBuildNumber: enabled ? input.latestBuildNumber : null,
     downloadUrl: input.downloadUrl,
+    downloadPageUrl: getMobileAppDownloadPageUrl(),
     required: enabled && input.required,
     releaseNotes: input.releaseNotes,
   };

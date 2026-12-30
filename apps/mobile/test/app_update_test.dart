@@ -113,7 +113,7 @@ void main() {
         enabled: true,
         latestVersion: '1.0.3',
         latestBuildNumber: 4,
-        downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.3.apk',
+        downloadUrl: 'https://event.tes123.id/get-app',
         required: false,
         releaseNotes: 'Perbaikan bug.',
       ),
@@ -154,7 +154,7 @@ void main() {
         enabled: true,
         latestVersion: '1.0.4',
         latestBuildNumber: 5,
-        downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.4.apk',
+        downloadUrl: 'https://event.tes123.id/get-app',
         required: true,
       ),
     );

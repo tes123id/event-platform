@@ -1,4 +1,4 @@
-import type { MobileAppUpdateConfig } from '@event-platform/shared';
+import type { PublicMobileAppUpdateConfig } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2,
@@ -38,8 +38,8 @@ const features = [
 export function DownloadAppPage() {
   const updateQuery = useQuery({
     queryKey: ['public', 'mobile-app-version'],
-    queryFn: async (): Promise<MobileAppUpdateConfig> => {
-      const response = await apiFetch<MobileAppUpdateConfig>('/public/mobile-app/version');
+    queryFn: async (): Promise<PublicMobileAppUpdateConfig> => {
+      const response = await apiFetch<PublicMobileAppUpdateConfig>('/public/mobile-app/version');
       return response.data;
     },
   });

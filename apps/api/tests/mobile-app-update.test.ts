@@ -3,6 +3,7 @@ import { eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
+import { env } from '../src/config/env';
 import { db, pool } from '../src/db/client';
 import { auditLogs, platformSettings, users } from '../src/db/schema';
 import { hashPassword } from '../src/lib/crypto';
@@ -131,10 +132,12 @@ describe('mobile app update settings', () => {
   });
 
   it('updates and exposes optional mobile update config', async () => {
+    const downloadPageUrl = `${env.APP_URL.replace(/\/+$/, '')}/get-app`;
+    const apkUrl = 'https://event.tes123.id/downloads/event-123-1.0.3.apk';
     const update = await adminAgent.patch('/api/v1/admin/mobile-app-update').send({
       latestVersion: '1.0.3',
       latestBuildNumber: 4,
-      downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.3.apk',
+      downloadUrl: apkUrl,
       required: false,
       releaseNotes: 'Perbaikan bug dan fitur baru.',
     });
@@ -143,14 +146,26 @@ describe('mobile app update settings', () => {
       enabled: true,
       latestVersion: '1.0.3',
       latestBuildNumber: 4,
-      downloadUrl: 'https://event.tes123.id/downloads/event-123-1.0.3.apk',
+      downloadUrl: apkUrl,
+      downloadPageUrl,
       required: false,
       releaseNotes: 'Perbaikan bug dan fitur baru.',
     });
 
     const publicResponse = await request(app).get('/api/v1/public/mobile-app/version');
     expect(publicResponse.status).toBe(200);
-    expect(publicResponse.body.data).toEqual(update.body.data.update);
+    expect(publicResponse.body.data).toEqual({
+      enabled: true,
+      latestVersion: '1.0.3',
+      latestBuildNumber: 4,
+      downloadUrl: downloadPageUrl,
+      required: false,
+      releaseNotes: 'Perbaikan bug dan fitur baru.',
+    });
+
+    const redirectResponse = await request(app).get('/get-app').redirects(0);
+    expect(redirectResponse.status).toBe(302);
+    expect(redirectResponse.headers.location).toBe(apkUrl);
   });
 
   it('supports required updates', async () => {
@@ -181,5 +196,12 @@ describe('mobile app update settings', () => {
     expect(update.body.data.update.enabled).toBe(false);
     expect(update.body.data.update.latestBuildNumber).toBeNull();
     expect(update.body.data.update.required).toBe(false);
+
+    const publicResponse = await request(app).get('/api/v1/public/mobile-app/version');
+    expect(publicResponse.body.data.enabled).toBe(false);
+    expect(publicResponse.body.data.downloadUrl).toBe('');
+
+    const redirectResponse = await request(app).get('/get-app').redirects(0);
+    expect(redirectResponse.status).toBe(404);
   });
 });

@@ -40,7 +40,7 @@ export function AdminMobileUpdatePage() {
       <PageHeader
         eyebrow="Admin Platform"
         title="Update Mobile App"
-        description="Atur versi terbaru dan URL unduhan aplikasi mobile Event 123. Perubahan langsung dipakai saat aplikasi memeriksa update."
+        description="Atur versi terbaru dan URL file aplikasi mobile Event 123. Perubahan langsung dipakai saat aplikasi memeriksa update."
         actions={<Badge variant="brand">Admin only</Badge>}
       />
 
@@ -161,7 +161,7 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
           </div>
         </div>
 
-        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+        <dl className="mt-5 grid gap-4 text-sm md:grid-cols-2">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <dt className="text-xs text-slate-500">Versi terbaru</dt>
             <dd className="mt-1 font-semibold text-slate-900">
@@ -174,8 +174,22 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
               {config.latestBuildNumber === null ? 'Belum diatur' : config.latestBuildNumber}
             </dd>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
-            <dt className="text-xs text-slate-500">URL unduhan / upload APK</dt>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 md:col-span-2">
+            <dt className="text-xs text-slate-500">Link download publik</dt>
+            <dd className="mt-1 break-all text-sm font-medium text-slate-900">
+              <a
+                href={config.downloadPageUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-brand-600 hover:text-brand-700"
+              >
+                {config.downloadPageUrl}
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+            </dd>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 md:col-span-2">
+            <dt className="text-xs text-slate-500">URL file APK / toko aplikasi</dt>
             <dd className="mt-1 break-all text-sm font-medium text-slate-900">
               {config.downloadUrl ? (
                 <a
@@ -242,13 +256,13 @@ function UpdateForm({ config }: { config: MobileAppUpdateConfig }) {
           />
           <div className="sm:col-span-2">
             <Input
-              label="URL upload / unduhan APK"
+              label="URL file APK / toko aplikasi"
               name="downloadUrl"
               type="url"
               value={downloadUrl}
               onChange={(event) => setDownloadUrl(event.target.value)}
               placeholder="https://event.tes123.id/downloads/event-123-1.0.3.apk"
-              hint="URL publik file APK (atau link Play Store/App Store). Tombol Update di aplikasi membuka URL ini."
+              hint="URL publik file APK (atau link Play Store/App Store). Link download umum /get-app akan mengarah ke URL ini."
               maxLength={1000}
             />
           </div>
