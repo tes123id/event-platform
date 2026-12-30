@@ -494,12 +494,16 @@ async function processBatchDownloadJob(jobId: string, signal: AbortSignal): Prom
               qrImageDataUrl: '',
               templateUrl: invitationSettings.templateUrl ?? '',
               orientation: invitationSettings.orientation,
+              showText: invitationSettings.showText,
               accentColor: invitationSettings.accentColor,
               panelColor: invitationSettings.panelColor,
               textColor: invitationSettings.textColor,
               heading: invitationSettings.heading,
               panelPosition: invitationSettings.panelPosition,
+              panelCustomY: invitationSettings.panelCustomY,
               qrPosition: invitationSettings.qrPosition,
+              qrVerticalPosition: invitationSettings.qrVerticalPosition,
+              qrCustomY: invitationSettings.qrCustomY,
             };
             fileBuffer = await renderInvitationCardPng(data, invitationTemplate, qrBuffer);
           }

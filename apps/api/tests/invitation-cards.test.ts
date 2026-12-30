@@ -108,12 +108,16 @@ describe('invitation card templates and participant cards', () => {
     expect(response.body.data.settings).toEqual({
       orientation: 'portrait',
       templateUrl: null,
+      showText: true,
       accentColor: '#4f46e5',
       panelColor: '#ffffff',
       textColor: '#0f172a',
       heading: 'KARTU UNDANGAN',
       panelPosition: 'bottom',
+      panelCustomY: 50,
       qrPosition: 'right',
+      qrVerticalPosition: 'center',
+      qrCustomY: 50,
     });
   });
 
@@ -160,23 +164,31 @@ describe('invitation card templates and participant cards', () => {
     const updated = await ownerAgent
       .patch(`/api/v1/events/${eventId}/invitation-cards/settings`)
       .send({
+        showText: false,
         accentColor: '#BE123C',
         panelColor: '#0F172A',
         textColor: '#F8FAFC',
         heading: 'Undangan Spesial',
-        panelPosition: 'top',
+        panelPosition: 'custom',
+        panelCustomY: 35,
         qrPosition: 'left',
+        qrVerticalPosition: 'custom',
+        qrCustomY: 72,
       });
 
     expect(updated.status).toBe(200);
     expect(updated.body.data.settings).toMatchObject({
       orientation: 'landscape',
+      showText: false,
       accentColor: '#be123c',
       panelColor: '#0f172a',
       textColor: '#f8fafc',
       heading: 'Undangan Spesial',
-      panelPosition: 'top',
+      panelPosition: 'custom',
+      panelCustomY: 35,
       qrPosition: 'left',
+      qrVerticalPosition: 'custom',
+      qrCustomY: 72,
     });
 
     const invalid = await ownerAgent
@@ -185,6 +197,13 @@ describe('invitation card templates and participant cards', () => {
 
     expect(invalid.status).toBe(422);
     expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
+
+    const invalidPosition = await ownerAgent
+      .patch(`/api/v1/events/${eventId}/invitation-cards/settings`)
+      .send({ qrCustomY: 120 });
+
+    expect(invalidPosition.status).toBe(422);
+    expect(invalidPosition.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('returns auto-filled card data with participant and QR', async () => {
@@ -199,12 +218,16 @@ describe('invitation card templates and participant cards', () => {
       location: 'Jakarta Convention Center, Jakarta',
       orientation: 'landscape',
       templateUrl: uploadedTemplateUrl,
+      showText: false,
       accentColor: '#be123c',
       panelColor: '#0f172a',
       textColor: '#f8fafc',
       heading: 'Undangan Spesial',
-      panelPosition: 'top',
+      panelPosition: 'custom',
+      panelCustomY: 35,
       qrPosition: 'left',
+      qrVerticalPosition: 'custom',
+      qrCustomY: 72,
     });
     expect(response.body.data.card.eventStartsAt).toBeTruthy();
     expect(response.body.data.card.qrImageDataUrl).toContain('data:image/png;base64,');

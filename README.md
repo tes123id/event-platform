@@ -432,7 +432,7 @@ Sertifikat menyimpan snapshot nama peserta, event, organisasi, dan penanda tanga
 
 Pengumuman dapat dikirim melalui email dan/atau WhatsApp kepada peserta confirmed, pending, atau yang sudah check-in. Maksimal 200 penerima per pengiriman. Channel WhatsApp memerlukan integrasi Notif System yang aktif.
 
-Kartu undangan memakai template gambar portrait/landscape yang diunggah ke `UPLOAD_DIR/invitation-templates`. QR peserta, nama peserta, nama event, tanggal, dan lokasi ditempatkan otomatis, lalu kartu dapat diunduh sebagai PNG.
+Kartu undangan memakai template gambar portrait/landscape yang diunggah ke `UPLOAD_DIR/invitation-templates`. QR peserta, nama peserta, nama event, tanggal, dan lokasi ditempatkan otomatis, dengan opsi menyembunyikan teks panel agar hanya QR Code yang tampil. Posisi panel/QR dapat diatur atas, tengah, bawah, atau custom, lalu kartu dapat diunduh sebagai PNG.
 
 ### Participants, registrations, import, dan QR
 

@@ -30,12 +30,16 @@ const TEMPLATE_MIME_EXTENSIONS: Record<string, string> = {
 export const DEFAULT_INVITATION_CARD_SETTINGS: InvitationCardSettings = {
   orientation: 'portrait',
   templateUrl: null,
+  showText: true,
   accentColor: '#4f46e5',
   panelColor: '#ffffff',
   textColor: '#0f172a',
   heading: 'KARTU UNDANGAN',
   panelPosition: 'bottom',
+  panelCustomY: 50,
   qrPosition: 'right',
+  qrVerticalPosition: 'center',
+  qrCustomY: 50,
 };
 
 function parseHexColor(value: unknown, fallback: string): string {
@@ -66,6 +70,21 @@ type StoredSettings = {
   invitationCard?: Partial<InvitationCardSettings>;
 };
 
+function parseVerticalPosition(
+  value: unknown,
+  fallback: InvitationCardSettings['panelPosition'],
+): InvitationCardSettings['panelPosition'] {
+  return value === 'top' || value === 'center' || value === 'bottom' || value === 'custom'
+    ? value
+    : fallback;
+}
+
+function parseCustomY(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(100, Math.max(0, value))
+    : fallback;
+}
+
 function parseInvitationCardSettings(raw: unknown): InvitationCardSettings {
   const value =
     raw && typeof raw === 'object' ? (raw as Partial<InvitationCardSettings>) : undefined;
@@ -78,6 +97,10 @@ function parseInvitationCardSettings(raw: unknown): InvitationCardSettings {
       typeof value?.templateUrl === 'string' && value.templateUrl.trim().length > 0
         ? value.templateUrl
         : null,
+    showText:
+      typeof value?.showText === 'boolean'
+        ? value.showText
+        : DEFAULT_INVITATION_CARD_SETTINGS.showText,
     accentColor: parseHexColor(value?.accentColor, DEFAULT_INVITATION_CARD_SETTINGS.accentColor),
     panelColor: parseHexColor(value?.panelColor, DEFAULT_INVITATION_CARD_SETTINGS.panelColor),
     textColor: parseHexColor(value?.textColor, DEFAULT_INVITATION_CARD_SETTINGS.textColor),
@@ -85,14 +108,20 @@ function parseInvitationCardSettings(raw: unknown): InvitationCardSettings {
       typeof value?.heading === 'string' && value.heading.trim().length > 0
         ? value.heading.trim().slice(0, 60)
         : DEFAULT_INVITATION_CARD_SETTINGS.heading,
-    panelPosition:
-      value?.panelPosition === 'top' || value?.panelPosition === 'bottom'
-        ? value.panelPosition
-        : DEFAULT_INVITATION_CARD_SETTINGS.panelPosition,
+    panelPosition: parseVerticalPosition(
+      value?.panelPosition,
+      DEFAULT_INVITATION_CARD_SETTINGS.panelPosition,
+    ),
+    panelCustomY: parseCustomY(value?.panelCustomY, DEFAULT_INVITATION_CARD_SETTINGS.panelCustomY),
     qrPosition:
       value?.qrPosition === 'left' || value?.qrPosition === 'right'
         ? value.qrPosition
         : DEFAULT_INVITATION_CARD_SETTINGS.qrPosition,
+    qrVerticalPosition: parseVerticalPosition(
+      value?.qrVerticalPosition,
+      DEFAULT_INVITATION_CARD_SETTINGS.qrVerticalPosition,
+    ),
+    qrCustomY: parseCustomY(value?.qrCustomY, DEFAULT_INVITATION_CARD_SETTINGS.qrCustomY),
   };
 }
 
@@ -170,12 +199,18 @@ export async function updateInvitationCardSettings(
   const next: InvitationCardSettings = {
     ...before,
     ...(input.orientation !== undefined ? { orientation: input.orientation } : {}),
+    ...(input.showText !== undefined ? { showText: input.showText } : {}),
     ...(input.accentColor !== undefined ? { accentColor: input.accentColor } : {}),
     ...(input.panelColor !== undefined ? { panelColor: input.panelColor } : {}),
     ...(input.textColor !== undefined ? { textColor: input.textColor } : {}),
     ...(input.heading !== undefined ? { heading: input.heading } : {}),
     ...(input.panelPosition !== undefined ? { panelPosition: input.panelPosition } : {}),
+    ...(input.panelCustomY !== undefined ? { panelCustomY: input.panelCustomY } : {}),
     ...(input.qrPosition !== undefined ? { qrPosition: input.qrPosition } : {}),
+    ...(input.qrVerticalPosition !== undefined
+      ? { qrVerticalPosition: input.qrVerticalPosition }
+      : {}),
+    ...(input.qrCustomY !== undefined ? { qrCustomY: input.qrCustomY } : {}),
   };
 
   return persistSettings(
@@ -375,11 +410,15 @@ export async function getInvitationCardData(
     qrImageDataUrl: qr.qrImageDataUrl,
     templateUrl: settings.templateUrl,
     orientation: settings.orientation,
+    showText: settings.showText,
     accentColor: settings.accentColor,
     panelColor: settings.panelColor,
     textColor: settings.textColor,
     heading: settings.heading,
     panelPosition: settings.panelPosition,
+    panelCustomY: settings.panelCustomY,
     qrPosition: settings.qrPosition,
+    qrVerticalPosition: settings.qrVerticalPosition,
+    qrCustomY: settings.qrCustomY,
   };
 }

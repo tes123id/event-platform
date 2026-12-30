@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import {
   cardHexColorSchema,
+  invitationCardCustomYPositionSchema,
   invitationCardPanelPositionSchema,
   invitationCardQrPositionSchema,
+  invitationCardQrVerticalPositionSchema,
 } from './card-style';
 
 export const INVITATION_CARD_ORIENTATIONS = ['portrait', 'landscape'] as const;
@@ -21,12 +23,16 @@ export const INVITATION_CARD_TEMPLATE_SIZES: Record<
 export const invitationCardSettingsSchema = z.object({
   orientation: invitationCardOrientationSchema,
   templateUrl: z.string().nullable(),
+  showText: z.boolean(),
   accentColor: cardHexColorSchema,
   panelColor: cardHexColorSchema,
   textColor: cardHexColorSchema,
   heading: z.string(),
   panelPosition: invitationCardPanelPositionSchema,
+  panelCustomY: invitationCardCustomYPositionSchema,
   qrPosition: invitationCardQrPositionSchema,
+  qrVerticalPosition: invitationCardQrVerticalPositionSchema,
+  qrCustomY: invitationCardCustomYPositionSchema,
 });
 
 export type InvitationCardSettings = z.infer<typeof invitationCardSettingsSchema>;
@@ -34,12 +40,16 @@ export type InvitationCardSettings = z.infer<typeof invitationCardSettingsSchema
 export const updateInvitationCardSettingsSchema = z
   .object({
     orientation: invitationCardOrientationSchema.optional(),
+    showText: z.boolean().optional(),
     accentColor: cardHexColorSchema.optional(),
     panelColor: cardHexColorSchema.optional(),
     textColor: cardHexColorSchema.optional(),
     heading: z.string().trim().min(1).max(60).optional(),
     panelPosition: invitationCardPanelPositionSchema.optional(),
+    panelCustomY: invitationCardCustomYPositionSchema.optional(),
     qrPosition: invitationCardQrPositionSchema.optional(),
+    qrVerticalPosition: invitationCardQrVerticalPositionSchema.optional(),
+    qrCustomY: invitationCardCustomYPositionSchema.optional(),
   })
   .refine((value) => Object.values(value).some((entry) => entry !== undefined), {
     message: 'Minimal satu pengaturan kartu harus diisi.',
@@ -59,12 +69,16 @@ export const invitationCardDataSchema = z.object({
   qrImageDataUrl: z.string(),
   templateUrl: z.string(),
   orientation: invitationCardOrientationSchema,
+  showText: z.boolean(),
   accentColor: cardHexColorSchema,
   panelColor: cardHexColorSchema,
   textColor: cardHexColorSchema,
   heading: z.string(),
   panelPosition: invitationCardPanelPositionSchema,
+  panelCustomY: invitationCardCustomYPositionSchema,
   qrPosition: invitationCardQrPositionSchema,
+  qrVerticalPosition: invitationCardQrVerticalPositionSchema,
+  qrCustomY: invitationCardCustomYPositionSchema,
 });
 
 export type InvitationCardData = z.infer<typeof invitationCardDataSchema>;

@@ -8,9 +8,17 @@ export const cardHexColorSchema = z
   .regex(CARD_HEX_COLOR_PATTERN, 'Warna harus berformat hex #RRGGBB.')
   .transform((value) => value.toLowerCase());
 
-export const INVITATION_CARD_PANEL_POSITIONS = ['top', 'bottom'] as const;
-export const invitationCardPanelPositionSchema = z.enum(INVITATION_CARD_PANEL_POSITIONS);
-export type InvitationCardPanelPosition = z.infer<typeof invitationCardPanelPositionSchema>;
+export const INVITATION_CARD_VERTICAL_POSITIONS = ['top', 'center', 'bottom', 'custom'] as const;
+export const invitationCardVerticalPositionSchema = z.enum(INVITATION_CARD_VERTICAL_POSITIONS);
+export type InvitationCardVerticalPosition = z.infer<typeof invitationCardVerticalPositionSchema>;
+
+export const invitationCardPanelPositionSchema = invitationCardVerticalPositionSchema;
+export type InvitationCardPanelPosition = InvitationCardVerticalPosition;
+
+export const invitationCardQrVerticalPositionSchema = invitationCardVerticalPositionSchema;
+export type InvitationCardQrVerticalPosition = InvitationCardVerticalPosition;
+
+export const invitationCardCustomYPositionSchema = z.number().min(0).max(100);
 
 export const INVITATION_CARD_QR_POSITIONS = ['left', 'right'] as const;
 export const invitationCardQrPositionSchema = z.enum(INVITATION_CARD_QR_POSITIONS);

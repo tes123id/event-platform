@@ -66,9 +66,9 @@ Sidebar berubah mengikuti konteks:
 
 - Buka **Pengaturan → Kartu Undangan** pada event.
 - Pilih orientasi **Portrait** atau **Landscape**.
-- Unggah template PNG, JPG, atau WebP maksimal 5 MB. Panel data peserta dapat ditempatkan di atas atau bawah kartu, jadi sisakan ruang yang cukup pada desain.
+- Unggah template PNG, JPG, atau WebP maksimal 5 MB. Panel data peserta dapat ditempatkan di atas, tengah, bawah, atau posisi kustom. Jika teks panel disembunyikan, kartu hanya menampilkan QR Code dengan posisi atas, tengah, bawah, atau kustom.
 - Orientasi tersimpan otomatis saat dipilih.
-- Pada bagian **Kustomisasi tampilan kartu**, atur judul kartu, warna aksen, warna panel, warna teks, posisi panel data (atas/bawah), dan posisi QR (kiri/kanan), lalu klik **Simpan kustomisasi**. Perubahan berlaku untuk preview, unduhan satuan, dan unduhan massal.
+- Pada bagian **Kustomisasi tampilan kartu**, aktifkan atau nonaktifkan **Tampilkan teks di panel**. Saat teks ditampilkan, atur judul kartu, warna aksen, warna panel, warna teks, posisi panel data (atas/tengah/bawah/custom), dan posisi QR di panel (kiri/kanan). Saat teks disembunyikan, atur posisi QR Code (atas/tengah/bawah/custom). Opsi custom memakai slider 0%–100%, dengan 0% paling atas dan 100% paling bawah. Klik **Simpan kustomisasi** agar perubahan berlaku untuk preview, unduhan satuan, dan unduhan massal.
 - Pada daftar **Kartu peserta**, klik **Buat kartu** untuk peserta confirmed yang QR-nya aktif.
 - Preview kartu menampilkan QR, nama peserta, nama event, tanggal event, lokasi, dan nomor registrasi secara otomatis.
 - Klik **Unduh PNG** untuk menyimpan kartu.

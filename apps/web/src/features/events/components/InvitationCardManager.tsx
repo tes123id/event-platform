@@ -337,7 +337,7 @@ export function InvitationCardManager({ event }: InvitationCardManagerProps) {
               <p className="mt-3 text-xs leading-5 text-slate-500">
                 Format PNG, JPG, atau WebP. Maksimal 5 MB. Setelah memilih gambar, Anda dapat
                 menyesuaikan posisi dan zoom sebelum menyimpan. Sisakan ruang yang cukup pada kartu
-                untuk panel data peserta sesuai posisi panel yang dipilih.
+                untuk panel data peserta atau QR Code sesuai posisi yang dipilih.
               </p>
             </div>
 

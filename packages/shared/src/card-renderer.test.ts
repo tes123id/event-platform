@@ -5,6 +5,8 @@ import {
   type CardCanvasImage,
   type CardRenderContext,
   type InvitationCardData,
+  type InvitationCardPanelPosition,
+  type InvitationCardQrVerticalPosition,
 } from './index';
 
 interface DrawImageCall {
@@ -98,7 +100,10 @@ function createRecordingContext(): RecordedContext {
   return { context, fillTextCalls, drawImageCalls, filledRects };
 }
 
-function invitationData(orientation: 'portrait' | 'landscape'): InvitationCardData {
+function invitationData(
+  orientation: 'portrait' | 'landscape',
+  overrides: Partial<InvitationCardData> = {},
+): InvitationCardData {
   return {
     participantName: 'Nama Peserta',
     registrationNumber: 'REG-2026-0001',
@@ -109,12 +114,17 @@ function invitationData(orientation: 'portrait' | 'landscape'): InvitationCardDa
     qrImageDataUrl: '',
     templateUrl: '',
     orientation,
+    showText: true,
     accentColor: '#4f46e5',
     panelColor: '#ffffff',
     textColor: '#0f172a',
     heading: 'KARTU UNDANGAN',
     panelPosition: 'bottom',
+    panelCustomY: 50,
     qrPosition: 'right',
+    qrVerticalPosition: 'center',
+    qrCustomY: 50,
+    ...overrides,
   };
 }
 
@@ -157,6 +167,116 @@ describe('drawInvitationCard alignment', () => {
       const lastTextY = fillTextCalls[fillTextCalls.length - 1]?.y ?? 0;
       const textBlockCenterY = (firstTextY + lastTextY) / 2;
       expect(Math.abs(textBlockCenterY - qrCenterY)).toBeLessThanOrEqual(6);
+    },
+  );
+
+  it.each([
+    { orientation: 'portrait' as const, width: 1080, height: 1350 },
+    { orientation: 'landscape' as const, width: 1350, height: 1080 },
+  ])(
+    'positions the text panel at top, center, bottom, and custom for $orientation',
+    ({ orientation, width, height }) => {
+      const template: CardCanvasImage = { width, height };
+      const qr: CardCanvasImage = { width: 400, height: 400 };
+      const margin = Math.round(width * 0.035);
+      const positions: Array<{ position: InvitationCardPanelPosition; customY?: number }> = [
+        { position: 'top' },
+        { position: 'center' },
+        { position: 'bottom' },
+        { position: 'custom', customY: 25 },
+      ];
+
+      for (const { position, customY } of positions) {
+        const { context, filledRects } = createRecordingContext();
+        drawInvitationCard(
+          context,
+          invitationData(orientation, {
+            panelPosition: position,
+            panelCustomY: customY ?? 50,
+          }),
+          { template, qr },
+          width,
+          height,
+        );
+
+        const panelRect = filledRects[0];
+        expect(panelRect).toBeTruthy();
+        const minY = margin;
+        const maxY = height - panelRect!.height - margin;
+        const expectedY =
+          position === 'top'
+            ? minY
+            : position === 'bottom'
+              ? maxY
+              : position === 'center'
+                ? Math.round((minY + maxY) / 2)
+                : Math.round(minY + ((maxY - minY) * (customY ?? 50)) / 100);
+        expect(panelRect!.y).toBe(expectedY);
+      }
+    },
+  );
+
+  it.each([
+    { orientation: 'portrait' as const, width: 1080, height: 1350 },
+    { orientation: 'landscape' as const, width: 1350, height: 1080 },
+  ])(
+    'renders only a proportionally padded QR box at top, center, bottom, and custom for $orientation',
+    ({ orientation, width, height }) => {
+      const template: CardCanvasImage = { width, height };
+      const qr: CardCanvasImage = { width: 400, height: 400 };
+      const minSide = Math.min(width, height);
+      const qrPadding = Math.round(minSide * 0.06);
+      const qrBoxSize = Math.round(minSide * 0.58);
+      const qrInset = Math.round(qrBoxSize * 0.09);
+      const positions: Array<{ position: InvitationCardQrVerticalPosition; customY?: number }> = [
+        { position: 'top' },
+        { position: 'center' },
+        { position: 'bottom' },
+        { position: 'custom', customY: 25 },
+      ];
+
+      for (const { position, customY } of positions) {
+        const { context, fillTextCalls, drawImageCalls, filledRects } = createRecordingContext();
+        drawInvitationCard(
+          context,
+          invitationData(orientation, {
+            showText: false,
+            qrVerticalPosition: position,
+            qrCustomY: customY ?? 50,
+          }),
+          { template, qr },
+          width,
+          height,
+        );
+
+        expect(fillTextCalls).toHaveLength(0);
+        expect(filledRects).toHaveLength(1);
+        const qrBoxRect = filledRects[0]!;
+        const expectedX = Math.round((width - qrBoxSize) / 2);
+        const minY = qrPadding;
+        const maxY = height - qrPadding - qrBoxSize;
+        const expectedY =
+          position === 'top'
+            ? minY
+            : position === 'bottom'
+              ? maxY
+              : position === 'center'
+                ? Math.round((minY + maxY) / 2)
+                : Math.round(minY + ((maxY - minY) * (customY ?? 50)) / 100);
+
+        expect(qrBoxRect.x).toBe(expectedX);
+        expect(qrBoxRect.y).toBe(expectedY);
+        expect(qrBoxRect.width).toBe(qrBoxSize);
+        expect(qrBoxRect.height).toBe(qrBoxSize);
+        expect(width - qrBoxRect.x - qrBoxRect.width).toBe(expectedX);
+
+        const qrCall = drawImageCalls.find((call) => call.image === qr);
+        expect(qrCall).toBeTruthy();
+        expect(qrCall!.dx).toBe(expectedX + qrInset);
+        expect(qrCall!.dy).toBe(expectedY + qrInset);
+        expect(qrCall!.width).toBe(qrBoxSize - qrInset * 2);
+        expect(qrCall!.height).toBe(qrBoxSize - qrInset * 2);
+      }
     },
   );
 });

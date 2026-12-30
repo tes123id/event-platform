@@ -1,3 +1,4 @@
+import type { InvitationCardVerticalPosition } from './card-style';
 import type { InvitationCardData } from './invitation-cards';
 import type { TicketCardData } from './ticket-cards';
 
@@ -428,6 +429,55 @@ export function drawTicketCard(
   );
 }
 
+function resolveVerticalPosition(
+  position: InvitationCardVerticalPosition,
+  customY: number | undefined,
+  minY: number,
+  maxY: number,
+): number {
+  const safeMaxY = Math.max(minY, maxY);
+
+  if (position === 'top') {
+    return Math.round(minY);
+  }
+
+  if (position === 'bottom') {
+    return Math.round(safeMaxY);
+  }
+
+  if (position === 'custom') {
+    const percent =
+      typeof customY === 'number' && Number.isFinite(customY)
+        ? Math.min(100, Math.max(0, customY))
+        : 50;
+    return Math.round(minY + ((safeMaxY - minY) * percent) / 100);
+  }
+
+  return Math.round((minY + safeMaxY) / 2);
+}
+
+function drawInvitationQrBox(
+  context: CardRenderContext,
+  qr: CardCanvasImage,
+  x: number,
+  y: number,
+  size: number,
+  baseSize: number,
+  lineWidth: number,
+  strokeStyle: string,
+): void {
+  const radius = Math.max(Math.round(baseSize * 0.6), Math.round(size * 0.055));
+  context.fillStyle = '#ffffff';
+  roundedRect(context, x, y, size, size, radius);
+  context.fill();
+  context.strokeStyle = strokeStyle;
+  context.lineWidth = lineWidth;
+  context.stroke();
+
+  const qrInset = Math.round(size * 0.09);
+  context.drawImage(qr, x + qrInset, y + qrInset, size - qrInset * 2, size - qrInset * 2);
+}
+
 export function drawInvitationCard(
   context: CardRenderContext,
   data: InvitationCardData,
@@ -439,8 +489,37 @@ export function drawInvitationCard(
   const panelColor = isHexColor(data.panelColor) ? data.panelColor : DEFAULT_INVITATION_PANEL;
   const textColor = isHexColor(data.textColor) ? data.textColor : DEFAULT_INVITATION_TEXT;
   const heading = data.heading?.trim() || 'KARTU UNDANGAN';
-  const panelAtTop = data.panelPosition === 'top';
+  const showText = data.showText !== false;
   const qrAtLeft = data.qrPosition === 'left';
+  const baseSize = Math.max(12, Math.round(width / 42));
+  const strokeWidth = Math.max(1, Math.round(width * 0.0015));
+
+  context.drawImage(images.template, 0, 0, width, height);
+
+  if (!showText) {
+    const minSide = Math.min(width, height);
+    const qrPadding = Math.round(minSide * 0.06);
+    const qrBoxSize = Math.round(minSide * 0.58);
+    const qrBoxX = Math.round((width - qrBoxSize) / 2);
+    const qrBoxY = resolveVerticalPosition(
+      data.qrVerticalPosition ?? 'center',
+      data.qrCustomY,
+      qrPadding,
+      height - qrPadding - qrBoxSize,
+    );
+
+    drawInvitationQrBox(
+      context,
+      images.qr,
+      qrBoxX,
+      qrBoxY,
+      qrBoxSize,
+      baseSize,
+      strokeWidth,
+      hexToRgba(DEFAULT_INVITATION_TEXT, 0.14, DEFAULT_INVITATION_TEXT),
+    );
+    return;
+  }
 
   const margin = Math.round(width * 0.035);
   const panelX = margin;
@@ -450,9 +529,6 @@ export function drawInvitationCard(
   const qrBoxX = qrAtLeft ? panelX + inner : panelX + panelWidth - inner - qrBoxSize;
   const textX = qrAtLeft ? qrBoxX + qrBoxSize + inner : panelX + inner;
   const textWidth = qrAtLeft ? panelX + panelWidth - inner - textX : qrBoxX - inner - textX;
-  const baseSize = Math.max(12, Math.round(width / 42));
-
-  context.drawImage(images.template, 0, 0, width, height);
 
   const textLines: Array<{
     text: string;
@@ -522,7 +598,12 @@ export function drawInvitationCard(
   const textBlockHeight = textLines.reduce((total, line) => total + line.lineHeight, 0);
   const contentHeight = Math.max(textBlockHeight, qrBoxSize);
   const panelHeight = contentHeight + inner * 2;
-  const panelY = panelAtTop ? margin : height - panelHeight - margin;
+  const panelY = resolveVerticalPosition(
+    data.panelPosition ?? 'bottom',
+    data.panelCustomY,
+    margin,
+    height - panelHeight - margin,
+  );
   const qrBoxY = panelY + inner + (contentHeight - qrBoxSize) / 2;
   let textY = panelY + inner + (contentHeight - textBlockHeight) / 2;
 
@@ -530,7 +611,7 @@ export function drawInvitationCard(
   context.fillStyle = hexToRgba(panelColor, 0.94, DEFAULT_INVITATION_PANEL);
   context.fill();
   context.strokeStyle = hexToRgba(textColor, 0.1, DEFAULT_INVITATION_TEXT);
-  context.lineWidth = Math.max(1, Math.round(width * 0.0015));
+  context.lineWidth = strokeWidth;
   context.stroke();
 
   context.textAlign = 'left';
@@ -543,18 +624,14 @@ export function drawInvitationCard(
     textY += line.lineHeight;
   }
 
-  context.fillStyle = '#ffffff';
-  roundedRect(context, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, Math.round(baseSize * 0.6));
-  context.fill();
-  context.strokeStyle = hexToRgba(textColor, 0.14, DEFAULT_INVITATION_TEXT);
-  context.stroke();
-
-  const qrInset = Math.round(qrBoxSize * 0.09);
-  context.drawImage(
+  drawInvitationQrBox(
+    context,
     images.qr,
-    qrBoxX + qrInset,
-    qrBoxY + qrInset,
-    qrBoxSize - qrInset * 2,
-    qrBoxSize - qrInset * 2,
+    qrBoxX,
+    qrBoxY,
+    qrBoxSize,
+    baseSize,
+    strokeWidth,
+    hexToRgba(textColor, 0.14, DEFAULT_INVITATION_TEXT),
   );
 }
