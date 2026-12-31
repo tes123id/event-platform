@@ -13,7 +13,8 @@ import {
   registrations,
   users,
 } from '../../db/schema';
-import { ConflictError, NotFoundError } from '../../lib/app-error';
+import { isEnvSuperAdminEmail } from '../../config/env';
+import { ConflictError, ForbiddenError, NotFoundError } from '../../lib/app-error';
 import { toAuthUser } from '../auth/auth.service';
 import { parseReportRange } from '../reports/report.utils';
 import { listAdminAuditLogs } from './audit.service';
@@ -214,6 +215,128 @@ export async function moderateUser(
       action: `user.${action}`,
       beforeData: { status: target.status },
       afterData: { status: update.status ?? target.status, reason: reason ?? null },
+      ip: request.ip ?? null,
+      userAgent: request.get('user-agent') ?? null,
+    });
+  });
+
+  if (!updatedUser) {
+    throw new NotFoundError('Pengguna tidak ditemukan.');
+  }
+
+  return toAdminUser(updatedUser);
+}
+
+export async function grantAdminAccess(
+  actorId: string,
+  targetId: string,
+  request: Request,
+): Promise<AuthUser> {
+  const targetRows = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
+  const target = targetRows[0];
+
+  if (!target) {
+    throw new NotFoundError('Pengguna tidak ditemukan.');
+  }
+
+  if (target.isSuperAdmin) {
+    throw new ConflictError('ALREADY_SUPER_ADMIN', 'Pengguna sudah memiliki akses admin.');
+  }
+
+  if (target.status !== 'approved') {
+    throw new ConflictError(
+      'USER_NOT_APPROVED',
+      'Hanya pengguna dengan status approved yang dapat diberikan akses admin.',
+    );
+  }
+
+  let updatedUser: UserRow | undefined;
+
+  await db.transaction(async (tx) => {
+    const updatedRows = await tx
+      .update(users)
+      .set({ isSuperAdmin: true, updatedAt: new Date() })
+      .where(and(eq(users.id, target.id), eq(users.isSuperAdmin, false)))
+      .returning();
+
+    updatedUser = updatedRows[0];
+
+    if (!updatedUser) {
+      throw new ConflictError('ALREADY_SUPER_ADMIN', 'Pengguna sudah memiliki akses admin.');
+    }
+
+    await tx.insert(auditLogs).values({
+      actorId,
+      organizationId: null,
+      entityType: 'user',
+      entityId: target.id,
+      action: 'user.admin_access.grant',
+      beforeData: { isSuperAdmin: false },
+      afterData: { isSuperAdmin: true },
+      ip: request.ip ?? null,
+      userAgent: request.get('user-agent') ?? null,
+    });
+  });
+
+  if (!updatedUser) {
+    throw new NotFoundError('Pengguna tidak ditemukan.');
+  }
+
+  return toAdminUser(updatedUser);
+}
+
+export async function revokeAdminAccess(
+  actor: AuthUser,
+  targetId: string,
+  request: Request,
+): Promise<AuthUser> {
+  if (!actor.isSuperAdmin || !isEnvSuperAdminEmail(actor.email)) {
+    throw new ForbiddenError(
+      'Hanya Super Admin yang terdaftar di environment yang dapat mencabut akses admin.',
+    );
+  }
+
+  const targetRows = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
+  const target = targetRows[0];
+
+  if (!target) {
+    throw new NotFoundError('Pengguna tidak ditemukan.');
+  }
+
+  if (!target.isSuperAdmin) {
+    throw new ConflictError('NOT_SUPER_ADMIN', 'Pengguna tidak memiliki akses admin.');
+  }
+
+  if (target.id === actor.id) {
+    throw new ConflictError(
+      'CANNOT_REVOKE_SELF',
+      'Anda tidak dapat mencabut akses admin akun sendiri.',
+    );
+  }
+
+  let updatedUser: UserRow | undefined;
+
+  await db.transaction(async (tx) => {
+    const updatedRows = await tx
+      .update(users)
+      .set({ isSuperAdmin: false, updatedAt: new Date() })
+      .where(and(eq(users.id, target.id), eq(users.isSuperAdmin, true)))
+      .returning();
+
+    updatedUser = updatedRows[0];
+
+    if (!updatedUser) {
+      throw new ConflictError('NOT_SUPER_ADMIN', 'Pengguna tidak memiliki akses admin.');
+    }
+
+    await tx.insert(auditLogs).values({
+      actorId: actor.id,
+      organizationId: null,
+      entityType: 'user',
+      entityId: target.id,
+      action: 'user.admin_access.revoke',
+      beforeData: { isSuperAdmin: true },
+      afterData: { isSuperAdmin: false },
       ip: request.ip ?? null,
       userAgent: request.get('user-agent') ?? null,
     });

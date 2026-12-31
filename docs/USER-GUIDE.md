@@ -188,6 +188,8 @@ Sidebar berubah mengikuti konteks:
 - Ubah password: buka **Profil dan keamanan → Ubah Password**, masukkan password saat ini dan password baru. Sesi di perangkat lain akan dicabut otomatis.
 - Super Admin dapat membuka **Moderasi Pengguna** (antrean akun pending) dan **List Pengguna** (seluruh akun) dari menu Admin Platform.
 - Super Admin dapat memberi atau mencabut izin **Buat organisasi** melalui halaman **List Pengguna**.
+- Super Admin dapat memberikan akses admin platform kepada pengguna berstatus approved melalui menu titik tiga (**Beri akses admin**) di halaman **List Pengguna**.
+- Hanya Super Admin yang email-nya terdaftar pada `SUPER_ADMIN_EMAIL` di `.env` yang dapat menurunkan Super Admin lain menjadi user biasa melalui menu titik tiga (**Cabut akses admin**). Super Admin tidak dapat mencabut akses admin akun sendiri.
 - Owner/manager dapat membuka **Organisasi → Peserta** untuk mencari dan menggabungkan peserta duplikat. Registrasi peserta sumber dipindahkan ke peserta tujuan; merge ditolak jika ada registrasi pada event yang sama.
 - Logout tersedia di menu akun dan tab **Ubah Password**; keduanya meminta konfirmasi sebelum sesi dicabut. Sidebar tidak memiliki tombol logout.
 - Gunakan ikon matahari/bulan di topbar untuk beralih mode terang/gelap. Preferensi disimpan di browser.

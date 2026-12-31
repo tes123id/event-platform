@@ -28,6 +28,7 @@ import {
   listExportJobs,
 } from '../exports/export.service';
 import {
+  getAdminEvent,
   listAdminEvents,
   listAdminOrganizations,
   moderateOrganization,
@@ -41,8 +42,10 @@ import { buildAdminReportExport } from './report.service';
 import {
   getAdminDashboard,
   getAdminUser,
+  grantAdminAccess,
   listAdminUsers,
   moderateUser,
+  revokeAdminAccess,
   updateUserOrganizationPermission,
 } from './admin.service';
 
@@ -112,6 +115,16 @@ adminRouter.get(
       success: true,
       data: { items: result.items },
       meta: result.meta,
+    });
+  }),
+);
+
+adminRouter.get(
+  '/events/:id',
+  asyncHandler(async (req, res) => {
+    res.json({
+      success: true,
+      data: { event: await getAdminEvent(getRouteParam(req, 'id')) },
     });
   }),
 );
@@ -342,6 +355,22 @@ adminRouter.post(
       undefined,
       req,
     );
+    res.json({ success: true, data: { user } });
+  }),
+);
+
+adminRouter.post(
+  '/users/:id/grant-admin',
+  asyncHandler(async (req, res) => {
+    const user = await grantAdminAccess(req.user!.id, getRouteParam(req, 'id'), req);
+    res.json({ success: true, data: { user } });
+  }),
+);
+
+adminRouter.post(
+  '/users/:id/revoke-admin',
+  asyncHandler(async (req, res) => {
+    const user = await revokeAdminAccess(req.user!, getRouteParam(req, 'id'), req);
     res.json({ success: true, data: { user } });
   }),
 );

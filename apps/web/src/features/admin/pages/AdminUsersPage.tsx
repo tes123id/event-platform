@@ -16,12 +16,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { useToast } from '../../../components/ui/ToastProvider';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../lib/use-query-state';
+import { useAuth } from '../../auth/AuthProvider';
 import type { AdminDashboardData, AdminUserListData, ModerationAction } from '../types';
 
 const statusBadge: Record<UserStatus, BadgeVariant> = {
@@ -75,6 +77,7 @@ type AdminUsersMode = 'moderation' | 'list';
 
 export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
   const toast = useToast();
+  const { user: currentUser } = useAuth();
   const updateFilters = useQueryFilters();
   const [statusParam] = useQueryState('status');
   const [searchParam] = useQueryState('search');
@@ -94,6 +97,8 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
     maxEventsUnlimited: boolean;
   } | null>(null);
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
+  const [adminAccessTarget, setAdminAccessTarget] = useState<AuthUser | null>(null);
+  const [revokeAdminTarget, setRevokeAdminTarget] = useState<AuthUser | null>(null);
   const [openMenu, setOpenMenu] = useState<{
     userId: string;
     top: number;
@@ -227,6 +232,38 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
       void queryClient.invalidateQueries({ queryKey: ['admin', 'user-detail'] });
       setPermissionDialog(null);
+    },
+  });
+
+  const grantAdminMutation = useMutation({
+    mutationFn: async (user: AuthUser): Promise<AuthUser> => {
+      const response = await apiFetch<{ user: AuthUser }>(`/admin/users/${user.id}/grant-admin`, {
+        method: 'POST',
+      });
+      return response.data.user;
+    },
+    onSuccess: (user) => {
+      toast.success(`Akses admin berhasil diberikan ke ${user.name}.`);
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'user-detail'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
+      setAdminAccessTarget(null);
+    },
+  });
+
+  const revokeAdminMutation = useMutation({
+    mutationFn: async (user: AuthUser): Promise<AuthUser> => {
+      const response = await apiFetch<{ user: AuthUser }>(`/admin/users/${user.id}/revoke-admin`, {
+        method: 'POST',
+      });
+      return response.data.user;
+    },
+    onSuccess: (user) => {
+      toast.success(`Akses admin ${user.name} berhasil dicabut.`);
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'user-detail'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
+      setRevokeAdminTarget(null);
     },
   });
 
@@ -457,6 +494,11 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={statusBadge[user.status]}>{statusLabels[user.status]}</Badge>
+                      {user.isSuperAdmin ? (
+                        <Badge variant="brand" className="mt-1">
+                          Super Admin
+                        </Badge>
+                      ) : null}
                       {user.canCreateOrganization && !user.isSuperAdmin ? (
                         <Badge variant="brand" className="mt-1">
                           Buat organisasi
@@ -477,7 +519,8 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end">
-                        {user.isSuperAdmin ? (
+                        {user.isSuperAdmin &&
+                        !(currentUser?.isEnvSuperAdmin && user.id !== currentUser.id) ? (
                           <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500">
                             Protected
                           </span>
@@ -568,7 +611,13 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
       {openMenu && data
         ? (() => {
             const menuUser = data.items.find((u) => u.id === openMenu.userId);
-            if (!menuUser || menuUser.isSuperAdmin) return null;
+            if (!menuUser) return null;
+            const canRevokeMenuUser = Boolean(
+              menuUser.isSuperAdmin &&
+              currentUser?.isEnvSuperAdmin &&
+              menuUser.id !== currentUser.id,
+            );
+            if (menuUser.isSuperAdmin && !canRevokeMenuUser) return null;
 
             const menuItems: Array<{
               label: string;
@@ -576,62 +625,83 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
               tone?: 'default' | 'danger' | 'success' | 'warning';
             }> = [];
 
-            if (menuUser.status === 'pending' || menuUser.status === 'rejected') {
+            if (menuUser.isSuperAdmin) {
               menuItems.push({
-                label: 'Approve',
-                tone: 'success',
-                onClick: () => openDialog(menuUser, 'approve'),
-              });
-            }
-            if (menuUser.status === 'pending') {
-              menuItems.push({
-                label: 'Reject',
+                label: 'Cabut akses admin',
                 tone: 'danger',
-                onClick: () => openDialog(menuUser, 'reject'),
-              });
-            }
-            if (menuUser.status === 'approved') {
-              menuItems.push({
-                label: menuUser.canCreateOrganization
-                  ? 'Atur izin & kuota'
-                  : 'Beri izin organisasi',
                 onClick: () => {
-                  permissionMutation.reset();
-                  setPermissionDialog({
-                    user: menuUser,
-                    canCreateOrganization: true,
-                    maxOrganizations: menuUser.maxOrganizations ?? 1,
-                    maxActiveEvents: menuUser.maxActiveEvents ?? 5,
-                    maxOrgUnlimited:
-                      menuUser.canCreateOrganization && menuUser.maxOrganizations === null,
-                    maxEventsUnlimited:
-                      menuUser.canCreateOrganization && menuUser.maxActiveEvents === null,
-                  });
+                  revokeAdminMutation.reset();
+                  setRevokeAdminTarget(menuUser);
                 },
               });
-            }
-            if (menuUser.canCreateOrganization) {
-              menuItems.push({
-                label: 'Detail izin',
-                onClick: () => {
-                  permissionMutation.reset();
-                  setDetailUserId(menuUser.id);
-                },
-              });
-            }
-            if (menuUser.status === 'approved') {
-              menuItems.push({
-                label: 'Suspend',
-                tone: 'warning',
-                onClick: () => openDialog(menuUser, 'suspend'),
-              });
-            }
-            if (menuUser.status === 'suspended') {
-              menuItems.push({
-                label: 'Reactivate',
-                tone: 'success',
-                onClick: () => openDialog(menuUser, 'reactivate'),
-              });
+            } else {
+              if (menuUser.status === 'pending' || menuUser.status === 'rejected') {
+                menuItems.push({
+                  label: 'Approve',
+                  tone: 'success',
+                  onClick: () => openDialog(menuUser, 'approve'),
+                });
+              }
+              if (menuUser.status === 'pending') {
+                menuItems.push({
+                  label: 'Reject',
+                  tone: 'danger',
+                  onClick: () => openDialog(menuUser, 'reject'),
+                });
+              }
+              if (menuUser.status === 'approved') {
+                menuItems.push({
+                  label: menuUser.canCreateOrganization
+                    ? 'Atur izin & kuota'
+                    : 'Beri izin organisasi',
+                  onClick: () => {
+                    permissionMutation.reset();
+                    setPermissionDialog({
+                      user: menuUser,
+                      canCreateOrganization: true,
+                      maxOrganizations: menuUser.maxOrganizations ?? 1,
+                      maxActiveEvents: menuUser.maxActiveEvents ?? 5,
+                      maxOrgUnlimited:
+                        menuUser.canCreateOrganization && menuUser.maxOrganizations === null,
+                      maxEventsUnlimited:
+                        menuUser.canCreateOrganization && menuUser.maxActiveEvents === null,
+                    });
+                  },
+                });
+              }
+              if (menuUser.canCreateOrganization) {
+                menuItems.push({
+                  label: 'Detail izin',
+                  onClick: () => {
+                    permissionMutation.reset();
+                    setDetailUserId(menuUser.id);
+                  },
+                });
+              }
+              if (menuUser.status === 'approved') {
+                menuItems.push({
+                  label: 'Beri akses admin',
+                  tone: 'success',
+                  onClick: () => {
+                    grantAdminMutation.reset();
+                    setAdminAccessTarget(menuUser);
+                  },
+                });
+              }
+              if (menuUser.status === 'approved') {
+                menuItems.push({
+                  label: 'Suspend',
+                  tone: 'warning',
+                  onClick: () => openDialog(menuUser, 'suspend'),
+                });
+              }
+              if (menuUser.status === 'suspended') {
+                menuItems.push({
+                  label: 'Reactivate',
+                  tone: 'success',
+                  onClick: () => openDialog(menuUser, 'reactivate'),
+                });
+              }
             }
 
             if (menuItems.length === 0) return null;
@@ -765,6 +835,74 @@ export function AdminUsersPage({ mode = 'list' }: { mode?: AdminUsersMode }) {
           </Card>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(adminAccessTarget)}
+        title="Berikan akses admin?"
+        description={
+          adminAccessTarget ? (
+            <>
+              <strong className="font-medium text-slate-700">{adminAccessTarget.name}</strong> (
+              {adminAccessTarget.email}) akan mendapatkan akses penuh Admin Platform sebagai Super
+              Admin, termasuk moderasi pengguna, monitoring organisasi/event, laporan, audit log,
+              dan pengaturan platform.
+            </>
+          ) : undefined
+        }
+        confirmLabel="Beri akses admin"
+        busy={grantAdminMutation.isPending}
+        error={
+          grantAdminMutation.error instanceof ApiError
+            ? grantAdminMutation.error.message
+            : grantAdminMutation.error
+              ? 'Gagal memberikan akses admin.'
+              : null
+        }
+        onClose={() => {
+          if (!grantAdminMutation.isPending) {
+            setAdminAccessTarget(null);
+          }
+        }}
+        onConfirm={() => {
+          if (adminAccessTarget) {
+            grantAdminMutation.mutate(adminAccessTarget);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(revokeAdminTarget)}
+        title="Cabut akses admin?"
+        description={
+          revokeAdminTarget ? (
+            <>
+              <strong className="font-medium text-slate-700">{revokeAdminTarget.name}</strong> (
+              {revokeAdminTarget.email}) akan diturunkan menjadi user biasa dan kehilangan seluruh
+              akses Admin Platform.
+            </>
+          ) : undefined
+        }
+        confirmLabel="Cabut akses admin"
+        variant="danger"
+        busy={revokeAdminMutation.isPending}
+        error={
+          revokeAdminMutation.error instanceof ApiError
+            ? revokeAdminMutation.error.message
+            : revokeAdminMutation.error
+              ? 'Gagal mencabut akses admin.'
+              : null
+        }
+        onClose={() => {
+          if (!revokeAdminMutation.isPending) {
+            setRevokeAdminTarget(null);
+          }
+        }}
+        onConfirm={() => {
+          if (revokeAdminTarget) {
+            revokeAdminMutation.mutate(revokeAdminTarget);
+          }
+        }}
+      />
 
       {permissionDialog ? (
         <div

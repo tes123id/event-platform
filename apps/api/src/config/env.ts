@@ -82,3 +82,8 @@ export const corsOrigins = env.CORS_ORIGINS.split(',')
 
 export const isProduction = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';
+
+export function isEnvSuperAdminEmail(email: string): boolean {
+  const configured = env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+  return Boolean(configured && email.trim().toLowerCase() === configured);
+}

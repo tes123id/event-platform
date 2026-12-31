@@ -2582,6 +2582,33 @@ paths:
       responses:
         '200':
           description: Daftar event dengan metrik registrasi/kehadiran
+  /api/v1/admin/events/{id}:
+    get:
+      tags: [Admin]
+      summary: Detail event platform (read-only)
+      operationId: getAdminEvent
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Informasi umum event dan metrik registrasi/kehadiran
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEventDetailEnvelope'
+        '404':
+          description: Event tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/admin/settings:
     get:
       tags: [Admin]
@@ -2668,6 +2695,61 @@ paths:
                 $ref: '#/components/schemas/AuthEnvelope'
         '404':
           description: Pengguna tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/users/{id}/grant-admin:
+    post:
+      tags: [Admin]
+      summary: Berikan akses admin platform
+      description: Memberikan akses super admin kepada pengguna berstatus approved.
+      operationId: grantAdminAccess
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Akses admin diberikan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '409':
+          description: Pengguna sudah admin atau belum approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/users/{id}/revoke-admin:
+    post:
+      tags: [Admin]
+      summary: Cabut akses admin platform
+      description: |
+        Menurunkan Super Admin lain menjadi user biasa. Hanya dapat dilakukan oleh
+        Super Admin yang email-nya terdaftar pada environment `SUPER_ADMIN_EMAIL`.
+        Super Admin tidak dapat mencabut akses admin akun sendiri.
+      operationId: revokeAdminAccess
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Akses admin dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '403':
+          description: Bukan Super Admin environment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Pengguna bukan admin atau mencoba mencabut akses sendiri
           content:
             application/json:
               schema:
@@ -3031,6 +3113,7 @@ components:
         - phoneVerified
         - status
         - isSuperAdmin
+        - isEnvSuperAdmin
         - twoFactorEnabled
         - twoFactorEmailEnabled
         - createdAt
@@ -3054,6 +3137,9 @@ components:
           enum: [pending, approved, rejected, suspended]
         isSuperAdmin:
           type: boolean
+        isEnvSuperAdmin:
+          type: boolean
+          description: True jika pengguna adalah Super Admin dengan email sesuai SUPER_ADMIN_EMAIL di environment.
         twoFactorEnabled:
           type: boolean
         twoFactorEmailEnabled:
@@ -3546,6 +3632,128 @@ components:
           format: date-time
         sessionCount:
           type: integer
+    AdminEventDetail:
+      type: object
+      required:
+        [
+          id,
+          name,
+          slug,
+          status,
+          visibility,
+          startsAt,
+          endsAt,
+          timezone,
+          organization,
+          registrations,
+          confirmed,
+          checkedIn,
+          sessionCount,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: [string, 'null']
+        posterUrl:
+          type: [string, 'null']
+        categoryName:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [draft, published, ongoing, completed, cancelled, archived]
+        visibility:
+          type: string
+          enum: [public, unlisted, private]
+        locationType:
+          type: string
+          enum: [physical, online, hybrid]
+        locationName:
+          type: [string, 'null']
+        address:
+          type: [string, 'null']
+        onlineUrl:
+          type: [string, 'null']
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        capacity:
+          type: [integer, 'null']
+        registrationType:
+          type: string
+          enum: [open, closed]
+        registrationApprovalMode:
+          type: string
+          enum: [auto_confirm, manual_approval]
+        registrationOpensAt:
+          type: [string, 'null']
+          format: date-time
+        registrationClosesAt:
+          type: [string, 'null']
+          format: date-time
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+        cancelledAt:
+          type: [string, 'null']
+          format: date-time
+        cancelReason:
+          type: [string, 'null']
+        archivedAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        sessionCount:
+          type: integer
+        organization:
+          type: object
+          required: [id, name, slug]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            slug:
+              type: string
+            logoUrl:
+              type: [string, 'null']
+            contactEmail:
+              type: [string, 'null']
+        registrations:
+          type: integer
+        confirmed:
+          type: integer
+        checkedIn:
+          type: integer
+    AdminEventDetailEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [event]
+          properties:
+            event:
+              $ref: '#/components/schemas/AdminEventDetail'
     EventSession:
       type: object
       required: [id, eventId, name, startsAt, endsAt, status, sortOrder, isRequired]

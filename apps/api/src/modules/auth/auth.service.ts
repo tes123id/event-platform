@@ -12,7 +12,7 @@ import type {
   UpdateProfileRequest,
 } from '@event-platform/shared';
 import type { Request } from 'express';
-import { env } from '../../config/env';
+import { env, isEnvSuperAdminEmail } from '../../config/env';
 import { db } from '../../db/client';
 import {
   auditLogs,
@@ -73,6 +73,7 @@ export function toAuthUser(
     phoneVerified: profile?.phoneVerifiedAt != null,
     status: user.status,
     isSuperAdmin: user.isSuperAdmin,
+    isEnvSuperAdmin: user.isSuperAdmin && isEnvSuperAdminEmail(user.email),
     canCreateOrganization: user.canCreateOrganization,
     maxOrganizations: user.maxOrganizations ?? null,
     maxActiveEvents: user.maxActiveEvents ?? null,
@@ -679,6 +680,7 @@ export async function getSessionUser(token: string | undefined): Promise<AuthUse
 
   return {
     ...rest,
+    isEnvSuperAdmin: rest.isSuperAdmin && isEnvSuperAdminEmail(rest.email),
     maxOrganizations: user.maxOrganizations ?? null,
     maxActiveEvents: user.maxActiveEvents ?? null,
     emailVerified: emailVerifiedAt !== null,

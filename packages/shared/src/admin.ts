@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { brandingAssetSchema, platformNameSchema } from './branding';
-import { EVENT_STATUSES, ORGANIZATION_STATUSES } from './constants';
+import {
+  EVENT_STATUSES,
+  ORGANIZATION_STATUSES,
+  type EventLocationType,
+  type EventVisibility,
+  type RegistrationApprovalMode,
+  type RegistrationType,
+} from './constants';
 import { paginationMetaSchema, paginationQuerySchema } from './schemas';
 
 export const adminOrganizationsQuerySchema = paginationQuerySchema.extend({
@@ -40,7 +47,7 @@ export interface AdminEventRow {
   name: string;
   slug: string;
   status: (typeof EVENT_STATUSES)[number];
-  visibility: string;
+  visibility: EventVisibility;
   startsAt: string;
   endsAt: string;
   timezone: string;
@@ -57,6 +64,35 @@ export interface AdminEventRow {
 export interface AdminEventsResult {
   items: AdminEventRow[];
   meta: z.infer<typeof paginationMetaSchema>;
+}
+
+export interface AdminEventDetail extends AdminEventRow {
+  description: string | null;
+  posterUrl: string | null;
+  categoryName: string | null;
+  locationType: EventLocationType;
+  locationName: string | null;
+  address: string | null;
+  onlineUrl: string | null;
+  capacity: number | null;
+  registrationType: RegistrationType;
+  registrationApprovalMode: RegistrationApprovalMode;
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
+  publishedAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  sessionCount: number;
+  organization: {
+    id: string;
+    name: string;
+    slug: string;
+    logoUrl: string | null;
+    contactEmail: string | null;
+  };
 }
 
 export const platformSettingsSchema = z.object({

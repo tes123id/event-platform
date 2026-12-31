@@ -1,8 +1,17 @@
 import type { AdminEventRow, EventStatus } from '@event-platform/shared';
 import { EVENT_STATUSES } from '@event-platform/shared';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ExternalLink, LoaderCircle, RefreshCw, Search } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import {
+  CalendarDays,
+  ExternalLink,
+  Info,
+  LoaderCircle,
+  MoreVertical,
+  RefreshCw,
+  Search,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
@@ -14,8 +23,16 @@ import { useQueryFilters, useQueryNumberState, useQueryState } from '../../../li
 import {
   eventStatusLabel,
   eventStatusVariant,
+  eventVisibilityLabel,
   formatEventDateTime,
 } from '../../events/event-utils';
+
+function isPublicPageAvailable(event: AdminEventRow) {
+  return (
+    event.visibility !== 'private' &&
+    ['published', 'ongoing', 'completed', 'cancelled'].includes(event.status)
+  );
+}
 
 export function AdminEventsPage() {
   const updateFilters = useQueryFilters();
@@ -26,6 +43,37 @@ export function AdminEventsPage() {
     ? (statusParam as EventStatus)
     : '';
   const [searchInput, setSearchInput] = useState(searchParam);
+  const [openMenu, setOpenMenu] = useState<{
+    eventId: string;
+    top: number;
+    right: number;
+    upward?: boolean;
+  } | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    function onPointerDown(event: MouseEvent) {
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target)) return;
+      if ((target as HTMLElement).closest?.('[data-event-menu-trigger="true"]')) return;
+      setOpenMenu(null);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpenMenu(null);
+    }
+    function onScroll() {
+      setOpenMenu(null);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [openMenu]);
 
   const query = useQuery({
     queryKey: ['admin', 'events', { search: searchParam, status, page }],
@@ -144,15 +192,18 @@ export function AdminEventsPage() {
                     <th className="px-4 py-3 font-semibold">Jadwal</th>
                     <th className="px-4 py-3 font-semibold">Registrasi</th>
                     <th className="px-4 py-3 font-semibold">Hadir</th>
-                    <th className="px-4 py-3" />
+                    <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {data.items.map((event) => (
-                    <tr key={event.id}>
+                    <tr key={event.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-900">{event.name}</p>
-                        <p className="text-xs text-slate-500">/{event.slug}</p>
+                        <p className="text-xs text-slate-500">
+                          /{event.slug} ·{' '}
+                          {eventVisibilityLabel[event.visibility] ?? event.visibility}
+                        </p>
                       </td>
                       <td className="px-4 py-3 text-slate-600">{event.organization.name}</td>
                       <td className="px-4 py-3">
@@ -171,20 +222,36 @@ export function AdminEventsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-slate-700">{event.checkedIn}</td>
-                      <td className="px-4 py-3 text-right">
-                        {event.visibility !== 'private' ? (
-                          <a
-                            href={`/events/${event.slug}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            aria-haspopup="menu"
+                            aria-expanded={openMenu?.eventId === event.id}
+                            aria-label={`Aksi untuk event ${event.name}`}
+                            data-event-menu-trigger="true"
+                            onClick={(clickEvent) => {
+                              const rect = (
+                                clickEvent.currentTarget as HTMLButtonElement
+                              ).getBoundingClientRect();
+                              const spaceBelow = window.innerHeight - rect.bottom;
+                              const openUpward = spaceBelow < 220;
+                              setOpenMenu((current) =>
+                                current?.eventId === event.id
+                                  ? null
+                                  : {
+                                      eventId: event.id,
+                                      top: openUpward ? rect.top - 6 : rect.bottom + 6,
+                                      right: window.innerWidth - rect.right,
+                                      upward: openUpward,
+                                    },
+                              );
+                            }}
+                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700"
                           >
-                            Public
-                            <ExternalLink className="size-3.5" aria-hidden="true" />
-                          </a>
-                        ) : (
-                          <span className="text-xs text-slate-400">Private</span>
-                        )}
+                            <MoreVertical className="size-4" aria-hidden="true" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -218,6 +285,84 @@ export function AdminEventsPage() {
           </div>
         </Card>
       ) : null}
+
+      {openMenu && data
+        ? (() => {
+            const menuEvent = data.items.find((event) => event.id === openMenu.eventId);
+            if (!menuEvent) return null;
+            const publicAvailable = isPublicPageAvailable(menuEvent);
+
+            return (
+              <div
+                ref={menuRef}
+                role="menu"
+                aria-label={`Aksi event ${menuEvent.name}`}
+                className="fixed z-50 min-w-60 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+                style={
+                  openMenu.upward
+                    ? {
+                        bottom: window.innerHeight - openMenu.top,
+                        right: openMenu.right,
+                        maxHeight: Math.max(160, openMenu.top - 12),
+                      }
+                    : {
+                        top: openMenu.top,
+                        right: openMenu.right,
+                        maxHeight: Math.max(160, window.innerHeight - openMenu.top - 12),
+                      }
+                }
+              >
+                <div className="border-b border-slate-100 px-3 py-2">
+                  <p className="truncate text-xs font-medium text-slate-900">{menuEvent.name}</p>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {eventStatusLabel[menuEvent.status]} ·{' '}
+                    {eventVisibilityLabel[menuEvent.visibility] ?? menuEvent.visibility}
+                  </p>
+                </div>
+                <Link
+                  to={`/admin/events/${menuEvent.id}`}
+                  role="menuitem"
+                  onClick={() => setOpenMenu(null)}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+                >
+                  <Info className="size-4 text-slate-400" aria-hidden="true" />
+                  Detail event
+                </Link>
+                {publicAvailable ? (
+                  <a
+                    href={`/events/${menuEvent.slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    role="menuitem"
+                    onClick={() => setOpenMenu(null)}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <ExternalLink className="size-4 text-slate-400" aria-hidden="true" />
+                    Lihat halaman public event
+                  </a>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled
+                      aria-disabled="true"
+                      title="Halaman publik belum tersedia untuk event ini."
+                      className="flex w-full cursor-not-allowed items-center gap-2 px-3 py-2 text-left text-sm text-slate-400"
+                    >
+                      <ExternalLink className="size-4" aria-hidden="true" />
+                      Lihat halaman public event
+                    </button>
+                    <p className="px-3 pb-2 text-[11px] leading-4 text-slate-400">
+                      Halaman publik tersedia setelah event dipublikasikan dan tidak bersifat
+                      private.
+                    </p>
+                  </>
+                )}
+              </div>
+            );
+          })()
+        : null}
     </div>
   );
 }

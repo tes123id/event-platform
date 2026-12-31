@@ -3,12 +3,14 @@ import { and, eq, gte } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
+import { env } from '../src/config/env';
 import { db, pool } from '../src/db/client';
 import { auditLogs, organizations, users } from '../src/db/schema';
 import { hashPassword } from '../src/lib/crypto';
 
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const password = 'password-12345';
+const hasEnvSuperAdmin = Boolean(env.SUPER_ADMIN_EMAIL && env.SUPER_ADMIN_PASSWORD);
 const ownerEmail = `admin-org-owner-${suffix}@example.com`;
 const adminEmail = `admin-org-super-${suffix}@example.com`;
 const ownerAgent = request.agent(app);
@@ -19,6 +21,7 @@ let organizationId: string | undefined;
 let secondOrganizationId: string | undefined;
 let ownerId: string | undefined;
 let adminId: string | undefined;
+let eventId: string | undefined;
 let settingsBefore: PlatformSettings | undefined;
 
 async function login(agent: typeof ownerAgent, email: string) {
@@ -73,6 +76,7 @@ beforeAll(async () => {
     visibility: 'private',
   });
   expect(event.status).toBe(201);
+  eventId = event.body.data.event.id;
 
   const settings = await adminAgent.get('/api/v1/admin/settings');
   expect(settings.status).toBe(200);
@@ -148,6 +152,35 @@ describe('admin organization and event monitoring', () => {
     ]);
   });
 
+  it('returns admin event detail with general information', async () => {
+    const detailResponse = await adminAgent.get(`/api/v1/admin/events/${eventId}`);
+    expect(detailResponse.status).toBe(200);
+    expect(detailResponse.body.data.event).toEqual(
+      expect.objectContaining({
+        id: eventId,
+        name: `Admin Managed Event ${suffix}`,
+        status: 'draft',
+        visibility: 'private',
+        locationType: 'online',
+        registrationType: 'closed',
+        registrations: 0,
+        confirmed: 0,
+        checkedIn: 0,
+        sessionCount: 0,
+        organization: expect.objectContaining({
+          id: organizationId,
+          name: `Admin Managed Org ${suffix}`,
+        }),
+      }),
+    );
+
+    const missing = await adminAgent.get(
+      '/api/v1/admin/events/00000000-0000-4000-8000-000000000000',
+    );
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.code).toBe('NOT_FOUND');
+  });
+
   it('enforces organization creation quota limit', async () => {
     const limited = await adminAgent
       .post(`/api/v1/admin/users/${ownerId}/organization-permission`)
@@ -201,6 +234,120 @@ describe('admin organization and event monitoring', () => {
     expect(protectedAdmin.status).toBe(409);
     expect(protectedAdmin.body.error.code).toBe('SUPER_ADMIN_PROTECTED');
   });
+
+  it('grants admin access to an approved user', async () => {
+    const targetEmail = `promoted-admin-${suffix}@example.com`;
+    const [target] = await db
+      .insert(users)
+      .values({
+        name: `Promoted Admin ${suffix}`,
+        email: targetEmail,
+        passwordHash: await hashPassword(password),
+        status: 'approved',
+        approvedAt: new Date(),
+      })
+      .returning({ id: users.id });
+
+    try {
+      const forbidden = await ownerAgent.post(`/api/v1/admin/users/${target.id}/grant-admin`);
+      expect(forbidden.status).toBe(403);
+
+      const granted = await adminAgent.post(`/api/v1/admin/users/${target.id}/grant-admin`);
+      expect(granted.status).toBe(200);
+      expect(granted.body.data.user.isSuperAdmin).toBe(true);
+      expect(granted.body.data.user.isEnvSuperAdmin).toBe(false);
+
+      const promotedAgent = request.agent(app);
+      await login(promotedAgent, targetEmail);
+      const dashboard = await promotedAgent.get('/api/v1/admin/dashboard');
+      expect(dashboard.status).toBe(200);
+
+      const duplicate = await adminAgent.post(`/api/v1/admin/users/${target.id}/grant-admin`);
+      expect(duplicate.status).toBe(409);
+      expect(duplicate.body.error.code).toBe('ALREADY_SUPER_ADMIN');
+    } finally {
+      await db
+        .delete(auditLogs)
+        .where(and(eq(auditLogs.entityType, 'user'), eq(auditLogs.entityId, target.id)));
+      await db.delete(users).where(eq(users.id, target.id));
+    }
+  });
+
+  it('blocks a non-environment super admin from revoking admin access', async () => {
+    const targetEmail = `revoke-target-${suffix}@example.com`;
+    const [target] = await db
+      .insert(users)
+      .values({
+        name: `Revoke Target ${suffix}`,
+        email: targetEmail,
+        passwordHash: await hashPassword(password),
+        status: 'approved',
+        approvedAt: new Date(),
+        isSuperAdmin: true,
+      })
+      .returning({ id: users.id });
+
+    try {
+      const denied = await adminAgent.post(`/api/v1/admin/users/${target.id}/revoke-admin`);
+      expect(denied.status).toBe(403);
+      expect(denied.body.error.code).toBe('FORBIDDEN');
+
+      const rows = await db
+        .select({ isSuperAdmin: users.isSuperAdmin })
+        .from(users)
+        .where(eq(users.id, target.id));
+      expect(rows[0]?.isSuperAdmin).toBe(true);
+    } finally {
+      await db
+        .delete(auditLogs)
+        .where(and(eq(auditLogs.entityType, 'user'), eq(auditLogs.entityId, target.id)));
+      await db.delete(users).where(eq(users.id, target.id));
+    }
+  });
+
+  it.skipIf(!hasEnvSuperAdmin)(
+    'lets the environment super admin revoke another super admin',
+    async () => {
+      const envAgent = request.agent(app);
+      const login = await envAgent.post('/api/v1/auth/login').send({
+        email: env.SUPER_ADMIN_EMAIL,
+        password: env.SUPER_ADMIN_PASSWORD,
+      });
+      expect(login.status).toBe(200);
+      expect(login.body.data.user.isEnvSuperAdmin).toBe(true);
+
+      const selfRevoke = await envAgent.post(
+        `/api/v1/admin/users/${login.body.data.user.id}/revoke-admin`,
+      );
+      expect(selfRevoke.status).toBe(409);
+      expect(selfRevoke.body.error.code).toBe('CANNOT_REVOKE_SELF');
+
+      const targetEmail = `revoke-allowed-${suffix}@example.com`;
+      const [target] = await db
+        .insert(users)
+        .values({
+          name: `Revoke Allowed ${suffix}`,
+          email: targetEmail,
+          passwordHash: await hashPassword(password),
+          status: 'approved',
+          approvedAt: new Date(),
+          isSuperAdmin: true,
+        })
+        .returning({ id: users.id });
+
+      try {
+        const revoked = await envAgent.post(`/api/v1/admin/users/${target.id}/revoke-admin`);
+        expect(revoked.status).toBe(200);
+        expect(revoked.body.data.user.isSuperAdmin).toBe(false);
+        expect(revoked.body.data.user.isEnvSuperAdmin).toBe(false);
+      } finally {
+        await db
+          .delete(auditLogs)
+          .where(and(eq(auditLogs.entityType, 'user'), eq(auditLogs.entityId, target.id)));
+        await db.delete(users).where(eq(users.id, target.id));
+      }
+    },
+  );
 
   it('suspends and reactivates an organization', async () => {
     const suspend = await adminAgent

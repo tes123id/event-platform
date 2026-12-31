@@ -1,4 +1,5 @@
 import type {
+  AdminEventDetail,
   AdminEventRow,
   AdminEventsQuery,
   AdminOrganizationRow,
@@ -7,7 +8,7 @@ import type {
 import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { db } from '../../db/client';
-import { auditLogs, events, organizations } from '../../db/schema';
+import { auditLogs, eventCategories, events, organizations } from '../../db/schema';
 import { ConflictError, NotFoundError } from '../../lib/app-error';
 
 export async function listAdminOrganizations(query: AdminOrganizationsQuery) {
@@ -239,5 +240,90 @@ export async function listAdminEvents(query: AdminEventsQuery) {
       total,
       totalPages: Math.ceil(total / query.limit),
     },
+  };
+}
+
+export async function getAdminEvent(eventId: string): Promise<AdminEventDetail> {
+  const rows = await db
+    .select({
+      id: events.id,
+      name: events.name,
+      slug: events.slug,
+      description: events.description,
+      posterUrl: events.posterUrl,
+      categoryName: eventCategories.name,
+      status: events.status,
+      visibility: events.visibility,
+      locationType: events.locationType,
+      locationName: events.locationName,
+      address: events.address,
+      onlineUrl: events.onlineUrl,
+      startsAt: events.startsAt,
+      endsAt: events.endsAt,
+      timezone: events.timezone,
+      capacity: events.capacity,
+      registrationType: events.registrationType,
+      registrationApprovalMode: events.registrationApprovalMode,
+      registrationOpensAt: events.registrationOpensAt,
+      registrationClosesAt: events.registrationClosesAt,
+      publishedAt: events.publishedAt,
+      cancelledAt: events.cancelledAt,
+      cancelReason: events.cancelReason,
+      archivedAt: events.archivedAt,
+      createdAt: events.createdAt,
+      updatedAt: events.updatedAt,
+      organization: {
+        id: organizations.id,
+        name: organizations.name,
+        slug: organizations.slug,
+        logoUrl: organizations.logoUrl,
+        contactEmail: organizations.contactEmail,
+      },
+      registrations: sql<number>`(
+        select count(*) from registrations r
+        where r.event_id = ${sql.raw('"events"."id"')}
+      )`,
+      confirmed: sql<number>`(
+        select count(*) from registrations r
+        where r.event_id = ${sql.raw('"events"."id"')} and r.status = 'confirmed'
+      )`,
+      checkedIn: sql<number>`(
+        select count(distinct a.registration_id)
+        from attendances a
+        join event_sessions es on es.id = a.session_id
+        where es.event_id = ${sql.raw('"events"."id"')} and a.revoked_at is null
+      )`,
+      sessionCount: sql<number>`(
+        select count(*) from event_sessions es
+        where es.event_id = ${sql.raw('"events"."id"')}
+      )`,
+    })
+    .from(events)
+    .leftJoin(eventCategories, eq(events.categoryId, eventCategories.id))
+    .innerJoin(organizations, eq(events.organizationId, organizations.id))
+    .where(eq(events.id, eventId))
+    .limit(1);
+
+  const row = rows[0];
+
+  if (!row) {
+    throw new NotFoundError('Event tidak ditemukan.');
+  }
+
+  return {
+    ...row,
+    startsAt: row.startsAt.toISOString(),
+    endsAt: row.endsAt.toISOString(),
+    registrationOpensAt: row.registrationOpensAt?.toISOString() ?? null,
+    registrationClosesAt: row.registrationClosesAt?.toISOString() ?? null,
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+    cancelledAt: row.cancelledAt?.toISOString() ?? null,
+    archivedAt: row.archivedAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    registrations: Number(row.registrations),
+    confirmed: Number(row.confirmed),
+    checkedIn: Number(row.checkedIn),
+    sessionCount: Number(row.sessionCount),
   };
 }

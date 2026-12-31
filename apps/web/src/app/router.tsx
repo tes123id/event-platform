@@ -126,6 +126,10 @@ const AdminEventsPage = L(
   () => import('../features/admin/pages/AdminEventsPage'),
   'AdminEventsPage',
 );
+const AdminEventDetailPage = L(
+  () => import('../features/admin/pages/AdminEventDetailPage'),
+  'AdminEventDetailPage',
+);
 const AdminOrganizationsPage = L(
   () => import('../features/admin/pages/AdminOrganizationsPage'),
   'AdminOrganizationsPage',
@@ -207,6 +211,7 @@ const router = createBrowserRouter([
       { path: 'users', element: <AdminUsersPage mode="list" /> },
       { path: 'organizations', element: <AdminOrganizationsPage /> },
       { path: 'events', element: <AdminEventsPage /> },
+      { path: 'events/:eventId', element: <AdminEventDetailPage /> },
       { path: 'reports', element: <AdminReportsPage /> },
       { path: 'audit-logs', element: <AdminAuditLogsPage /> },
       { path: 'mobile-update', element: <AdminMobileUpdatePage /> },
